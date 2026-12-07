@@ -1398,7 +1398,8 @@ async function sendVoice(pcm,dur,text){
   setTimeout(()=>{if(R===sess&&R.pending.has(m.id)){R.pending.delete(m.id);patchMsg(m.id);}},4000);
 }
 // Android: the phone's speech recognizer reads the recording (Android 13+); the text then goes to everyone.
-const groqKey=()=>String(store.get('chat-groq','')||'').trim();
+// the user's own key if they entered one, otherwise the one built into the Android app
+const groqKey=()=>{const k=String(store.get('chat-groq','')||'').trim();if(k)return k;try{return hasNative('sttKey')?String(Android.sttKey()||''):'';}catch(e){return '';}};
 const WHISPER_LANG={'zh-CN':'zh','zh-TW':'zh',tl:'tl'};
 async function groqTranscribe(pcm,lang){
   const key=groqKey();if(!key)throw new Error('nokey');
@@ -1729,7 +1730,7 @@ $('list').addEventListener('click',e=>{
 function closeSheets(){$('memSheet').hidden=true;$('setSheet').hidden=true;$('leaveAsk').hidden=true;$('leaveBtn').hidden=false;}
 document.querySelectorAll('.scrim').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets();}));
 $('titleBtn').onclick=()=>{$('memSheet').hidden=false;renderMembers();};
-$('setBtn').onclick=()=>{$('langSel2').value=myLang;$('groqIn').value=groqKey();$('dlgBox').hidden=true;$('dlgSw').setAttribute('aria-checked',!!store.get('chat-srdialog',false));
+$('setBtn').onclick=()=>{$('langSel2').value=myLang;$('groqIn').value=String(store.get('chat-groq','')||'');if(hasNative('sttKey')&&Android.sttKey())$('groqIn').placeholder='✓ '+$('groqIn').placeholder;$('dlgBox').hidden=true;$('dlgSw').setAttribute('aria-checked',!!store.get('chat-srdialog',false));
   try{if(hasNative('srInfo')){const d=JSON.parse(Android.srInfo());$('srDiag').textContent='ASR: '+(d.using||'-')+' | default: '+(d.def||'-')+' | '+(d.services||[]).join(', ');$('srDiag').hidden=false;}}catch(e){}$('readSw').setAttribute('aria-checked',store.get('chat-autoread',true));$('autoSw').setAttribute('aria-checked',store.get('chat-auto',true));$('soundSw').setAttribute('aria-checked',store.get('chat-sound',true));
   let showBatt=false;try{showBatt=!!(window.Android&&typeof Android.batteryOk==='function'&&!Android.batteryOk());}catch(e){}$('battBox').hidden=!showBatt;
   $('setSheet').hidden=false;};

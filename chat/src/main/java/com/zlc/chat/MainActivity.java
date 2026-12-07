@@ -842,6 +842,12 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** The speech-to-text key built into this APK ("" if none). */
+        @JavascriptInterface
+        public String sttKey() {
+            try { return ctx.getString(R.string.stt_key); } catch (Exception e) { return ""; }
+        }
+
         @JavascriptInterface
         public void openUrl(String url) {
             if (url == null || !url.startsWith("https://")) return;

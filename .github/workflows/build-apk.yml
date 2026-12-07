@@ -43,6 +43,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Build debug APK
+        env:
+          # 译聊 online speech-to-text key, kept in the repository's Actions secrets (not in the code)
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
