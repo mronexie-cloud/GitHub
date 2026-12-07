@@ -431,10 +431,10 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT < 33) { pcmErrs.put(id, new StringBuilder("A" + Build.VERSION.SDK_INT)); pcmDone(id, null); return; }
         if (!pcmErrs.containsKey(id)) pcmErrs.put(id, new StringBuilder());
         SpeechRecognizer r = null;
-        for (int k = step; k < 3 && r == null; k++, step = k) {
+        for (int k = step; k < 4 && r == null; k++, step = k) {
             try {
-                if (k == 0) { ComponentName c = pickRecognizer(); if (c != null) r = SpeechRecognizer.createSpeechRecognizer(this, c); }
-                else if (k == 1) { if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) r = SpeechRecognizer.createOnDeviceSpeechRecognizer(this); }
+                if (k <= 1) { ComponentName c = pickRecognizer(); if (c != null) r = SpeechRecognizer.createSpeechRecognizer(this, c); }
+                else if (k == 2) { if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) r = SpeechRecognizer.createOnDeviceSpeechRecognizer(this); }
                 else if (SpeechRecognizer.isRecognitionAvailable(this)) r = SpeechRecognizer.createSpeechRecognizer(this);
             } catch (Exception ignored) { r = null; }
         }
@@ -494,7 +494,8 @@ public class MainActivity extends Activity {
             i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1);
             i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
             i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16000);
-            i.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE);
+            if (next == 1) i.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE);
+            i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false);
             rec.startListening(i);
             new Thread(() -> {
                 try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {

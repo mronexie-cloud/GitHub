@@ -1319,7 +1319,11 @@ function recClose(r){
   const all=new Float32Array(len);let o=0;for(const c of r.chunks){all.set(c,o);o+=c.length;}
   const k=r.rate/VRATE,n=Math.floor(len/k),pcm=new Int16Array(n);
   for(let i=0;i<n;i++){const a=Math.floor(i*k),b=Math.max(a+1,Math.floor((i+1)*k));let q=0;for(let j=a;j<b&&j<len;j++)q+=all[j];const v=q/(b-a);pcm[i]=v<-1?-32768:v>1?32767:Math.round(v*32767);}
-  return pcm;
+  let peak=1;for(let i=0;i<n;i++){const a=Math.abs(pcm[i]);if(a>peak)peak=a;}
+  const g=Math.min(8,29000/peak);
+  if(g>1.1)for(let i=0;i<n;i++)pcm[i]=Math.max(-32768,Math.min(32767,Math.round(pcm[i]*g)));
+  const out=new Int16Array(n+Math.round(VRATE*.3));out.set(pcm,Math.round(VRATE*.3));
+  return out;
 }
 function wavOf(pcm){
   const b=new ArrayBuffer(44+pcm.length*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
@@ -1392,28 +1396,37 @@ async function sendVoice(pcm,dur,text){
   setTimeout(()=>{if(R===sess&&R.pending.has(m.id)){R.pending.delete(m.id);patchMsg(m.id);}},4000);
 }
 // Android: the phone's speech recognizer reads the recording (Android 13+); the text then goes to everyone.
-function transcribe(m,pcm){
-  const id=rid(6),sess=R;let got='';
+function transcribe(m,pcm,langs){
+  langs=langs||[...new Set([m.lang||srLang(),myLang])];
+  const id=rid(6),sess=R,lang=langs[0];let got='';
+  m.trx='busy';m.trxAt=Date.now();patchMsg(m.id);
   window.__srpcm=window.__srpcm||{};
   window.__srpcm[id]=(kind,a)=>{
     if(kind==='final')got=String(a||'').trim();
     else if(kind==='err')m.trxErr=String(a||'').slice(0,60);
-    else if(kind==='end'){delete window.__srpcm[id];if(R!==sess)return;if(got)setVoiceText(m,got);else{m.trx='fail';patchMsg(m.id);}}
+    else if(kind==='end'){delete window.__srpcm[id];if(R!==sess)return;
+      if(got){if(lang!==m.lang)m.lang=lang;setVoiceText(m,got);}
+      else if(langs.length>1)transcribe(m,pcm,langs.slice(1));
+      else{m.trx='fail';patchMsg(m.id);}}
   };
-  try{Android.srPcm(id,locOf(m.lang),b64(new Uint8Array(pcm.buffer,pcm.byteOffset,pcm.byteLength)));}catch(e){m.trx='fail';patchMsg(m.id);}
+  try{Android.srPcm(id,locOf(lang),b64(new Uint8Array(pcm.buffer,pcm.byteOffset,pcm.byteLength)));}catch(e){m.trx='fail';patchMsg(m.id);}
+}
+async function retryTranscribe(m){
+  const st=getMS(m.media.mid);if(st.status!=='ok'||!st.url||!hasNative('srPcm'))return;
+  try{const buf=await (await fetch(st.url)).arrayBuffer();transcribe(m,new Int16Array(buf.slice(44)));}catch(e){}
 }
 async function setVoiceText(m,text){
   if(!R)return;const sess=R;
-  m.text=text.slice(0,1000);delete m.trx;
+  m.text=text.slice(0,1000);delete m.trx;delete m.trxErr;
   store.set('chat-h-'+R.topic,R.msgs.slice(-HIST_KEEP));patchMsg(m.id);
-  const env=await seal({vtx:1,id:m.id,uid:myId,text:m.text});if(R!==sess)return;
+  const env=await seal({vtx:1,id:m.id,uid:myId,text:m.text,lang:m.lang});if(R!==sess)return;
   R.net.publish(R.topic+'/m',env);publishHist();
 }
 function applyVtx(o){
   if(typeof o.id!=='string'||typeof o.text!=='string')return;
   const m=R.msgs.find(x=>x.id===o.id&&x.uid===o.uid&&x.media&&x.media.kind==='aud');
   if(!m||m.text)return;
-  m.text=o.text.slice(0,1000);store.set('chat-h-'+R.topic,R.msgs.slice(-HIST_KEEP));
+  m.text=o.text.slice(0,1000);if(typeof o.lang==='string'&&LNAME[o.lang])m.lang=o.lang;store.set('chat-h-'+R.topic,R.msgs.slice(-HIST_KEEP));
   patchMsg(m.id);
   if(needsTr(m)&&store.get('chat-auto',true))queueTranslate(m,true);
   autoReadVoice(m);
@@ -1437,8 +1450,8 @@ function audioHTML(m){
   const prog=st.sending!=null&&st.sending<100?` · ${st.sending}%`:st.status==='recv'?' · '+Math.round((st.got||0)/(st.n||md.n)*100)+'%':'';
   let h=`<button class="vplay${playing?' on':''}" data-aplay="${m.id}" style="width:${w}px">${playing?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':PICON}<span class="bars"><i></i><i></i><i></i><i></i></span><b>${Math.max(1,Math.round(md.dur||0))}″${prog}</b></button>`;
   if(m.text)h+=`<div class="vtext">${bubbleText(Object.assign({},m,{media:undefined}))}</div><button class="act play" data-say="${m.id}">${PICON}${esc(v.play)}</button>`;
-  else if(m.trx==='busy'||(!mine&&!m.trx&&Date.now()-m.ts<40000))h+=`<div class="busy">${esc(v.trx)}</div>`;
-  else if(mine&&m.trx==='fail')h+=`<div class="busy">${esc(v.trxFail)}${m.trxErr?` <small style="opacity:.7">[${esc(m.trxErr)}]</small>`:''}</div>`;
+  else if((m.trx==='busy'&&Date.now()-(m.trxAt||m.ts)<150000)||(!mine&&!m.trx&&Date.now()-m.ts<40000))h+=`<div class="busy">${esc(v.trx)}</div>`;
+  else if(mine&&(m.trx==='fail'||m.trx==='busy'))h+=`<div class="busy">${esc(v.trxFail)}${m.trxErr?` <small style="opacity:.7">[${esc(m.trxErr)}]</small>`:''}</div>${hasNative('srPcm')?`<button class="act" data-retrx="${m.id}">↻ ${esc(T().trFail.split(/[，,、]/).pop().trim())}</button>`:''}`;
   return h;
 }
 /* ---------- live captions in a call ---------- */
@@ -1682,6 +1695,7 @@ $('list').addEventListener('scroll',()=>{const L=$('list');if(R)R.atBottom=L.scr
 ['load','loadedmetadata'].forEach(ev=>$('list').addEventListener(ev,()=>{const L=$('list');if(R&&R.atBottom!==false)L.scrollTop=L.scrollHeight;},true));
 $('viewer').onclick=()=>{$('viewer').hidden=true;$('viewerImg').src='';};
 $('list').addEventListener('click',e=>{
+  const rx=e.target.closest('[data-retrx]');if(rx&&R){const m=R.msgs.find(x=>x.id===rx.dataset.retrx);if(m)retryTranscribe(m);return;}
   const ap=e.target.closest('[data-aplay]');if(ap&&R){const m=R.msgs.find(x=>x.id===ap.dataset.aplay);if(m)playVoice(m);return;}
   const sy=e.target.closest('[data-say]');if(sy&&R){const m=R.msgs.find(x=>x.id===sy.dataset.say);if(m){TTS.stop();sayMsg(m,true);}return;}
   const v=e.target.closest('[data-view]');if(v){$('viewerImg').src=v.src;$('viewer').hidden=false;return;}
