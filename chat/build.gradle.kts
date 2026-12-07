@@ -10,8 +10,8 @@ android {
         applicationId = "com.zlc.chat"
         minSdk = 24
         targetSdk = 34
-        versionCode = 11
-        versionName = "2.0"
+        versionCode = 12
+        versionName = "2.1"
         // built-in key for online speech-to-text, taken from the GROQ_KEY Actions secret at build time
         resValue("string", "stt_key", (System.getenv("GROQ_KEY") ?: "").filter { it.isLetterOrDigit() || it == '_' || it == '-' })
     }

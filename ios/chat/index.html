@@ -1737,7 +1737,7 @@ function renderRecent(){
   $('recent').hidden=!rec.length;
 }
 function setLang(l){
-  myLang=l;store.set('chat-lang',l);$('langSel').value=l;$('langSel2').value=l;applyUIText();
+  myLang=l;store.set('chat-lang',l);store.set('chat-srlang','');$('langSel').value=l;$('langSel2').value=l;applyUIText();
   if(R){render(false);updateHeader();presence('here');keepAlive(true);}
 }
 $('langSel').onchange=e=>setLang(e.target.value);
@@ -1802,7 +1802,7 @@ $('list').addEventListener('click',e=>{
 function closeSheets(){$('memSheet').hidden=true;$('setSheet').hidden=true;$('leaveAsk').hidden=true;$('leaveBtn').hidden=false;}
 document.querySelectorAll('.scrim').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets();}));
 $('titleBtn').onclick=()=>{$('memSheet').hidden=false;renderMembers();};
-$('setBtn').onclick=()=>{$('langSel2').value=myLang;$('groqIn').value=String(store.get('chat-groq','')||'');if(hasNative('sttKey')&&Android.sttKey())$('groqIn').placeholder='✓ '+$('groqIn').placeholder;$('dlgBox').hidden=true;$('dlgSw').setAttribute('aria-checked',!!store.get('chat-srdialog',false));
+$('setBtn').onclick=()=>{$('langSel2').value=myLang;$('groqIn').value=String(store.get('chat-groq','')||'');if(hasNative('sttKey')&&Android.sttKey()&&!$('groqIn').placeholder.startsWith('✓'))$('groqIn').placeholder='✓ '+$('groqIn').placeholder;$('dlgBox').hidden=true;$('dlgSw').setAttribute('aria-checked',!!store.get('chat-srdialog',false));
   try{if(hasNative('srInfo')){const d=JSON.parse(Android.srInfo());$('srDiag').textContent='ASR: '+(d.using||'-')+' | default: '+(d.def||'-')+' | '+(d.services||[]).join(', ');$('srDiag').hidden=false;}}catch(e){}$('readSw').setAttribute('aria-checked',store.get('chat-autoread',true));$('autoSw').setAttribute('aria-checked',store.get('chat-auto',true));$('soundSw').setAttribute('aria-checked',store.get('chat-sound',true));
   let showBatt=false;try{showBatt=!!(window.Android&&typeof Android.batteryOk==='function'&&!Android.batteryOk());}catch(e){}$('battBox').hidden=!showBatt;
   $('setSheet').hidden=false;};
