@@ -221,13 +221,15 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
       await C.click('#callBar [data-call="cap"]');
       const said = 'Mesyuarat kita esok pukul tiga petang';
       await C.waitForTimeout(500); await C.evaluate(t => { window.__speechQ.push(t); }, said);
+      await C.waitForTimeout(2500);
+      log('C caption state:', await C.evaluate(() => JSON.stringify({ cap: CALL && CALL.cap, sr: !!SR.cur, q: window.__speechQ.length, tts: TTS.busy, lines: CALL && (CALL.lines || []).map(l => l.text), box: document.getElementById('capBox').innerText })));
+      check(await C.evaluate(() => !!document.querySelector('#capBox .cap.mine')), 'C sees own caption');
       const capB = await B.waitForFunction(t => { const b = document.getElementById('capBox'); const c = [...b.querySelectorAll('.cap')].find(x => x.querySelector('small') && x.querySelector('small').textContent.includes(t)); return c ? c.querySelector('span').textContent : false; }, said, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => null);
       log('B caption:', capB); check(capB && capB !== said, 'B sees the caption translated');
       const capA = await A.waitForFunction(() => { const c = [...document.querySelectorAll('#capBox .cap')].find(x => x.querySelector('small')); return c ? c.querySelector('span').textContent : false; }, null, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => null);
       log('A caption:', capA); check(!!capA, 'A sees the caption translated');
       const heard = await B.waitForFunction(n => window.__spoken.length > n && window.__spoken[window.__spoken.length - 1], before, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => null);
       log('B read aloud in call:', JSON.stringify(heard)); check(heard && heard.text === capB, 'B hears the caption translation');
-      check(await C.evaluate(() => !!document.querySelector('#capBox .cap.mine')), 'C sees own caption');
       await C.click('#callBar [data-call="cap"]');
     }
     await B.click('#callBar [data-call="end"]');
