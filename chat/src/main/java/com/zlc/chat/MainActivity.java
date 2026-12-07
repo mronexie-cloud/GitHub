@@ -19,7 +19,11 @@ import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.content.ComponentName;
+import android.content.pm.ResolveInfo;
 import android.speech.RecognitionListener;
+import android.speech.RecognitionService;
+import java.util.List;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
@@ -40,6 +44,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -59,6 +64,9 @@ public class MainActivity extends Activity {
     private static final int MIC_PERMISSION = 2;
     private PermissionRequest pendingMic;
     private static final int SR_PERMISSION = 3;
+    private static final int SR_DIALOG = 4;
+    private String dialogId;
+    private String srUsing = "default";
 
     // ---- speech recognition (hold-to-talk and call captions) ----
     private SpeechRecognizer recognizer;
@@ -195,6 +203,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == SR_DIALOG && dialogId != null) {
+            String id = dialogId;
+            dialogId = null;
+            ArrayList<String> r = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (resultCode == RESULT_OK && r != null && !r.isEmpty()) srEmit(id, "final", r.get(0), false);
+            else srEmit(id, "error", resultCode == RESULT_CANCELED ? "cancel" : String.valueOf(resultCode), false);
+            srEmit(id, "end", null, false);
+            return;
+        }
         if (requestCode != PICK_FILE || fileCallback == null) return;
         Uri[] result = null;
         if (resultCode == RESULT_OK && data != null) {
@@ -280,7 +297,9 @@ public class MainActivity extends Activity {
             return;
         }
         if (recognizer == null) {
-            recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            ComponentName svc = pickRecognizer();
+            srUsing = svc == null ? "default" : svc.flattenToShortString();
+            recognizer = svc == null ? SpeechRecognizer.createSpeechRecognizer(this) : SpeechRecognizer.createSpeechRecognizer(this, svc);
             recognizer.setRecognitionListener(new RecognitionListener() {
                 @Override public void onReadyForSpeech(Bundle b) { }
                 @Override public void onBeginningOfSpeech() { }
@@ -322,6 +341,21 @@ public class MainActivity extends Activity {
         srOn = true;
         if (quiet) muteBeeps();
         srListen();
+    }
+
+    /** Google's recognizer if the phone has it; otherwise the phone's default. */
+    private ComponentName pickRecognizer() {
+        try {
+            List<ResolveInfo> l = getPackageManager().queryIntentServices(new Intent(RecognitionService.SERVICE_INTERFACE), 0);
+            for (String pkg : new String[]{"com.google.android.googlequicksearchbox", "com.google.android.tts", "com.google.android.as"}) {
+                for (ResolveInfo r : l) {
+                    if (r.serviceInfo != null && pkg.equals(r.serviceInfo.packageName))
+                        return new ComponentName(r.serviceInfo.packageName, r.serviceInfo.name);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     private void srListen() {
@@ -397,6 +431,56 @@ public class MainActivity extends Activity {
         private final Context ctx;
         Bridge(Context c) { ctx = c; }
 
+
+        /** Which recognizer is used and which ones the phone has (shown in settings to help find problems). */
+        @JavascriptInterface
+        public String srInfo() {
+            JSONArray a = new JSONArray();
+            try {
+                for (ResolveInfo r : getPackageManager().queryIntentServices(new Intent(RecognitionService.SERVICE_INTERFACE), 0))
+                    if (r.serviceInfo != null) a.put(r.serviceInfo.packageName);
+            } catch (Exception ignored) {
+            }
+            JSONObject o = new JSONObject();
+            try {
+                ComponentName c = pickRecognizer();
+                o.put("using", recognizer != null ? srUsing : (c == null ? "default" : c.flattenToShortString()));
+                o.put("def", Settings.Secure.getString(getContentResolver(), "voice_recognition_service"));
+                o.put("services", a);
+            } catch (Exception ignored) {
+            }
+            return o.toString();
+        }
+
+        @JavascriptInterface
+        public boolean srDialogAvailable() {
+            try {
+                return !getPackageManager().queryIntentActivities(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH), 0).isEmpty();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** The phone's own voice input window; the text comes back through window.__sr like the recognizer. */
+        @JavascriptInterface
+        public void srDialog(String id, String locale, String prompt) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, locale);
+                i.putExtra(RecognizerIntent.EXTRA_PROMPT, prompt);
+                i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                dialogId = id;
+                try {
+                    startActivityForResult(i, SR_DIALOG);
+                } catch (Exception e) {
+                    dialogId = null;
+                    srEmit(id, "error", "nodialog", true);
+                    srEmit(id, "end", null, false);
+                }
+            });
+        }
 
         /* ---- speech recognition: results arrive in window.__sr(id, kind, text, fatal) ---- */
         @JavascriptInterface
