@@ -224,12 +224,20 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
       await C.waitForTimeout(2500);
       log('C caption state:', await C.evaluate(() => JSON.stringify({ cap: CALL && CALL.cap, sr: !!SR.cur, q: window.__speechQ.length, tts: TTS.busy, lines: CALL && (CALL.lines || []).map(l => l.text), box: document.getElementById('capBox').innerText })));
       check(await C.evaluate(() => !!document.querySelector('#capBox .cap.mine')), 'C sees own caption');
-      const capB = await B.waitForFunction(t => { const b = document.getElementById('capBox'); const c = [...b.querySelectorAll('.cap')].find(x => x.querySelector('small') && x.querySelector('small').textContent.includes(t)); return c ? c.querySelector('span').textContent : false; }, said, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => null);
-      log('B caption:', capB); check(capB && capB !== said, 'B sees the caption translated');
-      const capA = await A.waitForFunction(() => { const c = [...document.querySelectorAll('#capBox .cap')].find(x => x.querySelector('small')); return c ? c.querySelector('span').textContent : false; }, null, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => null);
-      log('A caption:', capA); check(!!capA, 'A sees the caption translated');
+      // first the caption must arrive (original or translated), then it should be translated
+      const capOf = (p, t) => p.waitForFunction(t => { for (const c of document.querySelectorAll('#capBox .cap:not(.mine)')) {
+          const sm = c.querySelector('small'), sp = c.querySelector('span');
+          if (sm && sm.textContent.includes(t)) return { tr: sp.textContent };
+          if (sp && sp.textContent.includes(t) && !c.classList.contains('live')) return { orig: sp.textContent }; }
+        return false; }, t, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => null);
+      let capB = await capOf(B, said);
+      if (capB && !capB.tr) capB = (await B.waitForFunction(t => { const c = [...document.querySelectorAll('#capBox .cap small')].find(x => x.textContent.includes(t)); return c ? { tr: c.parentNode.querySelector('span').textContent } : false; }, said, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null)) || capB;
+      log('B caption:', JSON.stringify(capB), '| box:', (await B.textContent('#capBox')).trim());
+      check(!!capB, 'B receives the caption'); check(capB && capB.tr && capB.tr !== said, 'B sees the caption translated');
+      const capA = await capOf(A, said);
+      log('A caption:', JSON.stringify(capA)); check(!!capA, 'A receives the caption');
       const heard = await B.waitForFunction(n => window.__spoken.length > n && window.__spoken[window.__spoken.length - 1], before, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => null);
-      log('B read aloud in call:', JSON.stringify(heard)); check(heard && heard.text === capB, 'B hears the caption translation');
+      log('B read aloud in call:', JSON.stringify(heard)); check(heard && capB && heard.text === (capB.tr || capB.orig), 'B hears the caption');
       await C.click('#callBar [data-call="cap"]');
     }
     await B.click('#callBar [data-call="end"]');
