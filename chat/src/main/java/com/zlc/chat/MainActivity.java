@@ -791,6 +791,65 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Uploads a voice recording for online speech-to-text (multipart form); answer in window.__httpPostCb[id](status, body). */
+        @JavascriptInterface
+        public void httpPostAudio(final String id, final String url, final String key, final String base64, final String fieldsJson) {
+            if (url == null || !url.startsWith("https://")) return;
+            new Thread(() -> {
+                int status = 0;
+                String body = null;
+                HttpURLConnection c = null;
+                try {
+                    byte[] wav = Base64.decode(base64, Base64.DEFAULT);
+                    String b = "----yiliao" + System.currentTimeMillis();
+                    ByteArrayOutputStream form = new ByteArrayOutputStream();
+                    JSONObject f = new JSONObject(fieldsJson == null ? "{}" : fieldsJson);
+                    java.util.Iterator<String> it = f.keys();
+                    while (it.hasNext()) {
+                        String k = it.next();
+                        form.write(("--" + b + "\r\nContent-Disposition: form-data; name=\"" + k + "\"\r\n\r\n" + f.optString(k) + "\r\n").getBytes("UTF-8"));
+                    }
+                    form.write(("--" + b + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voice.wav\"\r\nContent-Type: audio/wav\r\n\r\n").getBytes("UTF-8"));
+                    form.write(wav);
+                    form.write(("\r\n--" + b + "--\r\n").getBytes("UTF-8"));
+                    c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setConnectTimeout(10000);
+                    c.setReadTimeout(30000);
+                    c.setDoOutput(true);
+                    c.setRequestMethod("POST");
+                    c.setRequestProperty("Authorization", "Bearer " + key);
+                    c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + b);
+                    c.setFixedLengthStreamingMode(form.size());
+                    try (OutputStream o = c.getOutputStream()) { form.writeTo(o); }
+                    status = c.getResponseCode();
+                    InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream();
+                    if (in != null) {
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        in.close();
+                        body = out.toString("UTF-8");
+                    }
+                } catch (Exception e) {
+                    body = String.valueOf(e.getMessage());
+                } finally {
+                    if (c != null) c.disconnect();
+                }
+                final String js = "window.__httpPostCb&&__httpPostCb[" + JSONObject.quote(id) + "]&&__httpPostCb[" + JSONObject.quote(id) + "]("
+                        + status + "," + (body == null ? "null" : JSONObject.quote(body)) + ")";
+                web.post(() -> web.evaluateJavascript(js, null));
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            if (url == null || !url.startsWith("https://")) return;
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
+            });
+        }
+
         /** Native GET used when the page cannot reach a translation service with fetch(). Result comes back via window.__httpCb. */
         @JavascriptInterface
         public void httpGet(final String id, final String url) {
