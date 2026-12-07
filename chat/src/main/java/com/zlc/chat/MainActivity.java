@@ -418,8 +418,18 @@ public class MainActivity extends Activity {
         web.post(() -> web.evaluateJavascript(js, null));
     }
 
+    private final java.util.HashMap<String, StringBuilder> pcmErrs = new java.util.HashMap<>();
+
+    private void pcmDone(String id, String text) {
+        StringBuilder e = pcmErrs.remove(id);
+        if (text == null && e != null && e.length() > 0) pcmEmit(id, "err", e.toString());
+        if (text != null) pcmEmit(id, "final", text);
+        pcmEmit(id, "end", null);
+    }
+
     private void pcmRecognize(String id, String locale, byte[] pcm, int step) {
-        if (Build.VERSION.SDK_INT < 33) { pcmEmit(id, "end", null); return; }
+        if (Build.VERSION.SDK_INT < 33) { pcmErrs.put(id, new StringBuilder("A" + Build.VERSION.SDK_INT)); pcmDone(id, null); return; }
+        if (!pcmErrs.containsKey(id)) pcmErrs.put(id, new StringBuilder());
         SpeechRecognizer r = null;
         for (int k = step; k < 3 && r == null; k++, step = k) {
             try {
@@ -428,7 +438,7 @@ public class MainActivity extends Activity {
                 else if (SpeechRecognizer.isRecognitionAvailable(this)) r = SpeechRecognizer.createSpeechRecognizer(this);
             } catch (Exception ignored) { r = null; }
         }
-        if (r == null) { pcmEmit(id, "end", null); return; }
+        if (r == null) { pcmDone(id, null); return; }
         final SpeechRecognizer rec = r;
         final int next = step;
         final StringBuilder text = new StringBuilder();
@@ -436,9 +446,9 @@ public class MainActivity extends Activity {
         final Runnable finish = () -> {
             if (done[0]) return;
             done[0] = true;
-            try { rec.destroy(); } catch (Exception ignored) { }
+            web.postDelayed(() -> { try { rec.destroy(); } catch (Exception ignored) { } }, 3000);
             String t = text.toString().trim();
-            if (!t.isEmpty()) { pcmEmit(id, "final", t); pcmEmit(id, "end", null); }
+            if (!t.isEmpty()) pcmDone(id, t);
             else pcmRecognize(id, locale, pcm, next);
         };
         rec.setRecognitionListener(new RecognitionListener() {
@@ -460,7 +470,19 @@ public class MainActivity extends Activity {
             @Override public void onSegmentResults(Bundle b) { add(b); }
             @Override public void onEndOfSegmentedSession() { finish.run(); }
             @Override public void onResults(Bundle b) { add(b); finish.run(); }
-            @Override public void onError(int code) { finish.run(); }
+            @Override public void onError(int code) {
+                StringBuilder e = pcmErrs.get(id);
+                if (e != null) e.append(e.length() > 0 ? "," : "").append(next - 1).append(':').append(code);
+                // language pack missing on this phone: ask the recognizer to download it for next time
+                if (code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE || code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) {
+                    try {
+                        Intent d = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                        d.putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale);
+                        rec.triggerModelDownload(d);
+                    } catch (Exception ignored) { }
+                }
+                finish.run();
+            }
         });
         try {
             ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();

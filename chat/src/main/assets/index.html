@@ -1389,6 +1389,7 @@ function transcribe(m,pcm){
   window.__srpcm=window.__srpcm||{};
   window.__srpcm[id]=(kind,a)=>{
     if(kind==='final')got=String(a||'').trim();
+    else if(kind==='err')m.trxErr=String(a||'').slice(0,60);
     else if(kind==='end'){delete window.__srpcm[id];if(R!==sess)return;if(got)setVoiceText(m,got);else{m.trx='fail';patchMsg(m.id);}}
   };
   try{Android.srPcm(id,locOf(m.lang),b64(new Uint8Array(pcm.buffer,pcm.byteOffset,pcm.byteLength)));}catch(e){m.trx='fail';patchMsg(m.id);}
@@ -1429,7 +1430,7 @@ function audioHTML(m){
   let h=`<button class="vplay${playing?' on':''}" data-aplay="${m.id}" style="width:${w}px">${playing?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':PICON}<span class="bars"><i></i><i></i><i></i><i></i></span><b>${Math.max(1,Math.round(md.dur||0))}″${prog}</b></button>`;
   if(m.text)h+=`<div class="vtext">${bubbleText(Object.assign({},m,{media:undefined}))}</div><button class="act play" data-say="${m.id}">${PICON}${esc(v.play)}</button>`;
   else if(m.trx==='busy'||(!mine&&!m.trx&&Date.now()-m.ts<40000))h+=`<div class="busy">${esc(v.trx)}</div>`;
-  else if(mine&&m.trx==='fail')h+=`<div class="busy">${esc(v.trxFail)}</div>`;
+  else if(mine&&m.trx==='fail')h+=`<div class="busy">${esc(v.trxFail)}${m.trxErr?` <small style="opacity:.7">[${esc(m.trxErr)}]</small>`:''}</div>`;
   return h;
 }
 /* ---------- live captions in a call ---------- */
