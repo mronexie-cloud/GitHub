@@ -1142,20 +1142,24 @@ function renderCall(){
   const info=callInfo();
   if(CALL){
     const s=Math.floor((Date.now()-CALL.t0)/1000),dur=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
-    const people=[...CALL.peers.values()].map(p=>{
-      const ok=p.state==='connected',talk=ok&&talking(p.meter);
+    // Only the structure goes into innerHTML; the timer and who-is-talking dots are updated in place,
+    // so buttons are not replaced every half second (a tap that spans a replacement would be lost).
+    const peers=[...CALL.peers.values()];
+    const people=peers.map((p,i)=>{
+      const ok=p.state==='connected';
       const tag=p.state==='failed'?' ✕':ok?'':' · '+t.callConn;
-      return `<span class="cp${talk?' talk':''}"><i></i>${esc(p.name)}${tag}</span>`;
+      return `<span class="cp" data-p="${i}"><i></i>${esc(p.name)}${tag}</span>`;
     }).join('');
-    const meTalk=!CALL.muted&&talking(CALL.me);
     const hasSpk=!!(window.Android&&typeof Android.setSpeaker==='function');
-    const html=`<div class="ct">${t.inCall} ${dur}<small><span class="cp${meTalk?' talk':''}"><i></i>${esc(t.you)}</span>${people}</small></div>
+    const html=`<div class="ct">${t.inCall} <span class="cdur"></span><small><span class="cp" data-p="me"><i></i>${esc(t.you)}</span>${people}</small></div>
       <button class="cbtn${CALL.muted?' on':''}" data-call="mute">${CALL.muted?callIcon.micOff:callIcon.mic}${CALL.muted?t.unmute:t.mute}</button>
       ${hasSpk?`<button class="cbtn${CALL.speaker?' on':''}" data-call="spk">${callIcon.spk}${t.speaker}</button>`:''}
       <button class="cbtn${CALL.cap?' on':''}" data-call="cap">${callIcon.cc}${esc(V().captions)}</button>
       <button class="cbtn${CALL.read?' on':''}" data-call="read">${callIcon.spk}${esc(V().readAloud)}</button>
       <button class="cbtn end" data-call="end">${callIcon.end}${t.hangup}</button>`;
     if(bar.dataset.h!==html){bar.innerHTML=html;bar.dataset.h=html;}
+    const d=bar.querySelector('.cdur');if(d)d.textContent=dur;
+    bar.querySelectorAll('.cp').forEach(el=>{const k=el.dataset.p;el.classList.toggle('talk',k==='me'?(!CALL.muted&&talking(CALL.me)):!!(peers[+k]&&peers[+k].state==='connected'&&talking(peers[+k].meter)));});
     bar.className='callbar';bar.hidden=false;renderCaps();return;
   }
   if(info){
