@@ -14,11 +14,15 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.os.ParcelFileDescriptor;
+import java.io.OutputStream;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.content.ComponentName;
 import android.content.pm.ResolveInfo;
 import android.speech.RecognitionListener;
@@ -404,6 +408,86 @@ public class MainActivity extends Activity {
         srMuted = false;
     }
 
+    /* ================= voice message to text ================= */
+    // Android 13+ can hand a recording to the speech recognizer instead of the microphone, so a voice
+    // message is sent first and turned into text afterwards. Tries Google's recognizer, then the on-device
+    // one, then the phone's default; the text comes back through window.__srpcm[id].
+    private void pcmEmit(String id, String kind, String a) {
+        final String js = "window.__srpcm&&__srpcm[" + JSONObject.quote(id) + "]&&__srpcm[" + JSONObject.quote(id) + "]("
+                + JSONObject.quote(kind) + "," + (a == null ? "null" : JSONObject.quote(a)) + ")";
+        web.post(() -> web.evaluateJavascript(js, null));
+    }
+
+    private void pcmRecognize(String id, String locale, byte[] pcm, int step) {
+        if (Build.VERSION.SDK_INT < 33) { pcmEmit(id, "end", null); return; }
+        SpeechRecognizer r = null;
+        for (int k = step; k < 3 && r == null; k++, step = k) {
+            try {
+                if (k == 0) { ComponentName c = pickRecognizer(); if (c != null) r = SpeechRecognizer.createSpeechRecognizer(this, c); }
+                else if (k == 1) { if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) r = SpeechRecognizer.createOnDeviceSpeechRecognizer(this); }
+                else if (SpeechRecognizer.isRecognitionAvailable(this)) r = SpeechRecognizer.createSpeechRecognizer(this);
+            } catch (Exception ignored) { r = null; }
+        }
+        if (r == null) { pcmEmit(id, "end", null); return; }
+        final SpeechRecognizer rec = r;
+        final int next = step;
+        final StringBuilder text = new StringBuilder();
+        final boolean[] done = {false};
+        final Runnable finish = () -> {
+            if (done[0]) return;
+            done[0] = true;
+            try { rec.destroy(); } catch (Exception ignored) { }
+            String t = text.toString().trim();
+            if (!t.isEmpty()) { pcmEmit(id, "final", t); pcmEmit(id, "end", null); }
+            else pcmRecognize(id, locale, pcm, next);
+        };
+        rec.setRecognitionListener(new RecognitionListener() {
+            @Override public void onReadyForSpeech(Bundle b) { }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float v) { }
+            @Override public void onBufferReceived(byte[] bytes) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onEvent(int t, Bundle b) { }
+            @Override public void onPartialResults(Bundle b) { }
+            private void add(Bundle b) {
+                ArrayList<String> l = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (l != null && !l.isEmpty() && !l.get(0).trim().isEmpty()) {
+                    boolean cjk = locale.startsWith("zh") || locale.startsWith("ja");
+                    if (text.length() > 0 && !cjk) text.append(' ');
+                    text.append(l.get(0).trim());
+                }
+            }
+            @Override public void onSegmentResults(Bundle b) { add(b); }
+            @Override public void onEndOfSegmentedSession() { finish.run(); }
+            @Override public void onResults(Bundle b) { add(b); finish.run(); }
+            @Override public void onError(int code) { finish.run(); }
+        });
+        try {
+            ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
+            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale);
+            i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+            i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0]);
+            i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1);
+            i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
+            i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16000);
+            i.putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE);
+            rec.startListening(i);
+            new Thread(() -> {
+                try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
+                    out.write(pcm);
+                    out.write(new byte[16000 * 2]); // a second of silence so the last words are finished
+                } catch (Exception ignored) {
+                }
+                try { pipe[0].close(); } catch (Exception ignored) { }
+            }).start();
+            web.postDelayed(finish, 25000 + pcm.length / 32);
+        } catch (Exception e) {
+            finish.run();
+        }
+    }
+
     /* ================= read aloud ================= */
     private void ttsEmit(String id, String kind, String info) {
         final String js = "window.__tts&&__tts(" + JSONObject.quote(id) + "," + JSONObject.quote(kind) + ","
@@ -431,6 +515,14 @@ public class MainActivity extends Activity {
         private final Context ctx;
         Bridge(Context c) { ctx = c; }
 
+
+        /** Turns a recorded voice message (16 kHz mono 16-bit PCM, base64) into text. */
+        @JavascriptInterface
+        public void srPcm(String id, String locale, String base64) {
+            final byte[] pcm;
+            try { pcm = Base64.decode(base64, Base64.DEFAULT); } catch (Exception e) { pcmEmit(id, "end", null); return; }
+            runOnUiThread(() -> pcmRecognize(id, locale, pcm, 0));
+        }
 
         /** Which recognizer is used and which ones the phone has (shown in settings to help find problems). */
         @JavascriptInterface

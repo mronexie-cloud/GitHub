@@ -177,9 +177,13 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
       await C.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await C.mouse.down();
       await C.waitForTimeout(400);
       log('C while holding:', (await C.textContent('#talkOv')).trim());
-      await C.waitForTimeout(1200); await C.mouse.up();
+      await C.waitForTimeout(1600); await C.mouse.up();
       const r = await seen(B, said, true); log('B sees voice message:', JSON.stringify(r)); check(r.label && !r.failed, 'voice message translated');
-      check(await B.evaluate(t => [...document.querySelectorAll('.msg')].some(m => m.innerText.includes(t) && m.querySelector('.vtag') && m.querySelector('[data-say]')), said), 'voice message has voice tag and play button');
+      check(await B.evaluate(t => [...document.querySelectorAll('.msg')].some(m => m.innerText.includes(t) && m.querySelector('.vplay') && m.querySelector('[data-say]')), said), 'voice message has audio player and read-aloud button');
+      // the recording itself arrives and plays
+      const audioOk = await B.waitForFunction(t => { const el = [...document.querySelectorAll('.msg')].find(m => m.innerText.includes(t)); if (!el) return false;
+          const msg = R.msgs.find(x => x.id === el.dataset.id); const st = msg && MS.get(msg.media.mid); return st && st.status === 'ok' && msg.media.dur > 0.5 ? msg.media.dur : false; }, said, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => null);
+      log('B received recording, seconds:', audioOk); check(!!audioOk, 'B receives the voice recording');
       const heard = await B.waitForFunction(() => window.__spoken.length && window.__spoken[window.__spoken.length - 1], null, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => null);
       log('B read aloud:', JSON.stringify(heard)); check(heard && heard.lang === 'en-US' && /[a-z]/i.test(heard.text) && heard.text !== said, 'B hears the English translation');
     }
