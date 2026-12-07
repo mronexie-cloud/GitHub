@@ -48,7 +48,7 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
   // wait until page p shows a message whose original text is `orig` and return what it displays
   const seen = async (p, orig, needTranslation) => {
     const h = await p.waitForFunction(([o, need]) => {
-      for (const el of document.querySelectorAll('.msg')) {
+      for (const el of document.querySelectorAll('.msg:not(.sys)')) {
         const bub = el.querySelector('.bub');
         const txt = bub.innerText;
         if (!txt.includes(o)) continue;
@@ -101,7 +101,7 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
 
     // a late joiner must receive history from the retained message
     const D = await open('D', 'Yuki', 'ja', 'ja-JP');
-    await D.waitForFunction(() => document.querySelectorAll('.msg').length >= 3, null, { timeout: 30000 });
+    await D.waitForFunction(() => document.querySelectorAll('.msg:not(.sys)').length >= 3, null, { timeout: 30000 });
     log('D (late joiner) history count:', await D.$$eval('.msg', e => e.length));
     r = await seen(D, zh, true); log('D (Japanese) sees history:', JSON.stringify(r)); check(r.label && !r.failed, 'D translation');
     await A.waitForFunction(() => /\b4\b/.test(document.getElementById('onlineLbl').textContent), null, { timeout: 30000 });
@@ -173,7 +173,7 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
       const txt = 'This one will be unsent ' + (Date.now() % 1000);
       await send(A, txt); await seen(B, txt, false);
       await A.evaluate(t => { const m = R.msgs.find(x => x.text === t); unsend(m); }, txt);
-      const gone = await B.waitForFunction(t => ![...document.querySelectorAll('.msg')].some(m => m.innerText.includes(t)) && !!document.querySelector('.msg.sys'), txt, { timeout: 20000 }).then(() => true).catch(() => false);
+      const gone = await B.waitForFunction(t => ![...document.querySelectorAll('.msg:not(.sys)')].some(m => m.innerText.includes(t)) && !!document.querySelector('.msg.sys'), txt, { timeout: 20000 }).then(() => true).catch(() => false);
       log('B after unsend:', gone ? (await B.textContent('.msg.sys')) : 'still shown'); check(gone, 'B sees the message unsent');
     }
     // ---- voice message: C (Malay) holds the mic button and speaks; B (English) gets it translated and read aloud ----
@@ -187,9 +187,9 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
       log('C while holding:', (await C.textContent('#talkOv')).trim());
       await C.waitForTimeout(1600); await C.mouse.up();
       const r = await seen(B, said, true); log('B sees voice message:', JSON.stringify(r)); check(r.label && !r.failed, 'voice message translated');
-      check(await B.evaluate(t => [...document.querySelectorAll('.msg')].some(m => m.innerText.includes(t) && m.querySelector('.vplay') && m.querySelector('[data-say]')), said), 'voice message has audio player and read-aloud button');
+      check(await B.evaluate(t => [...document.querySelectorAll('.msg:not(.sys)')].some(m => m.innerText.includes(t) && m.querySelector('.vplay') && m.querySelector('[data-say]')), said), 'voice message has audio player and read-aloud button');
       // the recording itself arrives and plays
-      const audioOk = await B.waitForFunction(t => { const el = [...document.querySelectorAll('.msg')].find(m => m.innerText.includes(t)); if (!el) return false;
+      const audioOk = await B.waitForFunction(t => { const el = [...document.querySelectorAll('.msg:not(.sys)')].find(m => m.innerText.includes(t)); if (!el) return false;
           const msg = R.msgs.find(x => x.id === el.dataset.id); const st = msg && MS.get(msg.media.mid); return st && st.status === 'ok' && msg.media.dur > 0.5 ? msg.media.dur : false; }, said, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => null);
       log('B received recording, seconds:', audioOk); check(!!audioOk, 'B receives the voice recording');
       const heard = await B.waitForFunction(() => window.__spoken.length && window.__spoken[window.__spoken.length - 1], null, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => null);
