@@ -158,7 +158,31 @@ video.media:-webkit-full-screen{object-fit:contain!important;border-radius:0!imp
 .cbtn svg{width:17px;height:17px}
 .cbtn.on,.cbtn.go{background:#fff;color:#0e7c6b}
 .cbtn.end{background:#d64545;color:#fff}
+.micb{width:40px;height:40px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.micb svg{width:21px;height:21px;pointer-events:none}
+.micb.on{transform:scale(1.15);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 30%,transparent)}
+.talk{position:absolute;left:12px;right:12px;bottom:calc(100% + 10px);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 12px;box-shadow:0 12px 34px rgba(0,0,0,.22);text-align:center;z-index:5;pointer-events:none}
+.talk .wave{display:flex;gap:4px;justify-content:center;height:22px;align-items:center;margin-bottom:8px}
+.talk .wave i{width:4px;border-radius:2px;background:var(--accent);animation:wv 1s ease-in-out infinite}
+.talk .wave i:nth-child(2){animation-delay:.15s}.talk .wave i:nth-child(3){animation-delay:.3s}.talk .wave i:nth-child(4){animation-delay:.45s}.talk .wave i:nth-child(5){animation-delay:.6s}
+@keyframes wv{0%,100%{height:6px}50%{height:22px}}
+.talk p{margin:0;font-size:1rem;line-height:1.45;max-height:7.5em;overflow:hidden;word-break:break-word}
+.talk small{display:block;margin-top:8px;color:var(--muted);font-size:.78rem}
+.talk.cancel{border-color:#d64545}.talk.cancel small{color:#d64545;font-weight:700}.talk.cancel .wave i{background:#d64545}
+.bub .vtag{display:inline-flex;align-items:center;gap:3px;font-size:.7rem;font-weight:700;opacity:.75;margin-bottom:3px}
+.bub .vtag svg{width:12px;height:12px}
+.bub .play{display:inline-flex;align-items:center;gap:4px}
+.bub .play svg{width:13px;height:13px}
+.capbox{flex:none;max-height:9.5em;overflow-y:auto;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-bottom:1px solid var(--line);padding:6px 12px;display:flex;flex-direction:column;gap:5px}
+.cap{font-size:.9rem;line-height:1.4}
+.cap b{font-size:.74rem;color:var(--accent);margin-inline-end:6px}
+.cap small{display:block;color:var(--muted);font-size:.76rem}
+.cap.live span{opacity:.7;font-style:italic}
+.cap.mine b{color:var(--muted)}
+.cap.hint{color:var(--muted);font-size:.8rem}
+
 #callBtn:disabled{opacity:.35}
+.toast.long{white-space:normal;border-radius:14px;text-align:center;line-height:1.4}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);transform:translateX(-50%);background:rgba(20,28,25,.9);color:#fff;padding:8px 14px;border-radius:999px;font-size:.86rem;z-index:40;pointer-events:none;max-width:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.switch::after{transition:none}}
 </style>
@@ -187,6 +211,7 @@ video.media:-webkit-full-screen{object-fit:contain!important;border-radius:0!imp
     <button class="iconbtn" id="setBtn" aria-label="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
   <div class="callbar" id="callBar" hidden></div>
+  <div class="capbox" id="capBox" hidden aria-live="polite"></div>
   <div class="list" id="list"></div>
   <div class="compose">
     <button class="attach" id="attachBtn" aria-label="photo or video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button>
@@ -197,7 +222,9 @@ video.media:-webkit-full-screen{object-fit:contain!important;border-radius:0!imp
     <input type="file" id="pickImg" accept="image/*" multiple hidden>
     <input type="file" id="pickVid" accept="video/*" hidden>
     <textarea id="textIn" dir="auto" rows="1" maxlength="1000" enterkeyhint="send"></textarea>
-    <button class="send" id="sendBtn" aria-label="send" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.4-7.5c.8-.4.8-1.5 0-1.8L3.4 3.6c-.7-.3-1.4.3-1.3 1l1 6.1 9.4 1.3-9.4 1.3-1 6.1c-.1.7.6 1.3 1.3 1z"/></svg></button>
+    <button class="micb" id="micBtn" aria-label="hold to talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+    <div class="talk" id="talkOv" hidden><div class="wave"><i></i><i></i><i></i><i></i><i></i></div><p id="talkTxt"></p><small id="talkHint"></small></div>
+    <button class="send" id="sendBtn" aria-label="send" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.4-7.5c.8-.4.8-1.5 0-1.8L3.4 3.6c-.7-.3-1.4.3-1.3 1l1 6.1 9.4 1.3-9.4 1.3-1 6.1c-.1.7.6 1.3 1.3 1z"/></svg></button>
   </div>
 </section>
 
@@ -216,6 +243,7 @@ video.media:-webkit-full-screen{object-fit:contain!important;border-radius:0!imp
     </div></div>
   <div class="row"><span id="t_auto"></span><button class="switch" id="autoSw" role="switch" aria-checked="true" aria-labelledby="t_auto"></button></div>
   <p class="notes" id="t_trnote" style="margin:0"></p>
+  <div class="row"><span id="t_autoread"></span><button class="switch" id="readSw" role="switch" aria-checked="true" aria-labelledby="t_autoread"></button></div>
   <div class="row"><span id="t_sound"></span><button class="switch" id="soundSw" role="switch" aria-checked="true" aria-labelledby="t_sound"></button></div>
   <div id="battBox" class="field" hidden><button class="ghost" id="battBtn"></button><p class="notes" id="t_battTip" style="margin:0"></p></div>
   <button class="ghost danger" id="leaveBtn"></button>
@@ -742,18 +770,18 @@ function addMsgs(list,live){
     if(!validMsg(m))continue;
     if(R.pending.has(m.id)){R.pending.delete(m.id);patchMsg(m.id);continue;}
     if(R.seen.has(m.id))continue;
-    R.seen.add(m.id);const md=cleanMedia(m.media);R.msgs.push(Object.assign({id:m.id,uid:String(m.uid||''),name:String(m.name||'?').slice(0,16),lang:String(m.lang||''),text:m.text,ts:m.ts},md?{media:md}:{}));added++;newest=m;
+    R.seen.add(m.id);const md=cleanMedia(m.media);R.msgs.push(Object.assign({id:m.id,uid:String(m.uid||''),name:String(m.name||'?').slice(0,16),lang:String(m.lang||''),text:m.text,ts:m.ts},md?{media:md}:{},m.v===1&&!md?{v:1}:{}));added++;newest=m;
   }
   if(!added)return;
   R.msgs.sort((a,b)=>a.ts-b.ts);
   if(R.msgs.length>HIST_KEEP)R.msgs=R.msgs.slice(-HIST_KEEP);
   store.set('chat-h-'+R.topic,R.msgs);
   render(false);
-  if(live&&newest&&newest.uid!==myId)alertNew(newest);
+  if(live&&newest&&newest.uid!==myId){alertNew(newest);autoReadVoice(R.msgs.find(x=>x.id===newest.id));}
 }
-async function sendText(text){
+async function sendText(text,extra){
   text=text.trim();if(!text||!R)return;
-  const m={id:rid(16),uid:myId,name:R.nick,lang:myLang,text:text.slice(0,1000),ts:Date.now()};
+  const m={id:rid(16),uid:myId,name:R.nick,lang:myLang,text:text.slice(0,1000),ts:Date.now()};if(extra&&extra.v===1)m.v=1;
   R.seen.add(m.id);R.pending.add(m.id);R.msgs.push(m);store.set('chat-h-'+R.topic,R.msgs.slice(-HIST_KEEP));
   render(true);
   const sess=R;
@@ -765,7 +793,7 @@ async function sendText(text){
 
 async function publishHist(){
   if(!R)return;const sess=R;
-  const msgs=R.msgs.slice(-HIST_SHARE).map(({id,uid,name,lang,text,ts,media})=>media?{id,uid,name,lang,text,ts,media}:{id,uid,name,lang,text,ts});
+  const msgs=R.msgs.slice(-HIST_SHARE).map(({id,uid,name,lang,text,ts,media,v})=>media?{id,uid,name,lang,text,ts,media}:v===1?{id,uid,name,lang,text,ts,v}:{id,uid,name,lang,text,ts});
   const env=await seal({msgs});if(R!==sess)return;
   R.histIds=new Set(msgs.map(m=>m.id));
   R.net.publish(R.topic+'/h',env,true);
@@ -974,6 +1002,8 @@ function onCall(o){
     if(CALL&&o.cid===CALL.cid)dropPeer(o.from);
     if(RING&&RING.cid===o.cid&&!callInfo())stopRinging();
     renderCall();
+  }else if(o.t==='cap'){
+    if(CALL&&o.cid===CALL.cid&&typeof o.text==='string')onCap({from:o.from,name,sid:String(o.sid||''),seq:o.seq,text:o.text,lang:String(o.lang||''),fin:!!o.fin});
   }else if(o.to===myId&&CALL&&o.cid===CALL.cid){
     if(o.t==='sdp')onSdp(o,name);else if(o.t==='ice')onIce(o,name);
   }
@@ -1026,8 +1056,9 @@ function switchCall(cid){
 }
 function hangUp(){
   if(!CALL)return;
+  if(CALL.cap)SR.abort();TTS.stop();
   const c=CALL;CALL=null;
-  clearInterval(c.hb);clearInterval(c.tick);
+  clearInterval(c.hb);clearInterval(c.tick);renderCaps();
   csend({t:'bye',cid:c.cid});
   for(const[u,p]of c.peers){try{p.pc.close();}catch(e){}if(p.audio){p.audio.srcObject=null;p.audio.remove();}}
   c.stream.getTracks().forEach(t=>t.stop());
@@ -1107,6 +1138,7 @@ function peerFailed(uid){
 const callIcon={
   mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
   micOff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/></svg>',
+  cc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.5 2.5 0 1 0 0 3.6M17.5 10.2a2.5 2.5 0 1 0 0 3.6"/></svg>',
   spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   end:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-3.3 0-6.3 1-8.7 2.8-.6.5-.7 1.3-.3 1.9l1.3 1.9c.4.6 1.2.8 1.8.5l2.5-1.2c.5-.2.8-.8.7-1.3l-.3-1.6a12 12 0 0 1 6 0l-.3 1.6c-.1.5.2 1.1.7 1.3l2.5 1.2c.6.3 1.4.1 1.8-.5l1.3-1.9c.4-.6.3-1.4-.3-1.9A14.6 14.6 0 0 0 12 9z"/></svg>'
 };
@@ -1128,9 +1160,11 @@ function renderCall(){
     const html=`<div class="ct">${t.inCall} ${dur}<small><span class="cp${meTalk?' talk':''}"><i></i>${esc(t.you)}</span>${people}</small></div>
       <button class="cbtn${CALL.muted?' on':''}" data-call="mute">${CALL.muted?callIcon.micOff:callIcon.mic}${CALL.muted?t.unmute:t.mute}</button>
       ${hasSpk?`<button class="cbtn${CALL.speaker?' on':''}" data-call="spk">${callIcon.spk}${t.speaker}</button>`:''}
+      <button class="cbtn${CALL.cap?' on':''}" data-call="cap">${callIcon.cc}${esc(V().captions)}</button>
+      <button class="cbtn${CALL.read?' on':''}" data-call="read">${callIcon.spk}${esc(V().readAloud)}</button>
       <button class="cbtn end" data-call="end">${callIcon.end}${t.hangup}</button>`;
     if(bar.dataset.h!==html){bar.innerHTML=html;bar.dataset.h=html;}
-    bar.className='callbar';bar.hidden=false;return;
+    bar.className='callbar';bar.hidden=false;renderCaps();return;
   }
   if(info){
     const names=[...info.members.values()].map(m=>esc(m.name)).join('、');
@@ -1143,6 +1177,191 @@ function renderCall(){
 }
 setInterval(()=>{if(R&&!CALL)renderCall();},3000);
 
+/* ================= VOICE: hold-to-talk messages, read-aloud, live call captions ================= */
+// Speech is turned into text on the phone (Android: the system speech recognizer; iPhone/browser: Web Speech),
+// the text travels like any message and is translated by each reader, who can have it read aloud in their language.
+const VTXT={
+  'zh-CN':['按住说话','松开发送，上滑取消','松开手指，取消发送','正在听…','没听清，请再说一遍','这台手机不能语音识别（安卓需要装 Google 应用）','语音','朗读','自动朗读收到的语音消息（已翻译成我的语言）','翻译字幕','朗读翻译','翻译字幕已开启：你说的话会转成文字，翻译给通话里的每个人','通话时这台手机不能同时识别语音。可以挂断后用「按住说话」发语音消息','这台手机没有这种语言的朗读语音，请在系统设置里下载'],
+  'zh-TW':['按住說話','放開傳送，上滑取消','放開手指，取消傳送','正在聽…','沒聽清楚，請再說一次','這支手機無法語音辨識（Android 需要安裝 Google 應用程式）','語音','朗讀','自動朗讀收到的語音訊息（已翻譯成我的語言）','翻譯字幕','朗讀翻譯','翻譯字幕已開啟：你說的話會轉成文字，翻譯給通話中的每個人','通話時這支手機無法同時辨識語音。掛斷後可以用「按住說話」傳送語音訊息','這支手機沒有這種語言的朗讀語音，請在系統設定中下載'],
+  en:['Hold to talk','Release to send, slide up to cancel','Release to cancel','Listening…','Didn’t catch that, please try again','Speech recognition isn’t available on this phone (Android needs the Google app)','Voice','Play','Read incoming voice messages aloud (translated into my language)','Live captions','Read aloud','Live captions on: what you say is turned into text and translated for everyone in the call','This phone can’t recognise speech during a call. After hanging up, use “Hold to talk” to send voice messages','This phone has no voice for this language. Download one in the system settings'],
+  ms:['Tekan dan tahan untuk bercakap','Lepaskan untuk hantar, leret ke atas untuk batal','Lepaskan untuk batal','Sedang mendengar…','Tidak jelas, sila cuba lagi','Pengecaman suara tiada pada telefon ini (Android perlukan aplikasi Google)','Suara','Main','Baca mesej suara yang diterima (diterjemah ke bahasa saya)','Sari kata terjemahan','Baca terjemahan','Sari kata dihidupkan: apa yang anda cakap ditukar menjadi teks dan diterjemah untuk semua orang dalam panggilan','Telefon ini tidak dapat mengecam suara semasa panggilan. Selepas tamat panggilan, guna “Tekan dan tahan untuk bercakap” untuk hantar mesej suara','Telefon ini tiada suara untuk bahasa ini. Muat turun dalam tetapan sistem'],
+  id:['Tahan untuk bicara','Lepas untuk kirim, geser ke atas untuk batal','Lepas untuk batal','Mendengarkan…','Tidak terdengar jelas, coba lagi','Pengenalan suara tidak tersedia di HP ini (Android perlu aplikasi Google)','Suara','Putar','Bacakan pesan suara yang masuk (diterjemahkan ke bahasa saya)','Teks terjemahan','Bacakan terjemahan','Teks terjemahan aktif: ucapan Anda diubah jadi teks dan diterjemahkan untuk semua orang di panggilan','HP ini tidak bisa mengenali suara saat panggilan. Setelah menutup panggilan, pakai “Tahan untuk bicara” untuk kirim pesan suara','HP ini tidak punya suara untuk bahasa ini. Unduh di pengaturan sistem'],
+  ta:['பேச அழுத்திப் பிடிக்கவும்','அனுப்ப விடவும், ரத்து செய்ய மேலே இழுக்கவும்','ரத்து செய்ய விடவும்','கேட்கிறது…','சரியாகக் கேட்கவில்லை, மீண்டும் சொல்லவும்','இந்த ஃபோனில் குரல் அறிதல் இல்லை (Android-க்கு Google ஆப் தேவை)','குரல்','கேள்','வரும் குரல் செய்திகளை வாசித்துக் காட்டு (என் மொழியில் மொழிபெயர்த்து)','மொழிபெயர்ப்பு வசனம்','மொழிபெயர்ப்பை வாசி','வசனம் இயக்கப்பட்டது: நீங்கள் பேசுவது எழுத்தாக மாறி அழைப்பில் உள்ள அனைவருக்கும் மொழிபெயர்க்கப்படும்','அழைப்பின்போது இந்த ஃபோனால் குரலை அறிய முடியாது. அழைப்பை முடித்த பின் “பேச அழுத்திப் பிடிக்கவும்” மூலம் குரல் செய்தி அனுப்பவும்','இந்த மொழிக்கான குரல் இந்த ஃபோனில் இல்லை. சிஸ்டம் அமைப்புகளில் பதிவிறக்கவும்'],
+  th:['กดค้างเพื่อพูด','ปล่อยเพื่อส่ง เลื่อนขึ้นเพื่อยกเลิก','ปล่อยเพื่อยกเลิก','กำลังฟัง…','ฟังไม่ชัด กรุณาพูดอีกครั้ง','โทรศัพท์นี้ใช้การจดจำเสียงไม่ได้ (Android ต้องมีแอป Google)','เสียง','เล่น','อ่านออกเสียงข้อความเสียงที่ได้รับ (แปลเป็นภาษาของฉัน)','คำบรรยายแปล','อ่านคำแปล','เปิดคำบรรยายแล้ว: สิ่งที่คุณพูดจะถูกแปลงเป็นข้อความและแปลให้ทุกคนในสาย','โทรศัพท์นี้จดจำเสียงระหว่างโทรไม่ได้ หลังวางสายให้ใช้ “กดค้างเพื่อพูด” ส่งข้อความเสียงแทน','โทรศัพท์นี้ไม่มีเสียงอ่านสำหรับภาษานี้ ดาวน์โหลดได้ในการตั้งค่าระบบ'],
+  vi:['Nhấn giữ để nói','Thả ra để gửi, vuốt lên để hủy','Thả ra để hủy','Đang nghe…','Chưa nghe rõ, vui lòng nói lại','Điện thoại này không nhận dạng giọng nói được (Android cần ứng dụng Google)','Giọng nói','Phát','Đọc to tin nhắn thoại nhận được (đã dịch sang ngôn ngữ của tôi)','Phụ đề dịch','Đọc bản dịch','Đã bật phụ đề: lời bạn nói được chuyển thành chữ và dịch cho mọi người trong cuộc gọi','Điện thoại này không nhận dạng giọng nói được khi đang gọi. Sau khi gác máy, hãy dùng “Nhấn giữ để nói” để gửi tin nhắn thoại','Điện thoại này chưa có giọng đọc cho ngôn ngữ này. Hãy tải trong cài đặt hệ thống'],
+  my:['ဖိထားပြီး ပြောပါ','လွှတ်လျှင် ပို့မည်၊ အပေါ်ဆွဲလျှင် ပယ်ဖျက်မည်','လွှတ်လျှင် ပယ်ဖျက်မည်','နားထောင်နေသည်…','သေချာ မကြားရပါ၊ ထပ်ပြောပါ','ဤဖုန်းတွင် အသံမှတ်သားခြင်း မရပါ (Android တွင် Google အက်ပ် လိုအပ်သည်)','အသံ','ဖွင့်မည်','ဝင်လာသော အသံစာများကို ဖတ်ပြမည် (ကျွန်ုပ်၏ ဘာသာသို့ ပြန်ထားသည်)','ဘာသာပြန် စာတန်း','ဘာသာပြန်ကို ဖတ်ပြမည်','စာတန်း ဖွင့်ထားသည်: သင်ပြောသည်ကို စာအဖြစ်ပြောင်းပြီး ခေါ်ဆိုမှုထဲရှိ လူတိုင်းအတွက် ဘာသာပြန်ပေးမည်','ခေါ်ဆိုနေစဉ် ဤဖုန်းသည် အသံကို မမှတ်သားနိုင်ပါ။ ဖုန်းချပြီးနောက် “ဖိထားပြီး ပြောပါ” ဖြင့် အသံစာ ပို့ပါ','ဤဖုန်းတွင် ဤဘာသာအတွက် ဖတ်ပြသည့်အသံ မရှိပါ။ စနစ်ဆက်တင်တွင် ဒေါင်းလုဒ်လုပ်ပါ'],
+  tl:['Pindutin nang matagal para magsalita','Bitawan para ipadala, i-slide pataas para kanselahin','Bitawan para kanselahin','Nakikinig…','Hindi malinaw, pakiulit','Walang speech recognition ang teleponong ito (kailangan ng Google app sa Android)','Boses','I-play','Basahin nang malakas ang mga voice message (isinalin sa wika ko)','Live na salin','Basahin ang salin','Naka-on ang live na salin: ang sinasabi mo ay gagawing text at isasalin para sa lahat sa tawag','Hindi makilala ng teleponong ito ang boses habang may tawag. Pagkatapos ng tawag, gamitin ang “Pindutin nang matagal para magsalita”','Walang boses para sa wikang ito ang telepono. I-download sa system settings'],
+  ja:['押しながら話す','離して送信、上にスライドでキャンセル','指を離してキャンセル','聞き取り中…','聞き取れませんでした。もう一度話してください','この端末は音声認識に対応していません（Android は Google アプリが必要）','音声','再生','受信した音声メッセージを読み上げる（自分の言語に翻訳）','翻訳字幕','翻訳を読み上げ','翻訳字幕オン：あなたの話した内容が文字になり、通話中の全員に翻訳されます','この端末は通話中に音声認識できません。通話終了後に「押しながら話す」で音声メッセージを送ってください','この言語の読み上げ音声がありません。システム設定でダウンロードしてください'],
+  ko:['누른 채 말하기','손을 떼면 전송, 위로 밀면 취소','손을 떼면 취소','듣는 중…','잘 못 들었어요. 다시 말해 주세요','이 휴대폰은 음성 인식을 지원하지 않아요 (Android는 Google 앱 필요)','음성','재생','받은 음성 메시지 읽어 주기 (내 언어로 번역)','번역 자막','번역 읽어 주기','번역 자막 켜짐: 말한 내용이 글자로 바뀌어 통화 중인 모두에게 번역돼요','이 휴대폰은 통화 중에 음성을 인식할 수 없어요. 통화를 끝낸 뒤 “누른 채 말하기”로 음성 메시지를 보내세요','이 언어의 읽기 음성이 없어요. 시스템 설정에서 내려받으세요'],
+  hi:['दबाकर रखें और बोलें','भेजने के लिए छोड़ें, रद्द करने के लिए ऊपर खिसकाएँ','रद्द करने के लिए छोड़ें','सुन रहा है…','ठीक से सुनाई नहीं दिया, फिर से बोलें','इस फ़ोन में आवाज़ पहचान उपलब्ध नहीं है (Android में Google ऐप चाहिए)','आवाज़','चलाएँ','आए हुए वॉइस संदेश पढ़कर सुनाएँ (मेरी भाषा में अनुवाद)','अनुवाद उपशीर्षक','अनुवाद पढ़कर सुनाएँ','उपशीर्षक चालू: आप जो बोलेंगे वह लिखित होकर कॉल में सबके लिए अनुवादित होगा','कॉल के दौरान यह फ़ोन आवाज़ नहीं पहचान सकता। कॉल के बाद “दबाकर रखें और बोलें” से वॉइस संदेश भेजें','इस भाषा की आवाज़ फ़ोन में नहीं है। सिस्टम सेटिंग में डाउनलोड करें'],
+  ne:['थिचिराखेर बोल्नुहोस्','पठाउन छोड्नुहोस्, रद्द गर्न माथि सार्नुहोस्','रद्द गर्न छोड्नुहोस्','सुन्दैछ…','राम्ररी सुनिएन, फेरि भन्नुहोस्','यो फोनमा आवाज पहिचान छैन (Android मा Google एप चाहिन्छ)','आवाज','बजाउनुहोस्','आएका भ्वाइस सन्देश पढेर सुनाउने (मेरो भाषामा अनुवाद गरेर)','अनुवाद उपशीर्षक','अनुवाद पढेर सुनाउनुहोस्','उपशीर्षक खुला: तपाईंले बोलेको कुरा लेखिन्छ र कलमा भएका सबैका लागि अनुवाद हुन्छ','कलको बेला यो फोनले आवाज पहिचान गर्न सक्दैन। कल सकिएपछि “थिचिराखेर बोल्नुहोस्” बाट भ्वाइस सन्देश पठाउनुहोस्','यो भाषाको आवाज फोनमा छैन। प्रणाली सेटिङमा डाउनलोड गर्नुहोस्'],
+  ar:['اضغط مطولًا للتحدث','اترك للإرسال، اسحب لأعلى للإلغاء','اترك للإلغاء','يستمع…','لم أفهم، حاول مرة أخرى','التعرف على الكلام غير متاح على هذا الهاتف (يحتاج Android إلى تطبيق Google)','صوت','تشغيل','قراءة الرسائل الصوتية الواردة بصوت عالٍ (مترجمة إلى لغتي)','ترجمة فورية','قراءة الترجمة','الترجمة الفورية مفعّلة: ما تقوله يتحول إلى نص ويُترجم لكل من في المكالمة','لا يستطيع هذا الهاتف التعرف على الكلام أثناء المكالمة. بعد إنهاء المكالمة استخدم «اضغط مطولًا للتحدث»','لا يوجد صوت لهذه اللغة على الهاتف. نزّله من إعدادات النظام'],
+  ru:['Удерживайте, чтобы говорить','Отпустите — отправить, вверх — отмена','Отпустите для отмены','Слушаю…','Не расслышал, повторите','Распознавание речи недоступно на этом телефоне (на Android нужно приложение Google)','Голос','Слушать','Озвучивать входящие голосовые (с переводом на мой язык)','Субтитры с переводом','Озвучивать перевод','Субтитры включены: ваша речь превращается в текст и переводится для всех в звонке','Во время звонка этот телефон не может распознавать речь. После звонка отправляйте голосовые кнопкой «Удерживайте, чтобы говорить»','На телефоне нет голоса для этого языка. Скачайте его в настройках системы'],
+  es:['Mantén pulsado para hablar','Suelta para enviar, desliza hacia arriba para cancelar','Suelta para cancelar','Escuchando…','No te entendí, inténtalo de nuevo','Este teléfono no tiene reconocimiento de voz (Android necesita la app de Google)','Voz','Reproducir','Leer en voz alta los mensajes de voz recibidos (traducidos a mi idioma)','Subtítulos traducidos','Leer traducción','Subtítulos activados: lo que dices se convierte en texto y se traduce para todos en la llamada','Este teléfono no puede reconocer la voz durante una llamada. Al colgar, usa «Mantén pulsado para hablar» para enviar mensajes de voz','Este teléfono no tiene voz para este idioma. Descárgala en los ajustes del sistema'],
+  fr:['Maintenir pour parler','Relâchez pour envoyer, glissez vers le haut pour annuler','Relâchez pour annuler','Écoute…','Je n’ai pas compris, réessayez','La reconnaissance vocale n’est pas disponible sur ce téléphone (Android requiert l’app Google)','Vocal','Lire','Lire à voix haute les messages vocaux reçus (traduits dans ma langue)','Sous-titres traduits','Lire la traduction','Sous-titres activés : vos paroles sont transcrites et traduites pour tous les participants','Ce téléphone ne peut pas reconnaître la voix pendant un appel. Après l’appel, utilisez « Maintenir pour parler » pour envoyer un vocal','Ce téléphone n’a pas de voix pour cette langue. Téléchargez-la dans les réglages du système'],
+  de:['Zum Sprechen gedrückt halten','Loslassen zum Senden, nach oben wischen zum Abbrechen','Loslassen zum Abbrechen','Höre zu…','Nicht verstanden, bitte noch einmal','Spracherkennung ist auf diesem Handy nicht verfügbar (Android braucht die Google-App)','Sprache','Abspielen','Empfangene Sprachnachrichten vorlesen (in meine Sprache übersetzt)','Live-Untertitel','Übersetzung vorlesen','Untertitel an: Was du sagst, wird als Text für alle im Anruf übersetzt','Dieses Handy kann während eines Anrufs keine Sprache erkennen. Nach dem Auflegen kannst du mit „Zum Sprechen gedrückt halten“ Sprachnachrichten senden','Für diese Sprache gibt es keine Stimme auf dem Handy. Lade sie in den Systemeinstellungen herunter'],
+  pt:['Segure para falar','Solte para enviar, deslize para cima para cancelar','Solte para cancelar','Ouvindo…','Não entendi, tente de novo','Este celular não tem reconhecimento de voz (no Android é preciso o app Google)','Voz','Ouvir','Ler em voz alta as mensagens de voz recebidas (traduzidas para meu idioma)','Legendas traduzidas','Ler tradução','Legendas ativadas: o que você fala vira texto e é traduzido para todos na chamada','Este celular não reconhece voz durante uma chamada. Depois de desligar, use “Segure para falar” para enviar mensagens de voz','Este celular não tem voz para este idioma. Baixe nas configurações do sistema']
+};
+const VK=['hold','release','cancelRel','listening','noSpeech','srNo','voice','play','autoRead','captions','readAloud','capOn','capFail','noVoice'];
+const V=()=>{const a=VTXT[myLang]||VTXT.en,o={};VK.forEach((k,i)=>o[k]=a[i]||VTXT.en[i]);return o;};
+const SPEECH_LOCALE={'zh-CN':'zh-CN','zh-TW':'zh-TW',en:'en-US',ms:'ms-MY',id:'id-ID',ta:'ta-IN',th:'th-TH',vi:'vi-VN',my:'my-MM',tl:'fil-PH',ja:'ja-JP',ko:'ko-KR',hi:'hi-IN',ne:'ne-NP',ar:'ar-SA',ru:'ru-RU',es:'es-ES',fr:'fr-FR',de:'de-DE',pt:'pt-BR'};
+const locOf=l=>SPEECH_LOCALE[l]||l||'en-US';
+const hasNative=n=>!!(window.Android&&typeof Android[n]==='function');
+
+/* ---------- speech recognition: one session at a time ---------- */
+// Callbacks: onPartial(text so far), onFinal(sentence), onError(code, fatal). Results keep coming until stop().
+const SR={cur:null,
+  supported(){if(hasNative('srStart')){try{return !!Android.srAvailable();}catch(e){return false;}}return !!(window.SpeechRecognition||window.webkitSpeechRecognition);},
+  start(lang,cb,opts){
+    this.abort();
+    const s={cb,lang,on:true,quiet:!!(opts&&opts.quiet),id:rid(6)};this.cur=s;
+    if(hasNative('srStart')){window.__sr=(id,kind,a,b)=>{if(this.cur&&this.cur.id===id)this._ev(kind,a,b);};try{Android.srStart(s.id,locOf(lang),s.quiet);}catch(e){this._ev('error','start',true);}return;}
+    const C=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const go=()=>{
+      if(!s.on||this.cur!==s)return;
+      const r=new C();s.r=r;r.lang=locOf(lang);r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
+      r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)this._ev('final',x[0].transcript);else interim+=x[0].transcript;}if(interim)this._ev('partial',interim);};
+      r.onerror=e=>{const fatal=/not-allowed|service-not-allowed|audio-capture|language-not-supported/.test(e.error);this._ev('error',e.error,fatal);if(fatal)s.on=false;};
+      r.onend=()=>{if(s.on&&this.cur===s)setTimeout(go,250);else this._ev('end');};
+      try{r.start();}catch(e){setTimeout(go,600);}
+    };
+    go();
+  },
+  _ev(kind,a,b){const s=this.cur;if(!s)return;
+    if(kind==='partial')s.cb.onPartial&&s.cb.onPartial(String(a||''));
+    else if(kind==='final'){const t=String(a||'').trim();if(t)s.cb.onFinal&&s.cb.onFinal(t);}
+    else if(kind==='error')s.cb.onError&&s.cb.onError(String(a),!!b);
+    else if(kind==='end'){if(this.cur===s)this.cur=null;s.cb.onEnd&&s.cb.onEnd();}},
+  stop(){const s=this.cur;if(!s)return;s.on=false;if(hasNative('srStop')){try{Android.srStop(s.id);}catch(e){this._ev('end');}}else if(s.r){try{s.r.stop();}catch(e){this._ev('end');}}else this._ev('end');},
+  abort(){const s=this.cur;if(!s)return;s.on=false;this.cur=null;if(hasNative('srCancel')){try{Android.srCancel(s.id);}catch(e){}}else if(s.r){try{s.r.abort();}catch(e){}}}
+};
+
+/* ---------- read aloud ---------- */
+const TTS={q:[],busy:false,
+  say(text,lang){text=String(text||'').trim();if(!text)return Promise.resolve();return new Promise(res=>{this.q.push({text,lang,res});this._next();});},
+  stop(){this.q.forEach(j=>j.res());this.q=[];try{if(hasNative('ttsStop'))Android.ttsStop();else if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}this.busy=false;},
+  _next(){
+    if(this.busy||!this.q.length)return;
+    const j=this.q.shift();this.busy=true;
+    const done=(err)=>{if(!this.busy)return;this.busy=false;if(err==='nolang')toast(V().noVoice);j.res();setTimeout(()=>this._next(),120);};
+    if(hasNative('ttsSpeak')){const id=rid(8);window.__tts=(uid,kind,info)=>{if(uid===id&&kind!=='start')done(kind==='err'?info:null);};
+      try{Android.ttsSpeak(id,j.text,locOf(j.lang));}catch(e){done('x');}setTimeout(()=>done('timeout'),Math.max(8000,j.text.length*400));return;}
+    if(!window.speechSynthesis){done('x');return;}
+    const u=new SpeechSynthesisUtterance(j.text),loc=locOf(j.lang);u.lang=loc;
+    const vs=speechSynthesis.getVoices()||[];const v=vs.find(x=>x.lang&&x.lang.replace('_','-').toLowerCase()===loc.toLowerCase())||vs.find(x=>x.lang&&x.lang.toLowerCase().startsWith(loc.split('-')[0].toLowerCase()));
+    if(v)u.voice=v;else if(vs.length&&!['zh-CN','en-US'].includes(loc)){/* the browser may still have a server voice */}
+    u.onend=()=>done();u.onerror=()=>done();
+    try{speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){done('x');}
+    setTimeout(()=>done('timeout'),Math.max(8000,j.text.length*400));
+  }
+};
+try{if(window.speechSynthesis)speechSynthesis.getVoices();}catch(e){}
+// what a reader hears for a message: the translation into their language when there is one
+function spoken(m){
+  const tr=TR[m.id+'|'+myLang];
+  if(m.uid!==myId&&tr&&tr.s==='ok')return{text:tr.t,lang:myLang};
+  return{text:m.text,lang:m.lang||myLang};
+}
+async function sayMsg(m,wait){
+  if(wait&&needsTr(m)){queueTranslate(m,true);for(let i=0;i<40;i++){const tr=TR[m.id+'|'+myLang];if(tr&&tr.s!=='busy')break;await sleep(200);}}
+  const s=spoken(m);return TTS.say(s.text,s.lang);
+}
+function autoReadVoice(m){if(m&&m.v===1&&m.uid!==myId&&store.get('chat-autoread',true)&&!appHidden())sayMsg(m,true);}
+
+/* ---------- hold to talk ---------- */
+let TALK=null;
+function talkUI(){
+  const ov=$('talkOv');if(!TALK){ov.hidden=true;return;}
+  const v=V();ov.hidden=false;ov.classList.toggle('cancel',TALK.cancel);
+  $('talkTxt').textContent=(TALK.finals.join(' ')+' '+TALK.partial).trim()||v.listening;
+  $('talkHint').textContent=TALK.cancel?v.cancelRel:v.release;
+}
+function talkStart(ev){
+  if(!R||TALK)return;
+  if(!SR.supported()){toast(V().srNo);return;}
+  if(CALL&&CALL.cap)stopCaptions();
+  TTS.stop();
+  TALK={y0:ev.clientY,t0:Date.now(),finals:[],partial:'',cancel:false,ended:false};
+  try{$('micBtn').setPointerCapture(ev.pointerId);}catch(e){}
+  $('micBtn').classList.add('on');
+  try{if(hasNative('vibrate'))Android.vibrate(25);}catch(e){}
+  const me=TALK;
+  SR.start(myLang,{
+    onPartial:t=>{if(TALK===me){me.partial=t;talkUI();}},
+    onFinal:t=>{me.finals.push(t);me.partial='';if(TALK===me)talkUI();},
+    onError:(c,fatal)=>{if(fatal){me.fatal=c;if(TALK===me){toast(/not-allowed|perm|9/.test(c)?T().micDenied:V().srNo);talkEnd(true);}}},
+    onEnd:()=>{me.ended=true;}
+  });
+  talkUI();
+}
+function talkMove(ev){if(!TALK)return;const c=TALK.y0-ev.clientY>70;if(c!==TALK.cancel){TALK.cancel=c;talkUI();}}
+async function talkEnd(cancel){
+  const me=TALK;if(!me)return;TALK=null;talkUI();$('micBtn').classList.remove('on');
+  if(cancel||me.cancel){SR.abort();return;}
+  if(Date.now()-me.t0<500){SR.abort();toast(V().hold);return;}
+  SR.stop();
+  for(let i=0;i<30&&!me.ended;i++)await sleep(100); // the last sentence arrives just after release
+  const sep=/^(zh|ja)/.test(myLang)?'':' ';
+  const text=me.finals.concat(me.partial?[me.partial]:[]).join(sep).trim();
+  if(!text){if(!me.fatal)toast(V().noSpeech);return;}
+  sendText(text,{v:1});
+}
+
+/* ---------- live captions in a call ---------- */
+// Each person in the call can turn on captions: their speech becomes text that is sent (encrypted) to the others,
+// who see it translated into their own language and can have it read aloud.
+const CAP_KEEP=4;
+function capLines(){if(!CALL)return[];CALL.lines=CALL.lines||[];return CALL.lines;}
+function startCaptions(){
+  if(!CALL)return;
+  if(!SR.supported()){toast(V().srNo);return;}
+  CALL.cap=true;CALL.capErr=0;toast(V().capOn);
+  let seg=null,lastSend=0,pend=null;
+  const sendSeg=(text,fin)=>{
+    if(!CALL||!CALL.cap)return;
+    if(TTS.busy)return; // do not caption our own phone reading a translation aloud
+    if(!seg)seg={sid:rid(8),seq:0};
+    seg.seq++;csend({t:'cap',cid:CALL.cid,sid:seg.sid,seq:seg.seq,text:text.slice(0,500),lang:myLang,fin:!!fin});
+    onCap({from:myId,name:R.nick,sid:seg.sid,seq:seg.seq,text,lang:myLang,fin:!!fin},true);
+    if(fin)seg=null;
+  };
+  SR.start(myLang,{
+    onPartial:t=>{const now=Date.now();clearTimeout(pend);if(now-lastSend>700){lastSend=now;sendSeg(t,false);}else pend=setTimeout(()=>{lastSend=Date.now();sendSeg(t,false);},700-(now-lastSend));},
+    onFinal:t=>{clearTimeout(pend);CALL&&(CALL.capErr=0);sendSeg(t,true);},
+    onError:(c,fatal)=>{if(!CALL)return;
+      if(!/no-speech|aborted|^6$|^7$|^8$/.test(c))CALL.capErr++;
+      if(fatal||CALL.capErr>=4){toast(/not-allowed|perm|^9$/.test(c)?T().micDenied:V().capFail);stopCaptions();}},
+    onEnd:()=>{}
+  },{quiet:true});
+  renderCall();
+}
+function stopCaptions(){if(CALL)CALL.cap=false;SR.abort();renderCall();}
+async function onCap(o,mine){
+  if(!CALL||(!mine&&o.cid!==CALL.cid))return;
+  const text=String(o.text||'').slice(0,500).trim();if(!text)return;
+  const L=capLines();
+  let ln=L.find(x=>x.sid===o.sid&&x.from===o.from);
+  if(ln&&(+o.seq||0)<ln.seq)return;
+  if(!ln){ln={sid:String(o.sid||rid(6)),from:o.from,name:String(o.name||'').slice(0,16),lang:String(o.lang||''),mine:!!mine};L.push(ln);while(L.length>CAP_KEEP)L.shift();}
+  ln.seq=+o.seq||0;ln.text=text;ln.fin=!!o.fin;ln.ts=Date.now();
+  renderCaps();
+  if(ln.fin&&!mine){
+    const need=!sameLang(ln.lang,myLang)||!looksLike(text,myLang);
+    if(need){try{const r=await translate(text,ln.lang,myLang);if(!sameLang(r.src,myLang)&&r.text.trim()!==text)ln.tr=r.text;}catch(e){ln.trFail=true;}}
+    renderCaps();
+    if(CALL&&CALL.read)TTS.say(ln.tr||text,ln.tr?myLang:(ln.lang||myLang));
+  }
+}
+function renderCaps(){
+  const box=$('capBox');if(!box)return;
+  const L=CALL?capLines().filter(l=>Date.now()-l.ts<60000):[];
+  if(!CALL||(!L.length&&!CALL.cap)){box.hidden=true;box.innerHTML='';return;}
+  box.hidden=false;
+  box.innerHTML=L.length?L.map(l=>`<div class="cap${l.fin?'':' live'}${l.mine?' mine':''}"><b>${esc(l.mine?T().you:l.name)}</b>${l.tr?`<span dir="auto">${esc(l.tr)}</span><small dir="auto">${esc(l.text)}</small>`:`<span dir="auto">${esc(l.text)}</span>`}</div>`).join('')
+    :`<div class="cap hint">${esc(V().listening)}</div>`;
+  box.scrollTop=box.scrollHeight;
+}
+
 /* ================= RENDER ================= */
 function show(id){$('lobby').hidden=id!=='lobby';$('chat').hidden=id!=='chat';closeSheets();}
 function fmtTime(ts){const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
@@ -1152,7 +1371,12 @@ function fmtDay(ts){
   if(d.toDateString()===y.toDateString())return T().yesterday;
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
+const VICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',PICON='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
 function bubbleInner(m){
+  if(m.v===1&&!m.media){const v=V();return `<span class="vtag">${VICON}${esc(v.voice)}</span>`+bubbleText(m)+`<button class="act play" data-say="${m.id}">${PICON}${esc(v.play)}</button>`;}
+  return bubbleText(m);
+}
+function bubbleText(m){
   const mine=m.uid===myId,t=T();
   if(m.media)return mediaHTML(m);
   if(!needsTr(m))return `<div class="tx" dir="auto">${esc(m.text)}</div>`;
@@ -1220,7 +1444,7 @@ function renderMembers(){
   $('memTitle').textContent=fmt(T().members,list.length);
   $('memList').innerHTML=list.map(m=>`<div class="mem"><div class="av" style="background:${colorFor(m.id)}">${esc((m.name||'?').charAt(0).toUpperCase())}</div><div><b>${esc(m.name)}${m.me?` <small>(${esc(T().you)})</small>`:''}</b><small>${esc(LNAME[m.lang]||m.lang||'')}</small></div></div>`).join('');
 }
-function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2200);}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.toggle('long',msg.length>26);t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,msg.length>26?4200:2200);}
 const appHidden=()=>document.hidden||window.__appVisible===false;
 // New message: system notification while the app is in the background, a short tone while it is open.
 async function alertNew(m){
@@ -1256,6 +1480,7 @@ function applyUIText(){
   $('notes').innerHTML=t.notes.map(n=>`<div>${n}</div>`).join('');
   $('t_settings').textContent=t.settings;$('t_mylang').textContent=t.mylang;$('t_auto').textContent=t.auto;$('t_trnote').textContent=t.trnote;
   $('leaveBtn').textContent=t.leave;$('callBtn').setAttribute('aria-label',t.call);$('callBtn').title=t.call;$('t_photo').textContent=t.photo;$('t_video').textContent=t.video;$('leaveYes').textContent=t.leave;$('leaveNo').textContent=t.cancel;$('t_leaveQ').textContent=t.leaveQ;$('t_sound').textContent=t.sound;$('battBtn').textContent=t.battery;$('t_battTip').textContent=t.battTip;$('t_font').textContent=t.font;$('t_fontAuto').textContent=t.fontAuto;$('t_close1').textContent=t.close;$('t_close2').textContent=t.close;$('textIn').placeholder=t.typePh;
+  $('t_autoread').textContent=V().autoRead;$('micBtn').setAttribute('aria-label',V().hold);$('micBtn').title=V().hold;
   renderRecent();
 }
 function renderRecent(){
@@ -1287,11 +1512,18 @@ $('roomIn').addEventListener('keydown',e=>{if(e.key==='Enter')join();});
 
 /* ================= CHAT EVENTS ================= */
 const ta=$('textIn');
-function grow(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,(parseFloat(getComputedStyle(ta).lineHeight)||22)*5+22)+'px';$('sendBtn').disabled=!ta.value.trim();}
+function grow(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,(parseFloat(getComputedStyle(ta).lineHeight)||22)*5+22)+'px';const has=!!ta.value.trim();$('sendBtn').disabled=!has;$('sendBtn').hidden=!has&&!$('micBtn').dataset.off;$('micBtn').hidden=has||!!$('micBtn').dataset.off;}
 ta.addEventListener('input',grow);
 ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('sendBtn').click();}});
 $('sendBtn').onclick=()=>{const v=ta.value;if(!v.trim())return;ta.value='';grow();sendText(v);ta.focus();};
 $('callBtn').onclick=()=>startCall();
+{const mb=$('micBtn');if(!SR.supported())mb.dataset.off='1';
+ mb.addEventListener('pointerdown',e=>{e.preventDefault();talkStart(e);});
+ mb.addEventListener('pointermove',e=>talkMove(e));
+ mb.addEventListener('pointerup',()=>talkEnd(false));
+ mb.addEventListener('pointercancel',()=>talkEnd(true));
+ mb.addEventListener('contextmenu',e=>e.preventDefault());
+ grow();}
 $('callBar').addEventListener('click',e=>{
   const b=e.target.closest('[data-call]');if(!b)return;
   const a=b.dataset.call;
@@ -1299,6 +1531,8 @@ $('callBar').addEventListener('click',e=>{
   else if(a==='ignore'){stopRinging();renderCall();}
   else if(a==='end')hangUp();
   else if(a==='mute'&&CALL){CALL.muted=!CALL.muted;CALL.stream.getAudioTracks().forEach(tr=>tr.enabled=!CALL.muted);renderCall();}
+  else if(a==='cap'&&CALL){if(CALL.cap)stopCaptions();else startCaptions();}
+  else if(a==='read'&&CALL){CALL.read=!CALL.read;if(!CALL.read)TTS.stop();renderCall();}
   else if(a==='spk'&&CALL){CALL.speaker=!CALL.speaker;try{Android.setSpeaker(CALL.speaker);}catch(err){}renderCall();}
 });
 $('attachBtn').onclick=e=>{e.stopPropagation();$('attachMenu').hidden=!$('attachMenu').hidden;};
@@ -1312,19 +1546,21 @@ $('list').addEventListener('scroll',()=>{const L=$('list');if(R)R.atBottom=L.scr
 ['load','loadedmetadata'].forEach(ev=>$('list').addEventListener(ev,()=>{const L=$('list');if(R&&R.atBottom!==false)L.scrollTop=L.scrollHeight;},true));
 $('viewer').onclick=()=>{$('viewer').hidden=true;$('viewerImg').src='';};
 $('list').addEventListener('click',e=>{
+  const sy=e.target.closest('[data-say]');if(sy&&R){const m=R.msgs.find(x=>x.id===sy.dataset.say);if(m){TTS.stop();sayMsg(m,true);}return;}
   const v=e.target.closest('[data-view]');if(v){$('viewerImg').src=v.src;$('viewer').hidden=false;return;}
   const ld=e.target.closest('[data-load]');if(ld&&R){const m=findMediaMsg(ld.dataset.load);if(m){const st=getMS(m.media.mid);if(st.status!=='recv'&&st.status!=='want'){st.status='idle';st.asked=0;ensureMedia(m,true);}}return;}const b=e.target.closest('[data-tr]');if(!b||!R)return;const m=R.msgs.find(x=>x.id===b.dataset.tr);if(m){delete TR[m.id+'|'+myLang];queueTranslate(m,true);patchMsg(m.id);}});
 function closeSheets(){$('memSheet').hidden=true;$('setSheet').hidden=true;$('leaveAsk').hidden=true;$('leaveBtn').hidden=false;}
 document.querySelectorAll('.scrim').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets();}));
 $('titleBtn').onclick=()=>{$('memSheet').hidden=false;renderMembers();};
-$('setBtn').onclick=()=>{$('langSel2').value=myLang;$('autoSw').setAttribute('aria-checked',store.get('chat-auto',true));$('soundSw').setAttribute('aria-checked',store.get('chat-sound',true));
+$('setBtn').onclick=()=>{$('langSel2').value=myLang;$('readSw').setAttribute('aria-checked',store.get('chat-autoread',true));$('autoSw').setAttribute('aria-checked',store.get('chat-auto',true));$('soundSw').setAttribute('aria-checked',store.get('chat-sound',true));
   let showBatt=false;try{showBatt=!!(window.Android&&typeof Android.batteryOk==='function'&&!Android.batteryOk());}catch(e){}$('battBox').hidden=!showBatt;
   $('setSheet').hidden=false;};
 $('autoSw').onclick=()=>{const v=!store.get('chat-auto',true);store.set('chat-auto',v);$('autoSw').setAttribute('aria-checked',v);if(v)autoTranslate();};
-function exitToLobby(){leaveRoom();store.set('chat-last','');show('lobby');renderRecent();}
+function exitToLobby(){if(TALK)talkEnd(true);TTS.stop();leaveRoom();store.set('chat-last','');show('lobby');renderRecent();}
 $('leaveBtn').onclick=()=>{$('leaveAsk').hidden=false;$('leaveBtn').hidden=true;};
 $('leaveNo').onclick=()=>{$('leaveAsk').hidden=true;$('leaveBtn').hidden=false;};
 $('leaveYes').onclick=exitToLobby;
+$('readSw').onclick=()=>{const v=!store.get('chat-autoread',true);store.set('chat-autoread',v);$('readSw').setAttribute('aria-checked',v);if(!v)TTS.stop();};
 $('soundSw').onclick=()=>{const v=!store.get('chat-sound',true);store.set('chat-sound',v);$('soundSw').setAttribute('aria-checked',v);};
 $('battBtn').onclick=()=>{try{Android.askBattery();}catch(e){}};
 // Back on Android: close a sheet, otherwise send the app to the background and stay in the room.

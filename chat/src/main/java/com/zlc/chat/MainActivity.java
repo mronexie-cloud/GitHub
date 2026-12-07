@@ -13,11 +13,19 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.media.AudioManager;
+import android.media.AudioAttributes;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import java.util.ArrayList;
+import java.util.Locale;
 import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -50,6 +58,17 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullCallback;
     private static final int MIC_PERMISSION = 2;
     private PermissionRequest pendingMic;
+    private static final int SR_PERMISSION = 3;
+
+    // ---- speech recognition (hold-to-talk and call captions) ----
+    private SpeechRecognizer recognizer;
+    private String srId, srLocale;
+    private boolean srOn, srQuiet, srMuted, srListening;
+    private String[] pendingSr;
+    // ---- read aloud ----
+    private TextToSpeech tts;
+    private boolean ttsReady;
+    private final ArrayList<String[]> ttsQueue = new ArrayList<>();
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -157,6 +176,14 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == SR_PERMISSION && pendingSr != null) {
+            String[] p = pendingSr;
+            pendingSr = null;
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) srBegin(p[0], p[1], "1".equals(p[2]));
+            else srEmit(p[0], "error", "perm", true);
+            srEmit(p[0], "end", null, false);
+            return;
+        }
         if (requestCode == MIC_PERMISSION && pendingMic != null) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED)
                 pendingMic.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
@@ -199,6 +226,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        srOn = false;
+        unmuteBeeps();
+        if (recognizer != null) { try { recognizer.destroy(); } catch (Exception ignored) { } recognizer = null; }
+        if (tts != null) { try { tts.shutdown(); } catch (Exception ignored) { } tts = null; }
         if (isFinishing()) stopService(new Intent(this, KeepAliveService.class));
         super.onDestroy();
     }
@@ -219,9 +250,235 @@ public class MainActivity extends Activity {
         });
     }
 
+
+    /* ================= speech recognition ================= */
+    // The phone's recognizer (usually Google's) stops after each sentence; while srOn it is started again
+    // so speech keeps turning into text until the page says stop.
+    private void srEmit(String id, String kind, String a, boolean b) {
+        final String js = "window.__sr&&__sr(" + JSONObject.quote(id) + "," + JSONObject.quote(kind) + ","
+                + (a == null ? "null" : JSONObject.quote(a)) + "," + b + ")";
+        web.post(() -> web.evaluateJavascript(js, null));
+    }
+
+    private Intent srIntent() {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, srLocale);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, srLocale);
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L);
+        return i;
+    }
+
+    private void srBegin(String id, String locale, boolean quiet) {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            srEmit(id, "error", "unavailable", true);
+            srEmit(id, "end", null, false);
+            return;
+        }
+        if (recognizer == null) {
+            recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            recognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle b) { }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float v) { }
+                @Override public void onBufferReceived(byte[] bytes) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onEvent(int t, Bundle b) { }
+
+                @Override
+                public void onPartialResults(Bundle b) {
+                    ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (r != null && !r.isEmpty() && srId != null) srEmit(srId, "partial", r.get(0), false);
+                }
+
+                @Override
+                public void onResults(Bundle b) {
+                    srListening = false;
+                    ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (r != null && !r.isEmpty() && srId != null) srEmit(srId, "final", r.get(0), false);
+                    srNext(0);
+                }
+
+                @Override
+                public void onError(int code) {
+                    srListening = false;
+                    if (srId == null) return;
+                    boolean fatal = code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS
+                            || (Build.VERSION.SDK_INT >= 31 && (code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED
+                            || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE));
+                    srEmit(srId, "error", String.valueOf(code), fatal);
+                    if (fatal) srOn = false;
+                    srNext(code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 600 : code == SpeechRecognizer.ERROR_AUDIO ? 900 : 150);
+                }
+            });
+        }
+        srId = id;
+        srLocale = locale;
+        srQuiet = quiet;
+        srOn = true;
+        if (quiet) muteBeeps();
+        srListen();
+    }
+
+    private void srListen() {
+        if (!srOn || recognizer == null) return;
+        try {
+            if (srListening) recognizer.cancel();
+            recognizer.startListening(srIntent());
+            srListening = true;
+        } catch (Exception e) {
+            srNext(800);
+        }
+    }
+
+    /** After one sentence: listen again, or tell the page the session is over. */
+    private void srNext(long delay) {
+        if (srOn) {
+            web.postDelayed(this::srListen, delay);
+        } else if (srId != null) {
+            String id = srId;
+            srId = null;
+            unmuteBeeps();
+            srEmit(id, "end", null, false);
+        }
+    }
+
+    // The recognizer beeps every time it starts; during call captions that would happen every few seconds.
+    @SuppressWarnings("deprecation")
+    private void muteBeeps() {
+        if (srMuted || Build.VERSION.SDK_INT < 23) return;
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        for (int st : new int[]{AudioManager.STREAM_MUSIC, AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION}) {
+            try { am.adjustStreamVolume(st, AudioManager.ADJUST_MUTE, 0); } catch (Exception ignored) { }
+        }
+        srMuted = true;
+    }
+
+    private void unmuteBeeps() {
+        if (!srMuted || Build.VERSION.SDK_INT < 23) return;
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) {
+            for (int st : new int[]{AudioManager.STREAM_MUSIC, AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION}) {
+                try { am.adjustStreamVolume(st, AudioManager.ADJUST_UNMUTE, 0); } catch (Exception ignored) { }
+            }
+        }
+        srMuted = false;
+    }
+
+    /* ================= read aloud ================= */
+    private void ttsEmit(String id, String kind, String info) {
+        final String js = "window.__tts&&__tts(" + JSONObject.quote(id) + "," + JSONObject.quote(kind) + ","
+                + (info == null ? "null" : JSONObject.quote(info)) + ")";
+        web.post(() -> web.evaluateJavascript(js, null));
+    }
+
+    private void ttsRun(String id, String text, String locale) {
+        int r = tts.setLanguage(Locale.forLanguageTag(locale));
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+            ttsEmit(id, "err", "nolang");
+            return;
+        }
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        boolean inCall = am != null && am.getMode() == AudioManager.MODE_IN_COMMUNICATION;
+        tts.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(inCall ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_ASSISTANT)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+        Bundle p = new Bundle();
+        p.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, id);
+        if (tts.speak(text, TextToSpeech.QUEUE_ADD, p, id) != TextToSpeech.SUCCESS) ttsEmit(id, "err", "speak");
+    }
+
     class Bridge {
         private final Context ctx;
         Bridge(Context c) { ctx = c; }
+
+
+        /* ---- speech recognition: results arrive in window.__sr(id, kind, text, fatal) ---- */
+        @JavascriptInterface
+        public boolean srAvailable() {
+            return SpeechRecognizer.isRecognitionAvailable(ctx);
+        }
+
+        @JavascriptInterface
+        public void srStart(String id, String locale, boolean quiet) {
+            runOnUiThread(() -> {
+                if (srId != null && !srId.equals(id)) {
+                    String old = srId;
+                    srOn = false;
+                    srId = null;
+                    if (recognizer != null) recognizer.cancel();
+                    srListening = false;
+                    srEmit(old, "end", null, false);
+                }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    pendingSr = new String[]{id, locale, quiet ? "1" : "0"};
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, SR_PERMISSION);
+                    return;
+                }
+                srBegin(id, locale, quiet);
+            });
+        }
+
+        /** Stop listening; the last sentence still arrives, then "end". */
+        @JavascriptInterface
+        public void srStop(String id) {
+            runOnUiThread(() -> {
+                if (srId == null || !srId.equals(id)) return;
+                srOn = false;
+                if (recognizer != null && srListening) recognizer.stopListening();
+                else srNext(0);
+            });
+        }
+
+        @JavascriptInterface
+        public void srCancel(String id) {
+            runOnUiThread(() -> {
+                if (srId == null || !srId.equals(id)) return;
+                srOn = false;
+                srListening = false;
+                if (recognizer != null) recognizer.cancel();
+                srNext(0);
+            });
+        }
+
+        /* ---- read aloud: window.__tts(id, "start"|"done"|"err", info) ---- */
+        @JavascriptInterface
+        public void ttsSpeak(String id, String text, String locale) {
+            runOnUiThread(() -> {
+                if (tts == null) {
+                    ttsQueue.add(new String[]{id, text, locale});
+                    tts = new TextToSpeech(MainActivity.this, status -> {
+                        ttsReady = status == TextToSpeech.SUCCESS;
+                        if (ttsReady) {
+                            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                                @Override public void onStart(String u) { ttsEmit(u, "start", null); }
+                                @Override public void onDone(String u) { ttsEmit(u, "done", null); }
+                                @Override public void onError(String u) { ttsEmit(u, "err", "speak"); }
+                                @Override public void onStop(String u, boolean interrupted) { ttsEmit(u, "done", null); }
+                            });
+                        }
+                        for (String[] q : ttsQueue) {
+                            if (ttsReady) ttsRun(q[0], q[1], q[2]);
+                            else ttsEmit(q[0], "err", "notts");
+                        }
+                        ttsQueue.clear();
+                    });
+                    return;
+                }
+                if (!ttsReady) { ttsQueue.add(new String[]{id, text, locale}); return; }
+                ttsRun(id, text, locale);
+            });
+        }
+
+        @JavascriptInterface
+        public void ttsStop() {
+            runOnUiThread(() -> { if (tts != null && ttsReady) tts.stop(); });
+        }
 
         @JavascriptInterface
         public void vibrate(int ms) {

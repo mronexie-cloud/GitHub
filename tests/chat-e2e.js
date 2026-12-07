@@ -14,6 +14,24 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
   const people = {};
   const open = async (key, nick, lang, locale) => {
     const c = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, locale });
+    // stand-ins for the phone's speech recognition and read-aloud: the test decides what is "said" (window.__speechQ)
+    // and records what the page reads out (window.__spoken)
+    await c.addInitScript(() => {
+      window.__spoken = []; window.__speechQ = [];
+      class FakeSR {
+        start() { this._on = true; const tick = () => { if (!this._on) return; const t = window.__speechQ.shift();
+            if (t) { const half = t.slice(0, Math.ceil(t.length / 2));
+              this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: half }], { isFinal: false })] });
+              setTimeout(() => this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }), 300); }
+            this._t = setTimeout(tick, 500); }; this._t = setTimeout(tick, 200); }
+        stop() { this._on = false; clearTimeout(this._t); setTimeout(() => this.onend && this.onend(), 150); }
+        abort() { this.stop(); }
+      }
+      window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR;
+      const synth = { speak(u) { window.__spoken.push({ text: u.text, lang: u.lang }); setTimeout(() => u.onend && u.onend(), 50); }, cancel() {}, getVoices() { return []; } };
+      Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; this.lang = ''; };
+    });
     const p = await c.newPage();
     p.on('pageerror', e => log(key, 'PAGEERROR', e.message));
     p.on('console', m => { if (m.type() === 'error') log(key, 'console.error', m.text()); });
@@ -150,6 +168,21 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
       await G.waitForFunction(() => document.querySelectorAll('img.media').length >= 1, null, { timeout: 60000 });
       log('G (late joiner) loaded the earlier photo in', Date.now() - tG, 'ms');
     } catch (e) { check(false, 'late joiner loads earlier photo'); }
+    // ---- voice message: C (Malay) holds the mic button and speaks; B (English) gets it translated and read aloud ----
+    {
+      const said = 'Selamat pagi semua, kita jumpa esok di stesen';
+      await C.evaluate(t => { window.__speechQ.push(t); }, said);
+      const mb = await C.$('#micBtn'); const box = await mb.boundingBox();
+      check(await C.isVisible('#micBtn'), 'mic button shown when the text box is empty');
+      await C.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await C.mouse.down();
+      await C.waitForTimeout(400);
+      log('C while holding:', (await C.textContent('#talkOv')).trim());
+      await C.waitForTimeout(1200); await C.mouse.up();
+      const r = await seen(B, said, true); log('B sees voice message:', JSON.stringify(r)); check(r.label && !r.failed, 'voice message translated');
+      check(await B.evaluate(t => [...document.querySelectorAll('.msg')].some(m => m.innerText.includes(t) && m.querySelector('.vtag') && m.querySelector('[data-say]')), said), 'voice message has voice tag and play button');
+      const heard = await B.waitForFunction(() => window.__spoken.length && window.__spoken[window.__spoken.length - 1], null, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => null);
+      log('B read aloud:', JSON.stringify(heard)); check(heard && heard.lang === 'en-US' && /[a-z]/i.test(heard.text) && heard.text !== said, 'B hears the English translation');
+    }
     // ---- voice call ----
     const callState = p => p.evaluate(async () => {
       if (!CALL) return null;
@@ -181,6 +214,22 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
     await A.waitForTimeout(2000);
     sa = await callState(A); log('A three-way:', JSON.stringify(sa));
     check(sa.peers.length === 2 && sa.peers.every(q => q.state === 'connected' && q.bytes > 1000), 'three-way audio');
+    // ---- live captions: C speaks Malay in the call; A and B read it in their languages, B also has it read aloud ----
+    {
+      await B.click('#callBar [data-call="read"]');
+      const before = await B.evaluate(() => window.__spoken.length);
+      await C.click('#callBar [data-call="cap"]');
+      const said = 'Mesyuarat kita esok pukul tiga petang';
+      await C.waitForTimeout(500); await C.evaluate(t => { window.__speechQ.push(t); }, said);
+      const capB = await B.waitForFunction(t => { const b = document.getElementById('capBox'); const c = [...b.querySelectorAll('.cap')].find(x => x.querySelector('small') && x.querySelector('small').textContent.includes(t)); return c ? c.querySelector('span').textContent : false; }, said, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => null);
+      log('B caption:', capB); check(capB && capB !== said, 'B sees the caption translated');
+      const capA = await A.waitForFunction(() => { const c = [...document.querySelectorAll('#capBox .cap')].find(x => x.querySelector('small')); return c ? c.querySelector('span').textContent : false; }, null, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => null);
+      log('A caption:', capA); check(!!capA, 'A sees the caption translated');
+      const heard = await B.waitForFunction(n => window.__spoken.length > n && window.__spoken[window.__spoken.length - 1], before, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => null);
+      log('B read aloud in call:', JSON.stringify(heard)); check(heard && heard.text === capB, 'B hears the caption translation');
+      check(await C.evaluate(() => !!document.querySelector('#capBox .cap.mine')), 'C sees own caption');
+      await C.click('#callBar [data-call="cap"]');
+    }
     await B.click('#callBar [data-call="end"]');
     await A.waitForFunction(() => CALL && CALL.peers.size === 1, null, { timeout: 15000 });
     log('after B hung up, A has', (await callState(A)).peers.length, 'peer');
