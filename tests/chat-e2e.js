@@ -168,6 +168,14 @@ const room = 'e2e-' + Math.random().toString(36).slice(2, 10);
       await G.waitForFunction(() => document.querySelectorAll('img.media').length >= 1, null, { timeout: 60000 });
       log('G (late joiner) loaded the earlier photo in', Date.now() - tG, 'ms');
     } catch (e) { check(false, 'late joiner loads earlier photo'); }
+    // ---- unsend: A takes back a message within 3 minutes; B sees a notice instead ----
+    {
+      const txt = 'This one will be unsent ' + (Date.now() % 1000);
+      await send(A, txt); await seen(B, txt, false);
+      await A.evaluate(t => { const m = R.msgs.find(x => x.text === t); unsend(m); }, txt);
+      const gone = await B.waitForFunction(t => ![...document.querySelectorAll('.msg')].some(m => m.innerText.includes(t)) && !!document.querySelector('.msg.sys'), txt, { timeout: 20000 }).then(() => true).catch(() => false);
+      log('B after unsend:', gone ? (await B.textContent('.msg.sys')) : 'still shown'); check(gone, 'B sees the message unsent');
+    }
     // ---- voice message: C (Malay) holds the mic button and speaks; B (English) gets it translated and read aloud ----
     {
       const said = 'Selamat pagi semua, kita jumpa esok di stesen';
