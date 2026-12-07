@@ -1333,7 +1333,7 @@ function startCaptions(){
 }
 function stopCaptions(){if(CALL)CALL.cap=false;SR.abort();renderCall();}
 async function onCap(o,mine){
-  if(!CALL||(!mine&&o.cid!==CALL.cid))return;
+  if(!CALL)return; // the caller has already checked that it belongs to this call
   const text=String(o.text||'').slice(0,500).trim();if(!text)return;
   const L=capLines();
   let ln=L.find(x=>x.sid===o.sid&&x.from===o.from);
