@@ -30,7 +30,7 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew :apkmanager:assembleDebug --no-daemon
+          for i in 1 2 3; do ./gradlew :apkmanager:assembleDebug --no-daemon && break; sleep 30; done
       - name: Run in emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:

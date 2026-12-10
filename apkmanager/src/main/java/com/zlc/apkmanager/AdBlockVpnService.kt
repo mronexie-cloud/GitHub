@@ -46,6 +46,7 @@ class AdBlockVpnService : VpnService() {
     @Volatile private var stopping = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Log.i(TAG, "onStartCommand action=${intent?.action}")
         if (intent?.action == ACTION_STOP) {
             stopVpn()
             stopSelf()
@@ -63,8 +64,14 @@ class AdBlockVpnService : VpnService() {
             .addRoute(FAKE_DNS, 32) // 只有发往这个假 DNS 地址的查询会进来
         runCatching { builder.addDisallowedApplication(packageName) }
 
-        val fd = builder.establish()
+        val fd = try {
+            builder.establish()
+        } catch (e: Exception) {
+            Log.e(TAG, "establish failed", e)
+            null
+        }
         if (fd == null) {
+            Log.w(TAG, "establish returned null")
             // 用户没有授权或授权被取消
             _running.value = false
             stopSelf()
