@@ -69,6 +69,7 @@ fun AppListScreen(
     snackbar: SnackbarHostState,
     listState: LazyListState,
     onOpen: (AppInfo) -> Unit,
+    onOpenAdBlock: () -> Unit,
 ) {
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -122,6 +123,10 @@ fun AppListScreen(
                 .fillMaxSize()
         ) {
             SearchField(query = state.query, onChange = vm::setQuery)
+            AdBlockEntry(
+                onClick = onOpenAdBlock,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            )
 
             SingleChoiceSegmentedButtonRow(
                 Modifier

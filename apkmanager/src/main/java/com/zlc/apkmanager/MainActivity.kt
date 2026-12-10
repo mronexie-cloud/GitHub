@@ -29,6 +29,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.zlc.apkmanager.data.AppInfo
+import com.zlc.apkmanager.ui.AdBlockScreen
 import com.zlc.apkmanager.ui.ApkTheme
 import com.zlc.apkmanager.ui.AppDetailScreen
 import com.zlc.apkmanager.ui.AppListScreen
@@ -75,6 +77,7 @@ private fun AppRoot(vm: MainViewModel = viewModel()) {
         onDispose { context.unregisterReceiver(receiver) }
     }
 
+    var showAdBlock by rememberSaveable { mutableStateOf(false) }
     val selectedApp = selectedPkg?.let { pkg -> state.apps.find { it.packageName == pkg } }
 
     // 正在看的应用被卸载了，就回到列表
@@ -82,13 +85,21 @@ private fun AppRoot(vm: MainViewModel = viewModel()) {
         if (selectedPkg != null && selectedApp == null && !state.loading) selectedPkg = null
     }
 
-    BackHandler(enabled = selectedPkg != null) { selectedPkg = null }
+    BackHandler(enabled = showAdBlock || selectedPkg != null) {
+        if (showAdBlock) showAdBlock = false else selectedPkg = null
+    }
+
+    val screen: Screen = when {
+        showAdBlock -> Screen.AdBlock
+        selectedApp != null -> Screen.Detail(selectedApp)
+        else -> Screen.Home
+    }
 
     AnimatedContent(
-        targetState = selectedApp,
-        contentKey = { it?.packageName },
+        targetState = screen,
+        contentKey = { it.key },
         transitionSpec = {
-            if (targetState != null) {
+            if (targetState != Screen.Home) {
                 (slideInHorizontally { it } + fadeIn()) togetherWith
                     (slideOutHorizontally { -it / 4 } + fadeOut())
             } else {
@@ -97,23 +108,40 @@ private fun AppRoot(vm: MainViewModel = viewModel()) {
             }
         },
         label = "nav",
-    ) { app ->
-        if (app == null) {
-            AppListScreen(
+    ) { target ->
+        when (target) {
+            Screen.Home -> AppListScreen(
                 state = state,
                 vm = vm,
                 snackbar = snackbar,
                 listState = listState,
                 onOpen = { selectedPkg = it.packageName },
+                onOpenAdBlock = { showAdBlock = true },
             )
-        } else {
-            AppDetailScreen(
-                app = app,
+            is Screen.Detail -> AppDetailScreen(
+                app = target.app,
                 state = state,
                 vm = vm,
                 snackbar = snackbar,
                 onBack = { selectedPkg = null },
             )
+            Screen.AdBlock -> AdBlockScreen(onBack = { showAdBlock = false })
         }
+    }
+}
+
+private sealed interface Screen {
+    val key: String
+
+    data object Home : Screen {
+        override val key = "home"
+    }
+
+    data class Detail(val app: AppInfo) : Screen {
+        override val key: String get() = "detail:" + app.packageName
+    }
+
+    data object AdBlock : Screen {
+        override val key = "adblock"
     }
 }

@@ -29,7 +29,7 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           set -o pipefail
-          for i in 1 2 3; do ./gradlew :apkmanager:assembleDebug --no-daemon 2>&1 | tee build.log && break; echo "build try $i failed"; [ $i = 3 ] && exit 1; sleep 20; done
+          for i in 1 2 3; do ./gradlew :apkmanager:assembleRelease --no-daemon 2>&1 | tee build.log && break; echo "build try $i failed"; [ $i = 3 ] && exit 1; sleep 20; done
       - name: Publish log on failure
         if: failure()
         env:
@@ -42,6 +42,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp apkmanager/build/outputs/apk/debug/apkmanager-debug.apk apkmanager.apk
+          cp apkmanager/build/outputs/apk/release/apkmanager-release.apk apkmanager.apk
           gh release delete apkmanager --yes --cleanup-tag || true
           gh release create apkmanager "apkmanager.apk#APK管家（应用管理、导出安装包）.apk" --target "$GITHUB_SHA" --title "APK管家 下载" --notes "点中文名称即可下载安装。由 GitHub Actions 自动编译。" --latest=false
