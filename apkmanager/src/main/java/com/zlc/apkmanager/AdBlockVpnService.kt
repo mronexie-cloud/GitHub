@@ -3,6 +3,7 @@ package com.zlc.apkmanager
 import android.content.Intent
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.FileInputStream
@@ -25,6 +26,7 @@ import java.util.concurrent.Executors
 class AdBlockVpnService : VpnService() {
 
     companion object {
+        private const val TAG = "AdBlock"
         const val ACTION_STOP = "com.zlc.apkmanager.STOP_ADBLOCK"
 
         // AdGuard DNS 去广告服务器（dns.adguard-dns.com 对应的地址）
@@ -68,6 +70,7 @@ class AdBlockVpnService : VpnService() {
             stopSelf()
             return
         }
+        Log.i(TAG, "vpn established")
         tun = fd
         stopping = false
         workers = Executors.newFixedThreadPool(8)
@@ -113,7 +116,9 @@ class AdBlockVpnService : VpnService() {
         if (end <= ihl + 8) return
         val query = pkt.copyOfRange(ihl + 8, end)
 
-        val answer = forward(query) ?: return
+        val answer = forward(query)
+        Log.i(TAG, "query ${query.size}B -> ${answer?.size ?: "NO ANSWER"}")
+        if (answer == null) return
 
         // 组装回复包：来源 / 目标 地址和端口对调
         val total = 20 + 8 + answer.size
@@ -154,8 +159,13 @@ class AdBlockVpnService : VpnService() {
             setRequestProperty("Accept", "application/dns-message")
         }
         conn.outputStream.use { it.write(query) }
-        if (conn.responseCode == 200) conn.inputStream.use { it.readBytes() } else null
+        val code = conn.responseCode
+        if (code == 200) conn.inputStream.use { it.readBytes() } else {
+            Log.w(TAG, "doh http $code")
+            null
+        }
     } catch (e: Exception) {
+        Log.w(TAG, "doh failed: $e")
         null
     }
 
@@ -174,7 +184,7 @@ class AdBlockVpnService : VpnService() {
             } catch (e: SocketTimeoutException) {
                 // 换下一个服务器
             } catch (e: Exception) {
-                // 网络暂时不可用等，换下一个
+                Log.w(TAG, "udp $server failed: $e")
             }
         }
         return null
