@@ -22,7 +22,7 @@ PY
 }
 probe before 2>&1 | tee $OUT/before.txt
 adb logcat -c
-adb shell am start -n com.zlc.apkmanager/.MainActivity; sleep 10
+sleep 20; probe ready; adb shell am start -n com.zlc.apkmanager/.MainActivity; sleep 10
 adb exec-out screencap -p > $OUT/1-list.png
 tap "一键去广告"; sleep 4
 adb exec-out screencap -p > $OUT/2-adblock.png

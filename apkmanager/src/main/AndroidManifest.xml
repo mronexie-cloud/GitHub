@@ -8,6 +8,8 @@
         tools:ignore="QueryAllPackagesPermission" />
     <!-- 打开系统的卸载确认窗口 -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- 去广告服务转发域名查询需要联网 -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- 读取私人 DNS 状态 -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 只有用电脑 adb 授权后才生效：直接写入系统私人 DNS -->
