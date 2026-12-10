@@ -3,7 +3,7 @@
 set -x
 OUT=apkmanager-e2e; mkdir -p $OUT
 APK=apkmanager/build/outputs/apk/debug/apkmanager-debug.apk
-adb install -r -g "$APK"
+adb install -r "$APK"
 adb shell appops set com.zlc.apkmanager ACTIVATE_VPN allow
 probe() { for h in example.com www.google.com www.baidu.com; do echo "== $1 $h"; adb shell ping -c 1 -W 5 $h 2>&1 | head -2; done; }
 tap() { # tap the first on-screen element whose text contains $1
