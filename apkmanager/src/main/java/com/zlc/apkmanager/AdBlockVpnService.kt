@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
+import java.net.HttpURLConnection
+import java.net.URL
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.SocketTimeoutException
@@ -28,6 +30,7 @@ class AdBlockVpnService : VpnService() {
         // AdGuard DNS 去广告服务器（dns.adguard-dns.com 对应的地址）
         private val UPSTREAMS = listOf("94.140.14.14", "94.140.15.15")
 
+        private const val DOH_URL = "https://dns.adguard-dns.com/dns-query"
         private const val TUN_ADDRESS = "10.111.222.1"
         private const val FAKE_DNS = "10.111.222.2"
 
@@ -67,7 +70,7 @@ class AdBlockVpnService : VpnService() {
         }
         tun = fd
         stopping = false
-        workers = Executors.newFixedThreadPool(4)
+        workers = Executors.newFixedThreadPool(8)
         _running.value = true
         loop = Thread({ runLoop(fd) }, "adblock-dns").also { it.start() }
     }
@@ -134,7 +137,29 @@ class AdBlockVpnService : VpnService() {
         }
     }
 
-    private fun forward(query: ByteArray): ByteArray? {
+    /**
+     * 优先用加密的 DoH（https://dns.adguard-dns.com/dns-query），
+     * 运营商拦截或篡改不了；失败再退回普通 DNS。
+     * 本 App 自己不走 VPN，所以访问 dns.adguard-dns.com 不会绕回来。
+     */
+    private fun forward(query: ByteArray): ByteArray? = forwardDoh(query) ?: forwardUdp(query)
+
+    private fun forwardDoh(query: ByteArray): ByteArray? = try {
+        val conn = (URL(DOH_URL).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 5000
+            readTimeout = 5000
+            setRequestProperty("Content-Type", "application/dns-message")
+            setRequestProperty("Accept", "application/dns-message")
+        }
+        conn.outputStream.use { it.write(query) }
+        if (conn.responseCode == 200) conn.inputStream.use { it.readBytes() } else null
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun forwardUdp(query: ByteArray): ByteArray? {
         for (server in UPSTREAMS) {
             try {
                 DatagramSocket().use { socket ->
