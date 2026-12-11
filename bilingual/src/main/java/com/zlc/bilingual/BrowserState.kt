@@ -187,19 +187,20 @@ class BrowserState(private val context: Context) {
                     List(a.length()) { a.optString(it) }
                 }.getOrDefault(emptyList())
                 Log.i("BT", "translate batch $batchId: ${texts.size} texts")
-                val results: List<String?> = try {
+                val results: List<String?>? = try {
                     Translator.translateBatch(texts, langOf(AppSettings.target), AppSettings.engine).also { r ->
                         Log.i("BT", "batch $batchId done: ${r.count { it != null }} translated")
                     }
                 } catch (e: Exception) {
                     Log.w("BT", "batch $batchId failed", e)
-                    error = "翻译失败，请检查网络"
-                    List(texts.size) { null }
+                    error = "翻译失败，请检查网络，稍后自动重试"
+                    null
                 }
-                val arr = JSONArray()
-                results.forEach { arr.put(it ?: JSONObject.NULL) }
+                val payload = if (results == null) "null" else JSONArray().also { arr ->
+                    results.forEach { arr.put(it ?: JSONObject.NULL) }
+                }.toString()
                 webView.evaluateJavascript(
-                    "window.__bt&&window.__bt.done(${JSONObject.quote(batchId)},$arr)", null
+                    "window.__bt&&window.__bt.done(${JSONObject.quote(batchId)},$payload)", null
                 )
             }
         }

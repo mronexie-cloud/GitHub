@@ -143,7 +143,16 @@
     delete pending[b];
     pendingCount = Math.max(0, pendingCount - ids.length);
     report();
-    if (!running || !results) return;
+    if (!running) return;
+    if (!results) {
+      // 这一批失败了：几秒后重新排队，滑到时再试
+      var failed = ids.slice();
+      setTimeout(function () {
+        if (!running || !io) return;
+        failed.forEach(function (id) { var el = els[id]; if (el && el.isConnected) { el.__btQueued = false; io.observe(el); } });
+      }, 4000);
+      return;
+    }
     for (var i = 0; i < ids.length; i++) {
       var el = els[ids[i]], tr = results[i];
       if (!el || !tr || !el.isConnected) continue;

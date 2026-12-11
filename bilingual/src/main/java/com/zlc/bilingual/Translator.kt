@@ -1,5 +1,6 @@
 package com.zlc.bilingual
 
+import android.util.Log
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -92,11 +93,7 @@ object Translator {
             }
             if (todo.isNotEmpty()) {
                 val src = todo.map { texts[it] }
-                val res = try {
-                    run(engine, src, target, null)
-                } catch (e: Exception) {
-                    run(other(engine), src, target, null)
-                }
+                val res = runWithFallback(engine, src, target, null)
                 todo.forEachIndexed { j, i ->
                     val (text, detected) = res[j]
                     val same = canonical(detected) == canonical(target.code)
@@ -111,15 +108,34 @@ object Translator {
     /** 文本翻译（一段文字）；from = null 表示自动检测 */
     suspend fun translateText(text: String, from: String?, target: Lang, engine: Engine): TextResult =
         withContext(Dispatchers.IO) {
-            try {
-                val (t, d) = run(engine, listOf(text), target, from).first()
-                TextResult(t, d, engine)
-            } catch (e: Exception) {
-                val backup = other(engine)
-                val (t, d) = run(backup, listOf(text), target, from).first()
-                TextResult(t, d, backup)
-            }
+            var used = engine
+            val (t, d) = runWithFallback(engine, listOf(text), target, from) { used = it }.first()
+            TextResult(t, d, used)
         }
+
+    /** 先用选中的服务，失败换另一个，再失败用谷歌备用通道 */
+    private suspend fun runWithFallback(
+        engine: Engine,
+        texts: List<String>,
+        target: Lang,
+        from: String?,
+        onEngine: (Engine) -> Unit = {},
+    ): List<Pair<String, String?>> {
+        try {
+            return run(engine, texts, target, from).also { onEngine(engine) }
+        } catch (e: Exception) {
+            Log.w("BT", "${engine.label} failed: $e")
+        }
+        val second = other(engine)
+        try {
+            return run(second, texts, target, from).also { onEngine(second) }
+        } catch (e: Exception) {
+            Log.w("BT", "${second.label} failed: $e")
+        }
+        return coroutineScope {
+            texts.map { t -> async { googleLimit.withPermit { googleAlt(t, target.code, from ?: "auto") } } }.awaitAll()
+        }.also { onEngine(Engine.GOOGLE) }
+    }
 
     private suspend fun run(engine: Engine, texts: List<String>, target: Lang, from: String?): List<Pair<String, String?>> =
         when (engine) {
@@ -198,6 +214,27 @@ object Translator {
             if (!p.isNull(0)) sb.append(p.optString(0))
         }
         return sb.toString() to (d.opt(2) as? String)
+    }
+
+    /** 谷歌备用通道（Chrome 划词翻译插件用的接口） */
+    private fun googleAlt(text: String, to: String, from: String): Pair<String, String?> {
+        val url = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=$from&tl=$to&q=" +
+            URLEncoder.encode(text, "UTF-8")
+        val (code, resp) = http("GET", url, null, emptyMap())
+        if (code != 200) throw IOException("谷歌备用通道出错（$code）")
+        val body = resp.trim()
+        if (body.startsWith("[")) {
+            val d = JSONArray(body)
+            return when (val f = d.opt(0)) {
+                is JSONArray -> f.optString(0) to f.optString(1, null)
+                is String -> f to null
+                else -> throw IOException("谷歌备用通道返回异常")
+            }
+        }
+        val sentences = JSONObject(body).optJSONArray("sentences") ?: throw IOException("谷歌备用通道返回异常")
+        val sb = StringBuilder()
+        for (i in 0 until sentences.length()) sb.append(sentences.getJSONObject(i).optString("trans"))
+        return sb.toString() to JSONObject(body).optString("src", null)
     }
 
     // ---------------- 网络 ----------------
