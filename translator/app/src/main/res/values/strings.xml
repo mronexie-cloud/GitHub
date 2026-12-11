@@ -2568,7 +2568,7 @@
     <string name="quick_engine_llm">LLM</string>
     <string name="quick_engine_offline_hint">Offline translation needs a source language on the left.</string>
     <string name="quick_engine_online_hint">Uses Google\'s free endpoint. Needs internet and may be rate limited.</string>
-    <string name="quick_engine_llm_hint">Best quality. Add an API key in Settings first; billed by usage.</string>
+    <string name="quick_engine_llm_hint">Best quality. Uses the built-in free Groq key, needs internet.</string>
     <string name="quick_open_settings">Open settings</string>
     <string name="quick_more">More features</string>
     <string name="quick_less">Show less</string>

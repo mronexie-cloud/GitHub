@@ -50,7 +50,9 @@ import com.gameocr.app.data.Languages
 import com.gameocr.app.data.MergeStrength
 import com.gameocr.app.data.LoopTriggerMode
 import com.gameocr.app.data.OcrEngineKind
+import com.gameocr.app.data.OpenAiProvider
 import com.gameocr.app.data.TranslatorEngine
+import com.gameocr.app.translate.BuiltInGroqPolicy
 import com.gameocr.app.data.Settings as AppSettings
 
 /**
@@ -110,6 +112,16 @@ internal fun applyQuickEngine(settings: AppSettings, engine: QuickEngine): AppSe
     QuickEngine.LLM ->
         if (settings.translatorEngine == TranslatorEngine.ANTHROPIC) {
             settings
+        } else if (settings.apiKey.isBlank() && BuiltInGroqPolicy.available()) {
+            // zlc fork: no key of the user's own, so use the built-in Groq key.
+            settings.copy(
+                translatorEngine = TranslatorEngine.OPENAI,
+                openAiProvider = OpenAiProvider.CUSTOM,
+                baseUrl = BuiltInGroqPolicy.BASE_URL,
+                model = if (settings.baseUrl.contains("api.groq.com", ignoreCase = true) &&
+                    settings.model.isNotBlank()
+                ) settings.model else BuiltInGroqPolicy.PREFERRED_MODELS.first(),
+            )
         } else {
             settings.copy(translatorEngine = TranslatorEngine.OPENAI)
         }
@@ -165,7 +177,7 @@ internal fun quickLlmKeyMissing(settings: AppSettings): Boolean =
     if (settings.translatorEngine == TranslatorEngine.ANTHROPIC) {
         settings.anthropicApiKey.isBlank()
     } else {
-        settings.apiKey.isBlank()
+        settings.apiKey.isBlank() && !BuiltInGroqPolicy.applies(settings)
     }
 
 internal fun quickOfflineSource(sourceLang: String, targetLang: String): String {

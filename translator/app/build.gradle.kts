@@ -133,8 +133,8 @@ android {
         applicationId = "com.zlc.translator"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "0.4.9"
+        versionCode = 23
+        versionName = "0.5.0"
 
         // Controlled local-LLM A/B switch. PP remains device-policy selected (6 on the
         // target 8-core phone); TG can be rebuilt as 4 or 6 without source changes.
@@ -143,6 +143,10 @@ android {
         buildConfigField("int", "LOCAL_LLM_BATCH_SIZE", localLlmBatchSize.toString())
         // Controlled Manga OCR ONNX batch A/B switch; batch=1 preserves the serial baseline.
         buildConfigField("int", "MANGA_OCR_BATCH_SIZE", mangaOcrBatchSize.toString())
+        // zlc fork: built-in Groq key for the large-model engine, taken from the GROQ_KEY Actions
+        // secret at build time (empty in local builds); it is never written into the source.
+        val builtInGroqKey = (System.getenv("GROQ_KEY") ?: "").filter { it.isLetterOrDigit() || it == '_' || it == '-' }
+        buildConfigField("String", "GROQ_KEY", "\"$builtInGroqKey\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
