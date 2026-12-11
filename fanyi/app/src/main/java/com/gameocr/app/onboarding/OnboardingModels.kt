@@ -14,6 +14,7 @@ import com.gameocr.app.data.TranslationContextMode
 import com.gameocr.app.data.TranslatorEngine
 import com.gameocr.app.data.TtsProvider
 import com.gameocr.app.ocr.OcrLanguageCapability
+import com.gameocr.app.translate.BuiltInGroqPolicy
 import com.gameocr.app.translate.MlKitLanguagePolicy
 import java.net.URI
 import java.util.Locale
@@ -173,26 +174,79 @@ enum class CloudProvider(
 }
 
 data class OnboardingDraft(
-    val sourceLang: String = "ja",
-    val targetLang: String = "zh-CN",
+    val sourceLang: String = FanyiSetup.defaultSourceLang(),
+    val targetLang: String = FanyiSetup.defaultTargetLang(),
     val displayMode: OnboardingDisplayMode = OnboardingDisplayMode.ADAPTIVE_OVERLAY,
     val usage: OnboardingUsage = OnboardingUsage.DAILY,
     val mangaDirection: OnboardingMangaDirection =
         OnboardingMangaDirection.FOLLOW_RECOGNITION,
-    val translationMethod: OnboardingTranslationMethod = OnboardingTranslationMethod.OFFLINE,
-    val cloudProvider: CloudProvider = CloudProvider.DEEPSEEK,
-    val cloudBaseUrl: String = CloudProvider.DEEPSEEK.baseUrl,
+    val translationMethod: OnboardingTranslationMethod =
+        if (FanyiSetup.builtIn) OnboardingTranslationMethod.CLOUD_LLM else OnboardingTranslationMethod.OFFLINE,
+    val cloudProvider: CloudProvider = if (FanyiSetup.builtIn) CloudProvider.CUSTOM else CloudProvider.DEEPSEEK,
+    val cloudBaseUrl: String =
+        if (FanyiSetup.builtIn) BuiltInGroqPolicy.BASE_URL else CloudProvider.DEEPSEEK.baseUrl,
     val cloudApiKey: String = "",
-    val cloudModel: String = "",
+    val cloudModel: String = if (FanyiSetup.builtIn) BuiltInGroqPolicy.PREFERRED_MODELS.first() else "",
     val ttsChoice: OnboardingTtsChoice = OnboardingTtsChoice.DISABLED,
 )
+
+/**
+ * zlc 全能翻譯: with the Groq key built into the APK, first-run setup is only "pick two languages".
+ * Translation uses the built-in large model (Google as fallback), so there is no API key, model,
+ * download or voice page. A key of the user's own stays an optional advanced setting.
+ */
+internal object FanyiSetup {
+    val builtIn: Boolean get() = BuiltInGroqPolicy.available()
+
+    val SHORT_STEPS = listOf(
+        OnboardingStep.WELCOME,
+        OnboardingStep.SOURCE_LANGUAGE,
+        OnboardingStep.TARGET_LANGUAGE,
+        OnboardingStep.SUMMARY,
+    )
+
+    /** The phone's language is the language people want to read. */
+    fun defaultTargetLang(locale: Locale = Locale.getDefault()): String {
+        val lang = locale.language.lowercase(Locale.ROOT)
+        val traditional = locale.script.equals("Hant", ignoreCase = true) ||
+            locale.country.uppercase(Locale.ROOT) in setOf("TW", "HK", "MO")
+        return when (lang) {
+            "zh" -> if (traditional) "zh-TW" else "zh-CN"
+            "ms", "id", "th", "vi", "ja", "ko", "my", "ta" -> lang
+            else -> "en"
+        }
+    }
+
+    fun defaultSourceLang(locale: Locale = Locale.getDefault()): String =
+        if (defaultTargetLang(locale) == "en") "zh-CN" else "en"
+
+    /** Keeps a key the user typed for another service; otherwise points the draft at the built-in model. */
+    fun normalize(draft: OnboardingDraft): OnboardingDraft {
+        if (!builtIn) return draft
+        val ownKey = draft.translationMethod == OnboardingTranslationMethod.CLOUD_LLM &&
+            draft.cloudApiKey.isNotBlank()
+        val base = draft.copy(usage = OnboardingUsage.DAILY)
+        return if (ownKey) base else base.copy(
+            translationMethod = OnboardingTranslationMethod.CLOUD_LLM,
+            cloudProvider = CloudProvider.CUSTOM,
+            cloudBaseUrl = BuiltInGroqPolicy.BASE_URL,
+            cloudApiKey = "",
+            cloudModel = BuiltInGroqPolicy.PREFERRED_MODELS.first(),
+        )
+    }
+
+    fun usesBuiltIn(draft: OnboardingDraft): Boolean =
+        builtIn && draft.translationMethod == OnboardingTranslationMethod.CLOUD_LLM &&
+            draft.cloudApiKey.isBlank() &&
+            draft.cloudBaseUrl.contains("api.groq.com", ignoreCase = true)
+}
 
 object OnboardingPolicy {
     fun stepsFor(
         draft: OnboardingDraft,
         localLlmSupported: Boolean = true,
         mangaOcrReady: Boolean = false,
-    ): List<OnboardingStep> = buildList {
+    ): List<OnboardingStep> = if (FanyiSetup.builtIn) FanyiSetup.SHORT_STEPS else buildList {
         add(OnboardingStep.WELCOME)
         add(OnboardingStep.SOURCE_LANGUAGE)
         add(OnboardingStep.TARGET_LANGUAGE)
@@ -377,6 +431,8 @@ object OnboardingPolicy {
         ) {
             return CloudConfigError.BASE_URL_INVALID
         }
+        // zlc 全能翻譯: Groq without a key of the user's own uses the built-in key and model.
+        if (FanyiSetup.usesBuiltIn(draft)) return null
         if (draft.cloudApiKey.isBlank()) return CloudConfigError.API_KEY_REQUIRED
         if (draft.cloudModel.isBlank()) return CloudConfigError.MODEL_REQUIRED
         return null
@@ -442,8 +498,8 @@ object OnboardingPolicy {
                 }
         } ?: CloudProvider.CUSTOM
         return OnboardingDraft(
-            sourceLang = settings.sourceLang.takeUnless { it == Languages.AUTO.code } ?: "ja",
-            targetLang = settings.targetLang.takeUnless { it == Languages.AUTO.code } ?: "zh-CN",
+            sourceLang = settings.sourceLang.takeUnless { it == Languages.AUTO.code } ?: FanyiSetup.defaultSourceLang(),
+            targetLang = settings.targetLang.takeUnless { it == Languages.AUTO.code } ?: FanyiSetup.defaultTargetLang(),
             displayMode = when {
                 settings.renderMode == RenderMode.FLOATING_WINDOW ->
                     OnboardingDisplayMode.FLOATING_WINDOW
@@ -504,6 +560,12 @@ object OnboardingPolicy {
         settings: Settings,
         draft: OnboardingDraft,
         localLlmSupported: Boolean = true,
+    ): Settings = applyDraft(settings, FanyiSetup.normalize(draft), localLlmSupported)
+
+    private fun applyDraft(
+        settings: Settings,
+        draft: OnboardingDraft,
+        localLlmSupported: Boolean,
     ): Settings {
         val displaySettings = when (draft.displayMode) {
             OnboardingDisplayMode.ADAPTIVE_OVERLAY -> Triple(

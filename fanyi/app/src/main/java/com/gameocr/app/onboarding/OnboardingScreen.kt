@@ -1486,6 +1486,8 @@ private fun SummaryPage(
                     R.string.onboarding_method_offline
                 }
             )
+        } else if (FanyiSetup.usesBuiltIn(FanyiSetup.normalize(draft))) {
+            stringResource(R.string.fanyi_builtin_llm)
         } else {
             cloudProviderLabel(draft.cloudProvider)
         },

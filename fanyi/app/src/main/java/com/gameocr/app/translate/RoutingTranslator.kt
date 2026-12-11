@@ -333,21 +333,44 @@ class RoutingTranslator @Inject constructor(
         if (overrides.all { it != null }) return results
 
         val enriched = translationContextResolver.enrich(sources.joinToString("\n"), localModelSnapshot(settings.resolveOpenAiProvider()))
-        val rawResults = engineFor(enriched).translateBatchIncremental(
-            sources = sources,
-            settings = enriched,
-        ) { update ->
-            val index = update.index
-            if (index !in sources.indices || !progress.accept(index)) return@translateBatchIncremental
-            val text = overrides[index] ?: update.text?.let { normalizePlain(it, enriched) }
-            results[index] = text
-            onUpdate(update.copy(text = text))
+        val builtIn = BuiltInGroqPolicy.isBuiltIn(enriched)
+        val rawResults = try {
+            engineFor(enriched).translateBatchIncremental(
+                sources = sources,
+                settings = enriched,
+            ) { update ->
+                val index = update.index
+                if (index !in sources.indices || !progress.accept(index)) return@translateBatchIncremental
+                val text = overrides[index] ?: update.text?.let { normalizePlain(it, enriched) }
+                results[index] = text
+                onUpdate(update.copy(text = text))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!builtIn) throw e
+            Timber.tag("BuiltInGroq").w(e, "page batch failed, using Google")
+            List<String?>(sources.size) { null }
         }
         val normalizedResults = normalizeBatch(
             texts = rawResults,
             settings = enriched,
             stage = "full-context-batch",
-        )
+        ).toMutableList().apply { while (size < sources.size) add(null) }
+        if (builtIn) {
+            // zlc 全能翻譯: lines the built-in Groq key could not translate go to Google instead.
+            val missing = sources.indices.filter {
+                overrides[it] == null && results[it].isNullOrBlank() && normalizedResults[it].isNullOrBlank()
+            }
+            if (missing.isNotEmpty()) {
+                val fallback = runCatching {
+                    google.translateBatch(missing.map { sources[it] }, enriched.googleFallback())
+                }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                missing.forEachIndexed { k, index ->
+                    fallback?.getOrNull(k)?.let { normalizedResults[index] = normalizePlain(it, enriched) }
+                }
+            }
+        }
         sources.indices.forEach { index ->
             val text = overrides[index] ?: normalizedResults.getOrNull(index)
             results[index] = text

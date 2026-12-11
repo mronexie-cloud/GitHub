@@ -2019,8 +2019,8 @@
     <string name="onboarding_rail_title">设置你的屏译体验</string>
     <string name="onboarding_rail_body">每页只做一个选择。完成后可从主屏“系统兼容”区域随时重新运行。</string>
 
-    <string name="onboarding_welcome_title">欢迎使用屏译\nScreen Translator</string>
-    <string name="onboarding_welcome_body">接下来将通过几个简单步骤，选择你最常翻译的内容，并完成语言、展示方式和翻译服务等基础配置。所有选项之后都可以在设置中修改。</string>
+    <string name="onboarding_welcome_title">欢迎使用全能翻译</string>
+    <string name="onboarding_welcome_body">选好两种语言就能开始。翻译用内置的大模型，不用申请 API 密钥。之后都可以在设置里修改。</string>
     <string name="onboarding_open_source_title">完全开源，免费使用</string>
     <string name="onboarding_open_source_body">本软件完全开源，所有功能均不收取激活费、会员费或授权费。请通过官方发布渠道下载，谨防付费倒卖、冒充官方或以“解锁功能”为名的收费行为。</string>
     <string name="onboarding_open_source_service_note">云端 LLM、TTS 等第三方服务可能由服务商单独计费，与本软件无关。请妥善保管 API Key，不要提供给他人。</string>
@@ -2574,4 +2574,5 @@
     <string name="fanyi_chat_desc">和朋友聊天，每句话自动翻成各自的语言</string>
     <string name="fanyi_chat_open">打开</string>
     <string name="fanyi_screen_title">屏幕翻译</string>
+    <string name="fanyi_builtin_llm">大模型（内置，免设置）</string>
 </resources>

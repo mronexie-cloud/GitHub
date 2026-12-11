@@ -2022,8 +2022,8 @@
     <string name="onboarding_rail_title">Set up your translator</string>
     <string name="onboarding_rail_body">One choice per page. You can rerun this guide from the System compatibility section on the home screen.</string>
 
-    <string name="onboarding_welcome_title">Welcome to Screen Translator</string>
-    <string name="onboarding_welcome_body">A few quick choices will set up what you translate most often, your languages, display behavior, and translation services. You can change any of these later in Settings.</string>
+    <string name="onboarding_welcome_title">Welcome to Translate All</string>
+    <string name="onboarding_welcome_body">Pick the language you read and the language you want translated, and you are ready. Translation uses the built-in large model, so no API key is needed. You can change everything later in Settings.</string>
     <string name="onboarding_open_source_title">Open source and free to use</string>
     <string name="onboarding_open_source_body">This app is fully open source. It does not charge activation, membership, or license fees. Download only from official release channels and beware of paid resellers, impersonators, or claims that payment is required to unlock features.</string>
     <string name="onboarding_open_source_service_note">Cloud LLM, TTS, and other third-party services may charge separately. Keep API keys private and never share them.</string>
@@ -2578,4 +2578,5 @@
     <string name="fanyi_chat_desc">Chat with friends; every message is translated into each person\'s language</string>
     <string name="fanyi_chat_open">Open</string>
     <string name="fanyi_screen_title">Screen translation</string>
+    <string name="fanyi_builtin_llm">Large model (built in, no setup)</string>
 </resources>
