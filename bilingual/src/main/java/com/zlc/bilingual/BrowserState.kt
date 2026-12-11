@@ -66,13 +66,13 @@ class BrowserState(private val context: Context) {
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 this@BrowserState.url = url
-                pending = 0
+                this@BrowserState.pending = 0
                 updateNav()
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 this@BrowserState.url = url
-                title = view.title ?: ""
+                this@BrowserState.title = view.title ?: ""
                 updateNav()
                 if (translateOn) inject()
             }
@@ -84,11 +84,11 @@ class BrowserState(private val context: Context) {
         }
         webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                progress = newProgress
+                this@BrowserState.progress = newProgress
             }
 
             override fun onReceivedTitle(view: WebView, t: String?) {
-                title = t ?: ""
+                this@BrowserState.title = t ?: ""
             }
         }
     }
