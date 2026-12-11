@@ -12,13 +12,15 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.net.CookieHandler
+import java.net.CookieManager
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
 enum class Engine(val label: String, val desc: String) {
-    MICROSOFT("微软翻译", "速度快，整页翻译推荐"),
-    GOOGLE("谷歌翻译", "译文自然，长文更通顺"),
+    GOOGLE("谷歌翻译", "译文自然，推荐"),
+    BING("必应翻译", "微软出品，谷歌用不了时换它"),
 }
 
 data class Lang(val code: String, val name: String, val ms: String)
@@ -73,14 +75,17 @@ object Translator {
 
     /** 翻译结果缓存；空字符串表示“和目标语言相同，不用翻译” */
     private val cache = LruCache<String, String>(5000)
-    private val googleLimit = Semaphore(6)
+    private val limit = Semaphore(6)
 
-    @Volatile private var msToken: String? = null
-    @Volatile private var msTokenAt = 0L
+    init {
+        // 必应需要带上网页给的 cookie
+        if (CookieHandler.getDefault() == null) CookieHandler.setDefault(CookieManager())
+    }
 
+    
     private fun key(text: String, target: Lang) = target.code + "\u0001" + text
 
-    private fun other(e: Engine) = if (e == Engine.MICROSOFT) Engine.GOOGLE else Engine.MICROSOFT
+    private fun other(e: Engine) = if (e == Engine.BING) Engine.GOOGLE else Engine.BING
 
     /** 网页段落批量翻译；已经是目标语言的段落返回 null */
     suspend fun translateBatch(texts: List<String>, target: Lang, engine: Engine): List<String?> =
@@ -133,68 +138,69 @@ object Translator {
             Log.w("BT", "${second.label} failed: $e")
         }
         return coroutineScope {
-            texts.map { t -> async { googleLimit.withPermit { googleAlt(t, target.code, from ?: "auto") } } }.awaitAll()
+            texts.map { t -> async { limit.withPermit { googleAlt(t, target.code, from ?: "auto") } } }.awaitAll()
         }.also { onEngine(Engine.GOOGLE) }
     }
 
     private suspend fun run(engine: Engine, texts: List<String>, target: Lang, from: String?): List<Pair<String, String?>> =
-        when (engine) {
-            Engine.MICROSOFT -> microsoft(texts, target.ms, from?.let { langOf(it).ms })
-            Engine.GOOGLE -> coroutineScope {
-                texts.map { t -> async { googleLimit.withPermit { google(t, target.code, from ?: "auto") } } }.awaitAll()
-            }
+        coroutineScope {
+            texts.map { t ->
+                async {
+                    limit.withPermit {
+                        when (engine) {
+                            Engine.GOOGLE -> google(t, target.code, from ?: "auto")
+                            Engine.BING -> bing(t, target.ms, from?.let { langOf(it).ms })
+                        }
+                    }
+                }
+            }.awaitAll()
         }
 
-    // ---------------- 微软翻译（Edge 浏览器内置翻译使用的接口，支持批量） ----------------
+    // ---------------- 必应翻译（bing.com/translator 网页用的接口） ----------------
 
-    private fun microsoft(texts: List<String>, to: String, from: String?): List<Pair<String, String?>> {
-        val result = ArrayList<Pair<String, String?>>(texts.size)
-        var i = 0
-        while (i < texts.size) {
-            var j = i
-            var chars = 0
-            while (j < texts.size && j - i < 50 && (j == i || chars + texts[j].length < 9000)) {
-                chars += texts[j].length
-                j++
-            }
-            result += msCall(texts.subList(i, j), to, from, retry = true)
-            i = j
-        }
-        return result
-    }
+    @Volatile private var bingIg: String? = null
+    @Volatile private var bingKey: String? = null
+    @Volatile private var bingToken: String? = null
+    @Volatile private var bingAt = 0L
 
-    private fun msAuth(): String {
+    @Synchronized
+    private fun bingAuth(force: Boolean) {
         val now = System.currentTimeMillis()
-        val cached = msToken
-        if (cached != null && now - msTokenAt < 8 * 60 * 1000) return cached
-        val (code, body) = http("GET", "https://edge.microsoft.com/translate/auth", null, emptyMap())
-        if (code != 200 || body.isBlank()) throw IOException("微软翻译授权失败（$code）")
-        msToken = body.trim()
-        msTokenAt = now
-        return body.trim()
+        if (!force && bingToken != null && now - bingAt < 30 * 60 * 1000) return
+        val (code, html) = http("GET", "https://www.bing.com/translator", null, emptyMap())
+        if (code != 200) throw IOException("必应翻译打不开（$code）")
+        val ig = Regex("""IG:"([^"]+)"""").find(html)?.groupValues?.get(1)
+        val m = Regex("""params_AbusePreventionHelper\s*=\s*\[(\d+),"([^"]+)"""").find(html)
+        if (ig == null || m == null) throw IOException("必应翻译授权失败")
+        bingIg = ig
+        bingKey = m.groupValues[1]
+        bingToken = m.groupValues[2]
+        bingAt = now
     }
 
-    private fun msCall(texts: List<String>, to: String, from: String?, retry: Boolean): List<Pair<String, String?>> {
-        val token = msAuth()
-        val url = "https://api-edge.cognitive.microsofttranslator.com/translate?api-version=3.0&to=$to" +
-            (if (from != null) "&from=$from" else "")
-        val body = JSONArray().apply { texts.forEach { put(JSONObject().put("Text", it)) } }.toString()
+    private fun bing(text: String, to: String, from: String?, retry: Boolean = true): Pair<String, String?> {
+        if (text.length > 1000) return google(text, LANGS.find { it.ms == to }?.code ?: "zh-CN", "auto")
+        bingAuth(force = false)
+        val url = "https://www.bing.com/ttranslatev3?isVertical=1&IG=$bingIg&IID=translator.5028"
+        val body = "fromLang=" + (from ?: "auto-detect") + "&to=" + to +
+            "&text=" + URLEncoder.encode(text, "UTF-8") +
+            "&token=" + URLEncoder.encode(bingToken ?: "", "UTF-8") + "&key=" + bingKey
         val (code, resp) = http(
             "POST", url, body,
-            mapOf("Authorization" to "Bearer $token", "Content-Type" to "application/json")
+            mapOf("Content-Type" to "application/x-www-form-urlencoded", "Referer" to "https://www.bing.com/translator")
         )
-        if (code == 401 && retry) {
-            msToken = null
-            return msCall(texts, to, from, retry = false)
+        val trimmed = resp.trim()
+        if (code != 200 || !trimmed.startsWith("[")) {
+            if (retry) {
+                bingAuth(force = true)
+                return bing(text, to, from, retry = false)
+            }
+            throw IOException("必应翻译出错（$code）")
         }
-        if (code != 200) throw IOException("微软翻译出错（$code）")
-        val arr = JSONArray(resp)
-        return List(arr.length()) { k ->
-            val o = arr.getJSONObject(k)
-            val t = o.getJSONArray("translations").getJSONObject(0).getString("text")
-            val d = o.optJSONObject("detectedLanguage")?.optString("language")
-            t to d
-        }
+        val o = JSONArray(trimmed).getJSONObject(0)
+        val t = o.getJSONArray("translations").getJSONObject(0).getString("text")
+        val d = o.optJSONObject("detectedLanguage")?.optString("language")
+        return t to d
     }
 
     // ---------------- 谷歌翻译（免费网页接口，一次一段） ----------------

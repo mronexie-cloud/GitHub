@@ -114,7 +114,7 @@ fun SettingsScreen() {
             Text("双语翻译 1.0.0", style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.width(4.dp))
             Text(
-                text = "思路参考了沉浸式翻译，以及 GitHub 开源项目 Read Frog（陪读蛙）、OpenImmersive Translator、KISS Translator：识别网页段落，只翻译看得到的部分，把译文放在原文下面。代码为本 App 独立编写。翻译服务来自微软翻译和谷歌翻译的免费接口。",
+                text = "思路参考了沉浸式翻译，以及 GitHub 开源项目 Read Frog（陪读蛙）、OpenImmersive Translator、KISS Translator：识别网页段落，只翻译看得到的部分，把译文放在原文下面。代码为本 App 独立编写。翻译服务来自谷歌翻译和必应翻译的免费接口。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

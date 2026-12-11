@@ -11,7 +11,7 @@ object AppSettings {
     private lateinit var sp: SharedPreferences
 
     var target by mutableStateOf("zh-CN"); private set
-    var engine by mutableStateOf(Engine.MICROSOFT); private set
+    var engine by mutableStateOf(Engine.GOOGLE); private set
     /** dual = 双语对照，only = 仅显示译文 */
     var mode by mutableStateOf("dual"); private set
     /** none / underline / bg / soft */
@@ -22,8 +22,8 @@ object AppSettings {
         if (::sp.isInitialized) return
         sp = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
         target = sp.getString("target", "zh-CN") ?: "zh-CN"
-        engine = runCatching { Engine.valueOf(sp.getString("engine", null) ?: "MICROSOFT") }
-            .getOrDefault(Engine.MICROSOFT)
+        engine = runCatching { Engine.valueOf(sp.getString("engine", null) ?: "GOOGLE") }
+            .getOrDefault(Engine.GOOGLE)
         mode = sp.getString("mode", "dual") ?: "dual"
         style = sp.getString("style", "none") ?: "none"
         autoTranslate = sp.getBoolean("auto", true)
