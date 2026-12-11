@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -87,6 +89,13 @@ class BrowserState(private val context: Context) {
                 this@BrowserState.progress = newProgress
             }
 
+            override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                if (m.message().startsWith("[BT]") || m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    Log.i("BTJS", m.message() + " @" + m.lineNumber())
+                }
+                return true
+            }
+
             override fun onReceivedTitle(view: WebView, t: String?) {
                 this@BrowserState.title = t ?: ""
             }
@@ -141,6 +150,7 @@ class BrowserState(private val context: Context) {
         .toString()
 
     private fun inject() {
+        Log.i("BT", "inject on $url")
         webView.evaluateJavascript("window.__btConfig=${configJson()};\n$script", null)
     }
 
@@ -176,9 +186,13 @@ class BrowserState(private val context: Context) {
                     val a = JSONArray(json)
                     List(a.length()) { a.optString(it) }
                 }.getOrDefault(emptyList())
+                Log.i("BT", "translate batch $batchId: ${texts.size} texts")
                 val results: List<String?> = try {
-                    Translator.translateBatch(texts, langOf(AppSettings.target), AppSettings.engine)
+                    Translator.translateBatch(texts, langOf(AppSettings.target), AppSettings.engine).also { r ->
+                        Log.i("BT", "batch $batchId done: ${r.count { it != null }} translated")
+                    }
                 } catch (e: Exception) {
+                    Log.w("BT", "batch $batchId failed", e)
                     error = "翻译失败，请检查网络"
                     List(texts.size) { null }
                 }

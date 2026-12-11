@@ -14,10 +14,10 @@ adb exec-out screencap -p > $OUT/2-scrolled.png
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > $OUT/ui.xml
 echo "CJK characters on screen: $(python3 -c "import re;print(len(re.findall(r'[一-鿿]', open('$OUT/ui.xml',encoding='utf-8').read())))")"
 grep -o 'text="[^"]*[一-龥][^"]*"' $OUT/ui.xml | head -15
-adb shell am start -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT "Good morning, how are you today?" -n com.zlc.bilingual/.QuickTranslateActivity
+adb shell am start -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT "'Good morning, how are you today?'" -n com.zlc.bilingual/.QuickTranslateActivity
 sleep 10
 adb exec-out screencap -p > $OUT/3-quick.png
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > $OUT/ui-quick.xml
 grep -o 'text="[^"]*"' $OUT/ui-quick.xml | head -15
 adb logcat -d > $OUT/logcat.txt
-grep -E "AndroidRuntime|FATAL|chromium.*(Uncaught|Error)" -A6 $OUT/logcat.txt | head -60
+grep -E " BT |BTJS|AndroidRuntime: FATAL|FATAL EXCEPTION" -A2 $OUT/logcat.txt | head -80

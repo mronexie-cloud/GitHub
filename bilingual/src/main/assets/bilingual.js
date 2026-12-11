@@ -128,6 +128,7 @@
       var b = 'b' + (nextBatch++);
       pending[b] = ids;
       pendingCount += ids.length;
+      console.log('[BT] send ' + b + ': ' + ids.length);
       try { BT.translate(b, JSON.stringify(texts)); }
       catch (e) { delete pending[b]; pendingCount -= ids.length; }
     }
@@ -185,6 +186,7 @@
     applyMode();
     if (!io) io = new IntersectionObserver(onIntersect, { rootMargin: '800px 0px' });
     scan(document.body);
+    console.log('[BT] start: ' + Object.keys(els).length + ' paragraphs');
     if (!mo && document.body) {
       mo = new MutationObserver(onMutate);
       mo.observe(document.body, { childList: true, subtree: true });
