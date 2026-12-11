@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>关系透视眼</title>
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="关系透视眼">
+<style>
+/* VOICE: calm thinking coach — short sentences, everyday examples first, philosophy second
+   IDEA: every sentence is a closed loop of five links; each link owns one colour that never changes
+   COLOUR: warm paper + ink, five link colours (speaker vermilion, purpose ochre, meaning green, structure blue, reception violet)
+   TYPE: serif for titles (thoughtful, bookish), sans for body; LAYOUT: one phone column, bottom tab bar */
+:root{
+--bg:#f4efe6;--paper:#fffdf8;--paper2:#efe8da;--ink:#1d1b26;--soft:#6b6576;--line:#e2d9c8;
+--acc:#d94f2b;--ok:#2a8a5f;--bad:#c9384a;
+--c1:#d94f2b;--c2:#c98a00;--c3:#2a8a5f;--c4:#2f6fd0;--c5:#8a4fc9;
+--serif:"Noto Serif SC","Songti SC","STSong","Source Han Serif SC",serif;
+--sans:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+@media (prefers-color-scheme:dark){:root{
+--bg:#15141b;--paper:#1f1d27;--paper2:#292633;--ink:#f1ece2;--soft:#a69fb2;--line:#353141;
+--c2:#e0a52a;--c4:#5b93ee;--c5:#a97ae0;--ok:#3fae7c}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px}
+body{min-height:100vh;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 24px}
+h1,h2,h3{font-family:var(--serif);margin:0}
+h1{font-size:1.7rem;letter-spacing:.02em}
+h2{font-size:1.25rem;margin:22px 0 10px}
+h3{font-size:1.05rem}
+p{line-height:1.75;margin:.5em 0}
+.muted{color:var(--soft)}
+.small{font-size:.86rem}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1}
+.pill{display:inline-block;font-size:.78rem;padding:3px 10px;border-radius:999px;background:var(--paper2);color:var(--soft)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-weight:700;font-size:1.02rem;background:var(--ink);color:var(--bg);margin-top:14px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.acc{background:var(--acc);color:#fff}
+/* top bar for inner screens */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.back{border:0;background:var(--paper);border:1px solid var(--line);width:40px;height:40px;border-radius:12px;font-size:1.2rem;flex:none}
+.top h1{font-size:1.25rem}
+/* tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{flex:1;border:0;background:none;padding:9px 0 10px;font-size:.78rem;color:var(--soft)}
+.tabs button b{display:block;font-size:1.25rem;font-family:var(--serif);margin-bottom:1px}
+.tabs button.on{color:var(--acc)}
+/* hero */
+.hero{padding:6px 0 2px}
+.hero .eye{font-family:var(--serif);font-size:.9rem;color:var(--acc);letter-spacing:.2em}
+.loop{display:flex;gap:6px;margin:14px 0 4px}
+.loop span{flex:1;height:6px;border-radius:3px}
+.stat{display:flex;gap:10px;margin-top:12px}
+.stat div{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:1.35rem;font-family:var(--serif)}
+.stat small{color:var(--soft);font-size:.78rem}
+/* list items */
+.item{display:flex;align-items:center;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;width:100%;text-align:left}
+.item .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:1.25rem;color:#fff;flex:none}
+.item small{display:block;color:var(--soft);font-size:.84rem;margin-top:3px;line-height:1.45}
+.item .chev{margin-left:auto;color:var(--soft)}
+.done-tag{font-size:.72rem;color:var(--ok);margin-left:6px}
+/* five links */
+.link-badge{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:999px;color:#fff}
+.ring-wrap{display:flex;justify-content:center}
+.ring-wrap svg{width:100%;max-width:340px;height:auto}
+.ring-node{cursor:pointer}
+.detail{border-left:5px solid var(--c1);transition:border-color .2s}
+.ask{font-family:var(--serif);font-size:1.05rem;margin:4px 0 2px}
+/* quiz */
+.prog{height:6px;background:var(--paper2);border-radius:3px;overflow:hidden;margin:4px 0 14px}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.ctx{background:var(--paper2);border-radius:14px;padding:14px;margin-bottom:12px;line-height:1.7}
+.ctx .say{font-family:var(--serif);font-size:1.12rem;display:block;margin-top:6px}
+.q{font-weight:700;font-size:1.06rem;line-height:1.6;margin:6px 0 12px}
+.opt{display:block;width:100%;text-align:left;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;margin:8px 0;line-height:1.55}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--paper))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--paper))}
+.opt:disabled{cursor:default}
+.ex{border-radius:14px;padding:13px 14px;margin-top:10px;line-height:1.7;background:var(--paper);border:1px solid var(--line)}
+.ex b.ok{color:var(--ok)}.ex b.no{color:var(--bad)}
+.score{font-family:var(--serif);font-size:3.2rem;text-align:center;margin:18px 0 0}
+/* net game */
+.netsvg{width:100%;height:auto;background:var(--paper);border:1px solid var(--line);border-radius:16px;display:block}
+.dims{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.dim{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 12px;font-size:.86rem}
+.dim.on{color:#fff;border-color:transparent}
+.inrow{display:flex;gap:8px}
+.inrow input{flex:1;min-width:0;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+.inrow button{border:0;border-radius:12px;padding:0 18px;background:var(--ink);color:var(--bg);font-weight:700}
+.timer{font-family:var(--serif);font-size:1.4rem}
+.lesson p{font-size:1.02rem}
+.quote{font-family:var(--serif);font-size:1.15rem;line-height:1.8;border-left:4px solid var(--acc);padding:4px 0 4px 14px;margin:14px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:.9rem;line-height:1.55}
+.tbl td{padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}
+.tbl td:first-child{font-weight:700;white-space:nowrap}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:.9rem;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+.lv{height:10px;background:var(--paper2);border-radius:5px;overflow:hidden;margin:8px 0}
+.lv i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4),var(--c5))}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+.days span{aspect-ratio:1;border-radius:8px;background:var(--paper2);display:grid;place-items:center;font-size:.72rem;color:var(--soft)}
+.days span.on{background:var(--acc);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="tabs" id="tabs">
+  <button data-tab="home" class="on"><b>观</b>首页</button>
+  <button data-tab="learn"><b>学</b>学框架</button>
+  <button data-tab="train"><b>练</b>练思维</button>
+  <button data-tab="me"><b>我</b>我的</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ============ data ============ */
+const LINKS=[
+ {k:1,name:"言语者",ask:"谁在说？",mean:"说话的人。他的身份、知识、情绪，决定了这句话有多大分量。",role:"先定位“谁在说”，才知道该用什么期待去听。同一句“你明天不用来了”，老板说和朋友说完全两回事。",tip:"看身份 · 看立场 · 看情绪"},
+ {k:2,name:"思想 · 目的",ask:"他到底想要什么？",mean:"心里想表达的内容（思想），和为什么要说（目的）。",role:"它是一切语言选择的源头。看不清目的，就只能听到字面。",tip:"问一句：他说这句话，希望我做什么？"},
+ {k:3,name:"意指",ask:"他怎么把想法变成词？",mean:"把看不见的想法，翻译成看得见的词语和符号。",role:"选哪个词、用哪个比喻、回避哪个说法，都在这里发生。它是语言的“发动机”。",tip:"盯住关键词：为什么偏偏用这个词？"},
+ {k:4,name:"语句结构",ask:"句子是怎么搭起来的？",mean:"外在骨架：语气、停顿、标点；深层框架：句式、逻辑顺序、重心在哪。",role:"像搭积木。同样的词，换个顺序，重点就变了。",tip:"找重心：转折词“但、而、就是”后面最重要"},
+ {k:5,name:"接收者意会",ask:"对方实际听到了什么？",mean:"听的人怎样解码、理解、吸收这句话。",role:"这是语言的终点和考场。背景不同的人，会听出完全不同的意思。",tip:"换位想：不同的人听了，各会怎么理解？"}
+];
+const COLORS=["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--c5)"];
+
+/* 五环节拆句：每个场景 5 题，按环节顺序 */
+const CASES=[
+ {t:"周五下班前的群消息",ctx:"周五下午 5 点，部门经理在工作群里发：",say:"“大家这周辛苦了，周末好好休息，周一早上的会别迟到。”",qs:[
+  ["这句话的分量主要来自哪里？",["经理是上级，大家默认要照做","经理是大家的朋友","这是一句闲聊，没有分量"],0,"上级身份让这句话带着“任务”属性。同样的话由同事说，只是提醒；由经理说，就是要求。"],
+  ["他最核心的目的是什么？",["真心让大家放松休息","确保周一会议所有人准时","表扬这周表现好的人"],1,"“辛苦了”“好好休息”是铺垫，真正要落地的是最后一句。"],
+  ["为什么先说“辛苦了”再提要求？",["只是习惯，没有作用","先给情绪缓冲，让要求更容易被接受","为了显得自己很忙"],1,"先肯定、再提要求，是常见的意指策略：先打开对方的心，再放进你要的东西。"],
+  ["这段话的逻辑重心在哪？",["第一句“辛苦了”","中间“好好休息”","最后“别迟到”"],2,"中文里常常是“重要的放最后”。前面越客气，最后一句越关键。"],
+  ["新同事最可能出现什么理解偏差？",["把它当成客套话，周一真的迟到","以为周末要加班","以为经理要辞职"],0,"新人只看到温暖的前半句，忽视了藏在最后的硬要求——这就是“意会偏差”。"]]},
+ {t:"妈妈的“随便你”",ctx:"儿子说想退学去创业，妈妈叹了口气：",say:"“你自己决定吧，反正我说了你也不听。”",qs:[
+  ["言语者此刻的状态是？",["平静、真心放手","失望，带着情绪","高兴，支持儿子"],1,"叹气 + “反正”，情绪已经写在话里。先读出情绪，才读得懂内容。"],
+  ["她真正的目的是什么？",["正式授权儿子自己做主","表达不满，希望儿子再想想","结束话题去做饭"],1,"字面是“授权”，目的却是“挽回”。字面意思和目的方向相反，是最常见的沟通陷阱。"],
+  ["哪个词最能暴露她的真实想法？",["“决定”","“反正”","“自己”"],1,"“反正”把一段委屈压缩成两个字：我说过很多次，你都没听。"],
+  ["这句话的结构特点是？",["表面是同意，深层是抱怨","前后两句意思完全一样","是一个命令句"],0,"表层结构：给你自由；深层结构：我对你不听话很失望。两层同时存在。"],
+  ["如果儿子只听字面，会怎样？",["他会更理解妈妈","他以为妈妈同意了，冲突反而升级","没有任何影响"],1,"只接收字面 = 只拿到一半信息。另一半（情绪和目的）被丢掉，误会就产生了。"]]},
+ {t:"一句广告语",ctx:"你在超市看到一瓶矿泉水的广告：",say:"“不是所有的水，都配叫山泉。”",qs:[
+  ["听广告时，首先要记住言语者是谁？",["品牌方，它的目的是卖货","中立的科学家","你的朋友"],0,"言语者有利益，所以每个词都经过设计。知道“谁在说”，你就自动多了一层防护。"],
+  ["它想让你产生什么想法？",["了解水的化学成分","觉得这瓶水更高级，别的水低一等","少喝水"],1,"目的不是提供信息，而是制造“等级感”。"],
+  ["“配”这个字起了什么作用？",["没什么作用","把普通的商品分出了高低贵贱","说明水很便宜"],1,"“配”本来用于人和身份，用在水上，就悄悄给商品加了“身份”。这就是意指的力量。"],
+  ["这句话的结构藏了什么？",["“不是所有A都是B”，暗示“我就是B”","它是一个疑问句","前后矛盾"],0,"它只说了前半句，后半句“我们是真山泉”留给你自己补。自己得出的结论，人更容易相信。"],
+  ["普通顾客最可能的意会是？",["感觉“这水更好”，但说不出好在哪","去查水源检测报告","完全无感"],0,"感觉被成功植入，理由却是空的——广告追求的正是这种“没有理由的好感”。"]]},
+ {t:"面试结束语",ctx:"面试快结束时，面试官合上简历说：",say:"“好的，我们会综合考虑，有消息会通知你。”",qs:[
+  ["面试官作为言语者，有什么特点？",["手握决定权，说话要留余地","和你地位完全平等","他不能做任何决定"],0,"掌握决定权的一方，通常不会把话说死，以免承担后果。"],
+  ["这句话的目的是？",["承诺一定会录用你","礼貌地结束面试，不做任何承诺","告诉你没希望了"],1,"它的功能是“收尾”，不是“表态”。"],
+  ["“综合考虑”是一个什么样的词？",["非常具体的标准","故意模糊、不给信息的词","专业术语"],1,"模糊词是保护言语者的盾牌：说了等于没说，但听起来很体面。"],
+  ["从信息量看，这句话属于？",["标准套话，信息量接近零","包含了录用结果","包含了薪资信息"],0,"套话的价值在于礼貌，不在于信息。识别套话，能帮你省下很多胡思乱想。"],
+  ["新手求职者最容易出现的偏差是？",["把它当成“有戏”的信号，停止投其他简历","马上去投其他公司","要求面试官当场给结果"],0,"把套话当承诺，是接收端最常见的错误。正确做法：不悲不喜，继续投。"]]},
+ {t:"朋友评价新发型",ctx:"你剪了新发型，问朋友好不好看。朋友停了两秒：",say:"“挺……特别的。”",qs:[
+  ["朋友作为言语者，最在乎的是？",["维护你们的关系","展示自己的审美","尽快结束对话"],0,"朋友的身份决定了他要在“诚实”和“不伤你”之间找平衡。"],
+  ["他心里的真实想法最可能是？",["非常好看","不太好看，但不想直说","他没看清"],1,"真心觉得好看的人，会直接说“好看”。"],
+  ["“特别”这个词妙在哪？",["它是最高的赞美","它是中性词，既不夸也不贬，躲开了评价","它是贬义词"],1,"选一个中性词代替评价词——这是一种温柔的意指策略。"],
+  ["“……”这个停顿说明了什么？",["网络卡了","停顿本身就是信息：他在找合适的词","没有任何意义"],1,"语句形式里，停顿、语气和标点都会说话。停顿往往比词语更诚实。"],
+  ["不同的人听到这句话，会怎样？",["所有人理解都一样","敏感的人听出“不好看”，粗心的人以为被夸了","没人能听懂"],1,"同一句话，进入不同的接收者，会变成不同的意思。"]]},
+ {t:"一句哲学命题",ctx:"在哲学讨论中，有人说：",say:"“绝对知识不在综合命题中，而在分析命题的展开与相互关系中。”",qs:[
+  ["这位言语者最可能具有什么背景？",["熟悉康德和黑格尔的哲学训练背景","刚学会说话的小孩","广告文案"],0,"“分析/综合命题”来自康德，“绝对知识”来自黑格尔。用词就暴露了知识背景。"],
+  ["这句话的核心思想是？",["知识全部来自经验","真正的知识不靠经验扩充，而在概念关系的展开中","哲学没有用"],1,"否定面：不在综合命题（需要经验）里；肯定面：在分析命题的动态关系网里。"],
+  ["“分析命题的展开”这个搭配有什么特别？",["很常见，没什么特别","把本来静态的“分析”变成了动态过程，制造认知张力","是一个错别字"],1,"刻意的非常规搭配，迫使听者重新思考“分析”到底是什么意思。"],
+  ["这句话的逻辑重心在？",["前半句“不在综合命题中”","后半句“而在……相互关系中”","两半一样重"],1,"“不在A，而在B”结构里，A 是被推翻的靶子，B 才是要立住的观点。"],
+  ["对没有哲学背景的人，最大的风险是？",["完全无法解码，觉得故弄玄虚","马上完全理解","理解得比专家更深"],0,"术语越密集，门槛越高。想零损耗传递，就要先确认对方有没有解码的钥匙——或者换成“苹果”这样的比喻。"]]}
+];
+
+/* 听懂潜台词 */
+const SUBTEXT=[
+ ["领导看完你的方案说：","“这个方案你再想想。”",["他很满意，让你休息一下","不太满意，需要改","他没看懂"],1,"“再想想”是委婉的否定。满意的领导会说“可以，就这么办”。"],
+ ["谈价格时客户说：","“价格方面我们再考虑一下。”",["嫌贵，在等你让价","已经决定购买","对产品没兴趣"],0,"把“价格”单独拿出来说，说明卡点就在价格上。"],
+ ["你问还钱的事，朋友说：","“最近手头有点紧。”",["马上就还","暂时不想还或还不了","要再借一笔"],1,"回答的不是“什么时候还”，而是“现在的状态”——用状态回避了问题。"],
+ ["你提出加薪，老板说：","“年轻人多吃点苦是好事。”",["马上给你加薪","暂时不打算加薪","要给你升职"],1,"把“钱”的话题换成“成长”的话题，是典型的话题转移。"],
+ ["春节时亲戚说：","“你同学家的孩子都上小学了。”",["单纯分享同学的消息","在催你结婚生孩子","想让你去当老师"],1,"拿别人做比较，是间接表达期望的老办法。"],
+ ["售后客服说：","“亲，这个是正常现象哦。”",["马上给你退货","不打算处理这个问题","会派人上门维修"],1,"“正常现象”= 不是我们的问题 = 不处理。"],
+ ["合作方在会上说：","“原则上没问题。”",["完全同意，没有任何条件","大方向同意，但还有条件或保留","坚决反对"],1,"“原则上”就是留了门：细节上还可能有问题。"],
+ ["老师对家长说：","“孩子很聪明，就是……”",["重点是孩子很聪明","重点在“就是”后面的问题","老师在夸自己"],1,"“就是、但是、只是”后面才是真正要说的事。前面的夸奖是缓冲垫。"],
+ ["房东在微信里说：","“最近周边的房租都涨了不少。”",["分享市场新闻","准备给你涨房租","要降房租"],1,"房东不会无缘无故跟你聊行情。先铺垫“大环境”，再提“我也要涨”。"],
+ ["同事看着你满是错别字的 PPT 说：","“你做得真快啊。”",["真心夸你效率高","暗示你做得太赶、质量不够","想请你帮他做"],1,"只夸“快”不夸“好”，就是没夸“好”。说了什么重要，没说什么同样重要。"],
+ ["约会时你说要去加班，对方淡淡地说：","“没事，你去吧。”",["真的没事，很支持你","其实有点失落，希望你留下","对方也要去加班"],1,"语气“淡淡的”就是信息。字面说“没事”，语气说“有事”。"],
+ ["服务员提醒你：","“这道菜要等四十分钟哦。”",["只是告诉你时间","在建议你考虑换一道菜","厨房下班了"],1,"特意提醒等待时间，是在给你一个“改主意”的机会。"]
+];
+
+/* 逻辑扫描仪：谬误识别 */
+const FALLACY={
+ "以偏概全":"用少数例子推出全体结论。",
+ "强加因果":"两件事一起出现，就认定是一个导致另一个。",
+ "偷换概念":"同一个词，前后悄悄换了意思。",
+ "非黑即白":"只给两个选项，假装没有中间状态。",
+ "人身攻击":"不反驳观点，而去攻击说话的人。",
+ "滑坡谬误":"一步一步推到极端后果，每一步都没证据。",
+ "诉诸权威":"因为某个权威说了，就认定它是真的。",
+ "诉诸群众":"因为很多人都这么做，就认定它是对的。",
+ "前提缺失":"推理依赖一个没说出来、而且不一定成立的前提。",
+ "诉诸无知":"因为没人证明它是假的，就认定它是真的。"
+};
+const LOGIC=[
+ ["“我奶奶抽了一辈子烟，活到了九十五岁，所以抽烟不影响健康。”","以偏概全","一个人的例子，不能推翻大量人群的统计数据。"],
+ ["“你反对加班？那你就是不想好好工作。”","非黑即白","“不加班”和“不想好好工作”之间，还有“高效完成工作”等无数可能。"],
+ ["“冰淇淋卖得多的月份，溺水的人也多，所以吃冰淇淋会导致溺水。”","强加因果","真正的原因是“夏天”：天热，吃冰淇淋的人多，游泳的人也多。"],
+ ["“法律规定人人平等，所以我的身高也应该和篮球运动员一样。”","偷换概念","“平等”从“法律权利平等”偷偷换成了“身体条件相同”。"],
+ ["“他离过婚，所以他给的投资建议不能信。”","人身攻击","投资建议对不对，要看建议本身，和他的婚姻无关。"],
+ ["“今天允许迟到五分钟，明天就会迟到一小时，最后公司就垮了。”","滑坡谬误","每一步“就会”都没有证据，却被串成了必然。"],
+ ["“这款保健品是某位教授推荐的，肯定有效。”","诉诸权威","教授可能不是这个领域的，也可能收了钱。有效与否要看证据。"],
+ ["“大家都在买这只股票，所以它一定会涨。”","诉诸群众","买的人多不等于会涨，有时恰恰是高点的信号。"],
+ ["“小李每天都泡在图书馆，所以他成绩一定很好。”","前提缺失","隐藏的前提是“在图书馆 = 有效学习”，这并不一定成立。"],
+ ["“没有人能证明外星人不存在，所以外星人一定存在。”","诉诸无知","“没被证明是假的”不等于“是真的”。证明的责任在提出主张的人。"],
+ ["“成功的人都早起，所以只要早起就能成功。”","强加因果","早起可能只是成功人士的习惯之一，并不是成功的原因；还有很多早起却没成功的人没被看到。"],
+ ["“机器不是人，只有人会思考，所以机器不会思考——这还用证明吗？”","前提缺失","“只有人会思考”正是需要证明的地方，却被当成了不用证明的前提。"]
+];
+
+/* 零损耗表达：给定思想 + 接收者，选最好的说法 */
+const EXPRESS=[
+ ["想法：过马路要注意安全","接收者：一个 7 岁的孩子",["“交通安全关乎生命，请遵守交通法规。”","“过马路前，先像侦探一样左看、右看，再左看一次，没有车才走。”","“小心点。”"],1,"给孩子要具体动作 + 好玩的比喻。抽象的“法规”“生命”对他没有画面。"],
+ ["想法：项目要延期一周","接收者：很忙的老板",["“最近遇到了很多困难，大家都很努力，但是……”","“项目要延期一周，原因是供应商晚到货；我已经安排了加班，下周五能交付。”","“项目可能要晚一点。”"],1,"给忙碌的上级：结论先行 → 原因 → 新时间 → 补救。一句话说完，不让他猜。"],
+ ["想法：真正的理解在于看见概念之间的关系","接收者：没学过哲学的朋友",["“绝对知识在分析命题的展开与相互关系中。”","“你说‘苹果’时，脑子里同时出现了红色、甜味、牛顿、平安夜……一个词的意思，其实藏在它和其他东西的关系里。”","“这个很难解释，你以后就懂了。”"],1,"对方没有解码术语的钥匙时，换成一个他每天都见得到的东西做比喻。"],
+ ["想法：不想借钱给朋友","接收者：关系不错的老同学",["“没钱。”","“这次真帮不上，我这几个月的钱都安排在房贷上了。你要是需要找工作的门路，我可以帮你问问。”","“我考虑考虑。”（然后再也不回）"],1,"拒绝的三件套：明确说不 + 简短理由 + 给一个别的帮助。事情拒绝了，关系保住了。"],
+ ["想法：告诉对方怎么去地铁站","接收者：刚学中文的外国游客",["“您沿着这条路一直往前走，大概过两三个路口，看到一家银行后右拐，地铁站就在附近。”","“直走。两个路口。右转。银行旁边。”（同时用手指方向）","“很近的，就在那边。”"],1,"给语言初学者：短句、数字、动作、地标。复杂的句子结构对他就是噪音。"],
+ ["想法：同事的报告里有个数据错了","接收者：自尊心比较强的同事",["在大群里说：“第三页的数据是错的。”","私下说：“第三页那个增长率我算出来是 12% 不是 21%，可能是数字顺序颠倒了，你再核对一下？”","什么也不说"],1,"私下 + 具体 + 给出可能的原因：既解决问题，又让对方有台阶下。"],
+ ["想法：安慰考试没考好的朋友","接收者：正在难过的朋友",["“这有什么，下次努力就好了。”","“考成这样确实很难受，你准备了那么久。想聊聊，还是先去吃点好的？”","“我早说过你要多复习。”"],1,"难过的人先需要被理解，再需要建议。先接住情绪，道理才进得去。"],
+ ["想法：请大家下午三点准时开会","接收者：一个十几人的项目群",["“下午开会哈。”","“【今天 15:00 开会】地点：3 楼会议室｜议题：上线时间｜请带上各自的进度，预计 30 分钟。”","“大家记得开会，不要忘了，很重要。”"],1,"给群体的通知：时间、地点、内容、要准备什么，一次说清，没人需要再追问。"]
+];
+
+/* 风格任意门：同一个意思，哪句最像这个身份说的 */
+const STYLE=[
+ ["意思：请准时到","最像【军队教官】说的是：",["“全体注意！明早六点整，操场集合，迟到一分钟，加跑五圈！”","“小朋友们，明天早点来哦，我们有小惊喜～”","“烦请各位于明日 9:00 前准时到场，谢谢配合。”"],0,"命令式短句、精确时间、明确后果——身份决定句式。"],
+ ["意思：请准时到","最像【幼儿园老师】说的是：",["“全体注意！迟到加跑五圈！”","“小朋友们，明天早点来哦，第一个到的有小星星贴纸～”","“请于明日 9:00 前到场。”"],1,"语气词、奖励、拟人化：贴合孩子的认知结构。"],
+ ["意思：这件事做砸了","最像【公司公关声明】的是：",["“我们搞砸了，对不起大家。”","“对于此次事件给用户带来的不便，我们深表歉意，并已成立专项小组全面排查。”","“哎呀，翻车了！”"],1,"正式、被动、强调“已在处理”——公关文体的目的是控制影响。"],
+ ["意思：这件事做砸了","最像【好朋友之间】说的是：",["“对于此次事件我们深表歉意。”","“哈哈哈完了，我又把事情办砸了，晚上请你吃饭赔罪。”","“经调查，事件原因如下。”"],1,"轻松、自嘲、给补偿——朋友之间要的是关系，不是格式。"],
+ ["意思：今天天气很好","最像【诗人】说的是：",["“今日晴，气温 22 度，空气质量优。”","“天空把所有的云都借走了，只留下一整块蓝。”","“天气不错，适合出门。”"],1,"诗人用意象和拟人，让信息变成画面和情绪。"],
+ ["意思：今天天气很好","最像【天气预报员】说的是：",["“天空把云都借走了。”","“今天全市晴，最高气温 22 度，空气质量优，适合户外活动。”","“好天气呀～”"],1,"数据化、无主观情绪、可执行建议——预报员的认知结构是“准确”。"],
+ ["意思：这个产品很好用","最像【带货主播】说的是：",["“这款产品在三项测试中表现稳定。”","“家人们！这个真的绝了！我自己用了三瓶！今天直播间最低价，三、二、一，上链接！”","“还行吧，凑合用。”"],1,"情绪词、亲密称呼、紧迫感——每一个结构都为“马上下单”这个目的服务。"],
+ ["意思：这个产品很好用","最像【科学评测】说的是：",["“家人们绝了！”","“在 30 天、120 名用户的对照测试中，使用组的满意度高出 18%。”","“超级好用，闭眼入！”"],1,"样本、对照、数据：用证据而不是情绪来说服。"]
+];
+
+/* 关系网 */
+const DIMS=[
+ {n:"感官",d:"颜色、形状、味道、声音、手感",c:"#d94f2b"},
+ {n:"用途",d:"它能拿来做什么",c:"#c98a00"},
+ {n:"情绪",d:"让你想到什么感受",c:"#e2618f"},
+ {n:"文化",d:"象征、习俗、故事、谐音",c:"#2a8a5f"},
+ {n:"分类",d:"它属于什么、和什么同类",c:"#2f6fd0"},
+ {n:"记忆",d:"你自己和它有关的经历",c:"#8a4fc9"},
+ {n:"对立",d:"它的反面、缺了它会怎样",c:"#5c6b7a"},
+ {n:"因果",d:"它从哪来、会导致什么",c:"#0f8f9a"}
+];
+const WORDS={
+ "苹果":{感官:"红、圆、脆、酸甜",用途:"吃、榨汁、送礼",情绪:"健康、清爽",文化:"平安夜送苹果（谐音“平安”）、牛顿和万有引力",分类:"水果、蔷薇科植物",记忆:"小时候生病时妈妈削的苹果",对立:"腐烂、虫蛀",因果:"果树→开花→结果；一天一苹果，医生远离我"},
+ "雨":{感官:"湿、凉、滴答声、泥土味",用途:"灌溉、降温",情绪:"忧郁、浪漫、安静",文化:"“春雨贵如油”、诗里的离别",分类:"天气、降水、水的循环",记忆:"忘带伞淋雨回家",对立:"干旱、晴天",因果:"水汽蒸发→云→下雨→河流"},
+ "钥匙":{感官:"金属、冰凉、叮当响",用途:"开门、锁东西",情绪:"安全感、焦虑（找不到时）",文化:"“解决问题的钥匙”、交钥匙=托付",分类:"工具、门锁系统的一部分",记忆:"第一次拿到自己家的钥匙",对立:"锁、被关在门外",因果:"丢了钥匙→进不了门→找开锁师傅"},
+ "时间":{感官:"钟表滴答、看不见摸不着",用途:"计划、约定、衡量",情绪:"紧迫、怀念、焦虑",文化:"“一寸光阴一寸金”",分类:"物理量、和空间并列",记忆:"考试最后五分钟",对立:"永恒、停滞",因果:"时间流逝→变老→成长"},
+ "钱":{感官:"纸币的手感、数钱的声音",用途:"交换、储存价值",情绪:"安全感、欲望、压力",文化:"红包、招财猫、“钱不是万能的”",分类:"货币、资产、信用",记忆:"第一份工资",对立:"贫穷、负债",因果:"劳动→收入→消费→别人的收入"},
+ "镜子":{感官:"光滑、反光、冰凉",用途:"照自己、扩大空间",情绪:"自信或焦虑",文化:"“以人为镜”、破镜重圆",分类:"玻璃制品、光学器件",记忆:"出门前最后看一眼",对立:"看不见自己",因果:"光的反射→成像"},
+ "火":{感官:"热、亮、噼啪声、烟味",用途:"做饭、取暖、照明",情绪:"温暖、危险、激情",文化:"薪火相传、普罗米修斯盗火",分类:"燃烧现象、化学反应",记忆:"冬天围着火锅",对立:"水、寒冷、熄灭",因果:"燃料+氧气+温度→燃烧"},
+ "家":{感官:"饭菜香、熟悉的灯光",用途:"居住、休息",情绪:"温暖、归属、思念",文化:"春节回家、“家和万事兴”",分类:"住所、社会最小单位",记忆:"小时候的饭桌",对立:"漂泊、陌生",因果:"人→组成家庭→形成社会"}
+};
+
+const LEVELS=[[0,"看见词"],[100,"看见句"],[300,"看见人"],[600,"看见网"],[1000,"关系透视眼"]];
+const MODES={
+ case:{n:"五环节拆句",d:"按“谁说→想要什么→怎么选词→怎么搭句→对方怎么听”拆开一句话",ic:"环",c:"var(--c1)"},
+ sub:{n:"听懂潜台词",d:"穿透字面，看见话语背后的真实目的",ic:"听",c:"var(--c2)"},
+ logic:{n:"逻辑扫描仪",d:"找出论证里的偷换概念、前提缺失等漏洞",ic:"辨",c:"var(--c3)"},
+ express:{n:"零损耗表达",d:"同一个想法，针对不同的人，选出最准的说法",ic:"达",c:"var(--c4)"},
+ style:{n:"风格任意门",d:"同一个意思，换上不同身份的说话方式",ic:"变",c:"var(--c5)"},
+ net:{n:"关系网",d:"一个词能牵出多少东西？60 秒画出它的关系网",ic:"网",c:"#0f8f9a"}
+};
+
+/* ============ state ============ */
+const KEY="thinkeye.v1";
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
+S.xp=S.xp||0;S.days=S.days||{};S.best=S.best||{};S.lessons=S.lessons||{};S.answered=S.answered||0;S.correct=S.correct||0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function today(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function dayKey(off){const d=new Date();d.setDate(d.getDate()-off);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function streak(){let n=0;for(let i=0;i<400;i++){if(S.days[dayKey(i)])n++;else if(i>0)break;else continue}return n}
+function level(){let cur=LEVELS[0],next=null;for(let i=0;i<LEVELS.length;i++){if(S.xp>=LEVELS[i][0]){cur=LEVELS[i];next=LEVELS[i+1]||null}}return{cur,next}}
+function addXp(n){const before=level().cur[1];S.xp+=n;S.days[today()]=true;save();const after=level().cur[1];if(after!==before)toast("升级：「"+after+"」")}
+function vib(ms){try{if(window.Android&&Android.vibrate)Android.vibrate(ms);else if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),1800)}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ============ navigation ============ */
+const app=document.getElementById("app");
+let stack=[];let tab="home";let cleanup=null;
+function go(fn,push=true){if(cleanup){cleanup();cleanup=null}if(push)stack.push(fn);fn();window.scrollTo(0,0)}
+function back(){if(stack.length>1){stack.pop();go(stack[stack.length-1],false);return true}return false}
+window.onAndroidBack=function(){return back()};
+function setTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));stack=[];go(VIEWS[t])}
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
+function topbar(title){return `<div class="top"><button class="back" onclick="back()" aria-label="返回">‹</button><h1>${title}</h1></div>`}
+
+/* ============ views ============ */
+const VIEWS={home:viewHome,learn:viewLearn,train:viewTrain,me:viewMe};
+
+function viewHome(){
+ const {cur,next}=level();
+ app.innerHTML=`<div class="hero">
+  <div class="eye">关系透视眼</div>
+  <h1>看穿每个简单句子<br>背后的关系网</h1>
+  <p class="muted">厉害的不是会说更复杂的句子，而是看得见一句话从“谁在说”到“对方听到了什么”的完整闭环。</p>
+  <div class="loop">${COLORS.map(c=>`<span style="background:${c}"></span>`).join("")}</div>
+ </div>
+ <div class="stat">
+  <div><b>${streak()}</b><small>连续练习（天）</small></div>
+  <div><b>${S.xp}</b><small>思维值</small></div>
+  <div><b style="font-size:1.05rem;line-height:1.9">${cur[1]}</b><small>当前境界</small></div>
+ </div>
+ <button class="btn acc" onclick="startDaily()">开始今日一练 · 6 题</button>
+ <h2>从这里开始</h2>
+ ${!S.lessons.l2?`<button class="item" onclick="go(lesson2)"><span class="ic" style="background:var(--c1)">一</span><span class="grow"><b>先认识五环节框架</b><small>3 分钟，看懂任何一句话的完整闭环</small></span><span class="chev">›</span></button>`:""}
+ ${["case","sub","logic"].map(modeItem).join("")}
+ <div class="card small muted">每天练一点：拆一句话、听一句潜台词、扫一个逻辑漏洞。练多了，你会发现别人一开口，你就能看见他背后的整张网。</div>`;
+}
+
+function modeItem(m){const M=MODES[m];const b=S.best[m];return `<button class="item" onclick="startMode('${m}')"><span class="ic" style="background:${M.c}">${M.ic}</span><span class="grow"><b>${M.n}</b>${b!=null?`<span class="done-tag">最佳 ${b}</span>`:""}<small>${M.d}</small></span><span class="chev">›</span></button>`}
+
+function viewTrain(){
+ app.innerHTML=`<h1>练思维</h1><p class="muted">六种训练，分别对应“把握语言结构”的几种能力。</p>
+ ${Object.keys(MODES).map(modeItem).join("")}
+ <button class="btn ghost" onclick="startDaily()">混合练习：今日一练</button>`;
+}
+
+const LESSONS=[
+ {id:"l1",n:"把握语言结构，意味着什么",d:"五种能力，以及一个重要提醒",fn:()=>lesson1},
+ {id:"l2",n:"语言交际的五环节框架",d:"任何一句话都是一个闭环",fn:()=>lesson2},
+ {id:"l3",n:"示范：拆解一句哲学命题",d:"用五环节把一句难懂的话拆开",fn:()=>lesson3},
+ {id:"l4",n:"局部囊括整体，关系先于实体",d:"为什么说“苹果”时，你说的远不止苹果",fn:()=>lesson4},
+ {id:"l5",n:"洞察：关系透视眼与 AI",d:"真正的厉害是什么？AI 停在哪一层？",fn:()=>lesson5}
+];
+function viewLearn(){
+ app.innerHTML=`<h1>学框架</h1><p class="muted">五节小课，按顺序读，每节 3 分钟。</p>
+ ${LESSONS.map((L,i)=>`<button class="item" onclick="go(LESSONS[${i}].fn())"><span class="ic" style="background:${COLORS[i]}">${"一二三四五"[i]}</span><span class="grow"><b>${L.n}</b>${S.lessons[L.id]?'<span class="done-tag">已读</span>':""}<small>${L.d}</small></span><span class="chev">›</span></button>`).join("")}`;
+}
+function finishLesson(id,nextIdx){
+ if(!S.lessons[id]){S.lessons[id]=true;addXp(20);toast("读完一课 +20 思维值")}save();
+ return nextIdx!=null?`<button class="btn" onclick="stack.pop();go(LESSONS[${nextIdx}].fn())">下一课：${LESSONS[nextIdx].n}</button>`:`<button class="btn acc" onclick="startMode('case')">去练习：五环节拆句</button>`;
+}
+
+function lesson1(){
+ const five=[
+  ["表达与沟通","从“词不达意”到“言出法随”：精准控制语气、停顿和比喻，让听的人产生你想要的感受。"],
+  ["理解与诠释","穿透歧义和谎言，一听就懂潜台词；读古人的书，也能还原当时的语境。"],
+  ["学习与迁移","语言结构映射着世界结构。掌握了底层框架，学新语言、新领域都会快很多。"],
+  ["推理与批判","像一台逻辑扫描仪，马上发现偷换概念、前提缺失，也能搭建不自相矛盾的论证。"],
+  ["创造与审美","写出打动人的句子，起一个让人信任的名字，甚至发明一种有文化厚度的语言。"]];
+ app.innerHTML=topbar("第一课")+`<div class="lesson">
+ <h2 style="margin-top:6px">把握语言结构，意味着什么</h2>
+ <p>如果把人的思维比作一台电脑，语言就是它的操作系统。把握了语言的全部结构，不只是“会说话”，而是能拆开、重组、预测和创造各种语言现象。具体体现在五个方面：</p>
+ ${five.map((f,i)=>`<div class="card" style="border-left:5px solid ${COLORS[i]}"><h3>${f[0]}</h3><p class="small" style="margin-bottom:0">${f[1]}</p></div>`).join("")}
+ <h2>一个重要提醒</h2>
+ <p>这不等于“全知全能”。<b>语言 ≠ 世界</b>。你还需要亲身经验和感受作为原材料；情感和身体的体验，是意义最深的锚。只懂结构、没有体验，会陷入一种“冰冷的全知”。</p>
+ ${finishLesson("l1",1)}</div>`;
+}
+
+function lesson2(){
+ app.innerHTML=topbar("第二课")+`<div class="lesson">
+ <h2 style="margin-top:6px">语言交际的五环节框架</h2>
+ <p>任何一句话，都是一个完整的闭环：从说话的人出发，经过想法、选词、搭句，最后落到听的人心里。<b>点圆环上的每一环</b>看看它是什么。</p>
+ <div class="ring-wrap">${ringSvg()}</div>
+ <div class="card detail" id="ldetail"></div>
+ <h2>一句口诀</h2>
+ <div class="quote">谁在说？想要啥？<br>怎么选词？怎么搭？<br>对方到底听到啥？</div>
+ <p>以后听到任何一句话，按这五个问题过一遍，你看到的就不再只是字面。</p>
+ ${finishLesson("l2",2)}</div>`;
+ showLink(0);
+}
+function ringSvg(){
+ const cx=170,cy=150,r=105;let s=`<svg viewBox="0 0 340 300" role="img" aria-label="五环节闭环图"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="var(--soft)"/></marker></defs>`;
+ const pts=LINKS.map((L,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]});
+ for(let i=0;i<5;i++){const a=pts[i],b=pts[(i+1)%5];const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d;
+  s+=`<line x1="${a[0]+ux*36}" y1="${a[1]+uy*36}" x2="${b[0]-ux*38}" y2="${b[1]-uy*38}" stroke="var(--soft)" stroke-width="1.6" stroke-dasharray="${i===4?"4 4":"0"}" marker-end="url(#ar)"/>`}
+ s+=`<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="15" font-family="var(--serif)" fill="var(--ink)">一句话</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="11" fill="var(--soft)">完整闭环</text>`;
+ pts.forEach((p,i)=>{const nm=LINKS[i].name.replace(" · ","/");s+=`<g class="ring-node" onclick="showLink(${i})"><circle cx="${p[0]}" cy="${p[1]}" r="32" fill="${COLORS[i]}"/><text x="${p[0]}" y="${p[1]-4}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${i+1}</text><text x="${p[0]}" y="${p[1]+13}" text-anchor="middle" font-size="${nm.length>3?10:11}" fill="#fff">${nm}</text></g>`});
+ return s+"</svg>";
+}
+function showLink(i){const L=LINKS[i],el=document.getElementById("ldetail");if(!el)return;el.style.borderLeftColor=COLORS[i];
+ el.innerHTML=`<span class="link-badge" style="background:${COLORS[i]}">第 ${i+1} 环 · ${L.name}</span><p class="ask">${L.ask}</p><p class="small"><b>含义：</b>${L.mean}</p><p class="small"><b>作用：</b>${L.role}</p><p class="small muted" style="margin-bottom:0">🔍 ${L.tip}</p>`}
+
+function lesson3(){
+ const c=CASES[5];
+ app.innerHTML=topbar("第三课")+`<div class="lesson">
+ <h2 style="margin-top:6px">示范：拆解一句哲学命题</h2>
+ <div class="quote">${c.say.replace(/[“”]/g,"")}</div>
+ <p class="muted small">这句话第一次读，多数人会卡住。我们不急着懂它，先按五环节拆开：</p>
+ ${[
+  ["言语者","受过哲学训练，熟悉康德（分析命题 / 综合命题的区分）和黑格尔（“绝对知识”）。场合是学术讨论，听的人默认它很严肃。"],
+  ["思想 · 目的","否定：绝对知识不能靠经验扩充得到。肯定：它只存在于概念自身的展开和相互关联里。目的是反驳经验主义，并重新解释黑格尔。"],
+  ["意指","选“绝对知识”“分析/综合命题”这些词，一下子把人拉进哲学的语义场；用“展开”“相互关系”，把静态的分析变成动态的过程。最妙的是“分析命题的展开”这个不寻常的搭配，逼你重新想“分析”是什么。"],
+  ["语句结构","“不在 A 中，而在 B 中”：对比结构，重心在后半句。术语很密，显得有权威，但门槛也很高。"],
+  ["接收者意会","哲学专业的人：联想到黑格尔，可能过度解读。分析哲学背景的人：可能觉得“分析命题怎么会展开？”而直接拒绝。普通人：大概感觉“真知识靠理清关系”。完全没背景的人：觉得故弄玄虚。"]
+ ].map((x,i)=>`<div class="card" style="border-left:5px solid ${COLORS[i]}"><span class="link-badge" style="background:${COLORS[i]}">${i+1} · ${x[0]}</span><p class="small" style="margin-bottom:0">${x[1]}</p></div>`).join("")}
+ <h2>如果想“零损耗”传递，可以怎么改？</h2>
+ <table class="tbl"><tr><td>加锚点</td><td>在“展开”前面加上“逻辑上的”“概念内涵的”这类限定。</td></tr>
+ <tr><td>调结构</td><td>改成“分析命题之间，通过推演形成的相互指涉网络”。</td></tr>
+ <tr><td>控接收</td><td>先确认对方懂一点康德和黑格尔。</td></tr>
+ <tr><td>防歧义</td><td>用更有动感的动词：“绝对知识不是综合命题能抓住的，它诞生在分析命题的自我推演与彼此勾连之中。”</td></tr></table>
+ ${finishLesson("l3",3)}</div>`;
+}
+
+function lesson4(){
+ app.innerHTML=topbar("第四课")+`<div class="lesson">
+ <h2 style="margin-top:6px">局部囊括整体，关系先于实体</h2>
+ <p>当你说“苹果”的时候，你以为只说了一个东西。其实你已经悄悄激活了它的颜色、形状、味道、文化象征、生物分类……只是你没意识到。</p>
+ ${appleSvg()}
+ <p>所以，真正“实在”的，不是“苹果”这个孤立的东西，而是<b>它在关系网中的位置</b>，以及它在关系里显现出来的那些属性。</p>
+ <div class="card"><h3>核心观点</h3><p class="small" style="margin-bottom:0">局部（一个词、一个节点）已经包含了整体（整张网）的信息；但整体没法被一眼完整地看到。整体只能通过动态的关系网——展开、相互关联——一点点显现出来。</p></div>
+ <div class="card"><h3>和上一课的那句哲学命题连起来</h3><p class="small" style="margin-bottom:0">“分析命题的展开与相互关系”就是这张动态关系网；“绝对知识”就是那个不能直接显现、只能在关系中显现的整体。</p></div>
+ <button class="btn ghost" onclick="startMode('net')">亲手试试：画一个词的关系网</button>
+ ${finishLesson("l4",4)}</div>`;
+}
+function appleSvg(){
+ const nodes=[["红 · 圆 · 脆","感官"],["酸甜","感官"],["牛顿","因果"],["平安夜","文化"],["蔷薇科","分类"],["健康","情绪"],["送礼","用途"],["腐烂","对立"]];
+ const cx=170,cy=140;let s=`<svg viewBox="0 0 340 280" class="netsvg" style="margin:10px 0" role="img" aria-label="苹果的关系网">`;
+ nodes.forEach((n,i)=>{const a=-Math.PI/2+i*2*Math.PI/nodes.length,x=cx+112*Math.cos(a),y=cy+100*Math.sin(a);const col=(DIMS.find(d=>d.n===n[1])||{}).c||"#888";
+  s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${col}" stroke-opacity=".5" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="${col}"/><text x="${x}" y="${y+(y<cy?-10:18)}" text-anchor="middle" font-size="12.5" fill="var(--ink)">${n[0]}</text>`});
+ s+=`<circle cx="${cx}" cy="${cy}" r="30" fill="var(--acc)"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="17" font-family="var(--serif)" fill="#fff">苹果</text></svg>`;return s;
+}
+
+function lesson5(){
+ app.innerHTML=topbar("第五课")+`<div class="lesson">
+ <h2 style="margin-top:6px">洞察：关系透视眼</h2>
+ <div class="quote">厉害之处，不在于能说出更复杂的句子，而在于能看穿每个简单句子背后的关系网。</div>
+ <p>普通人只看到“苹果”这个东西；你看到的是它在整条链上的位置和属性。这就是把握语言结构后获得的能力——一种<b>“关系透视眼”</b>：</p>
+ <table class="tbl">
+ <tr><td style="color:var(--c1)">精准操控</td><td>让你的目的，几乎不打折扣地变成对方接收到的信息。</td></tr>
+ <tr><td style="color:var(--c2)">风格任意门</td><td>随时切换身份和文体，贴合那个身份的思维方式。</td></tr>
+ <tr><td style="color:var(--c3)">穿透歧义</td><td>看穿对方话里真正的想法和目的，提前预判误解。</td></tr>
+ <tr><td style="color:var(--c4)">无缝翻译</td><td>在两种语言的“想法—选词—结构”之间做尽量无损的转换。</td></tr>
+ <tr><td style="color:var(--c5)">创造与说服</td><td>通过设计句子结构，引导对方产生你预想的理解和情绪。</td></tr></table>
+ <h2>对 AI 的启示</h2>
+ <p>今天的大语言模型，是在“统计关系网”里工作的：它根据海量文本中词语一起出现的规律，预测下一个词。</p>
+ <p>按这节课的标准看，原文作者认为 AI 可能还停在“综合命题”的层面——从经验数据里归纳；而没有做到“分析命题的展开”，因为它的关系网是训练时固定下来的，而不是由概念自己推演展开的。除非 AI 拥有对“整体”的直观，否则它也许只能一直处理局部。</p>
+ <div class="card small muted">这是一个开放的观点，不是定论。你可以想一想：人对“整体”的直观，又是从哪里来的？</div>
+ ${finishLesson("l5",null)}</div>`;
+}
+
+/* ============ quiz engine ============ */
+function buildItems(mode){
+ if(mode==="case"){const c=CASES[Math.floor(Math.random()*CASES.length)];return c.qs.map((q,i)=>({tag:i,title:c.t,ctx:c.ctx,say:c.say,q:q[0],opts:q[1],a:q[2],ex:q[3]}))}
+ if(mode==="sub")return shuffle(SUBTEXT).slice(0,6).map(x=>({ctx:x[0],say:x[1],q:"他真正想表达的是？",opts:x[2],a:x[3],ex:x[4]}));
+ if(mode==="logic")return shuffle(LOGIC).slice(0,6).map(x=>{const wrong=shuffle(Object.keys(FALLACY).filter(k=>k!==x[1])).slice(0,3);const opts=shuffle([x[1]].concat(wrong));return{ctx:"这段话有什么逻辑漏洞？",say:x[0],q:"选出最主要的问题：",opts:opts.map(o=>o+"："+FALLACY[o]),a:opts.indexOf(x[1]),ex:x[2]}});
+ if(mode==="express")return shuffle(EXPRESS).slice(0,5).map(x=>({ctx:x[0],say:x[1],q:"哪种说法传递得最准、损耗最小？",opts:x[2],a:x[3],ex:x[4]}));
+ if(mode==="style")return shuffle(STYLE).slice(0,6).map(x=>({ctx:x[0],say:"",q:x[1],opts:x[2],a:x[3],ex:x[4]}));
+ return [];
+}
+function startMode(mode){if(mode==="net"){go(()=>netGame());return}const items=buildItems(mode);go(quizView(MODES[mode].n,items,mode))}
+function startDaily(){
+ const pool=[].concat(buildItems("sub").slice(0,2),buildItems("logic").slice(0,2),buildItems("express").slice(0,1),buildItems("style").slice(0,1));
+ go(quizView("今日一练",shuffle(pool),"daily"));
+}
+function quizView(title,items,mode){
+ const st={i:0,right:0,picked:null,items:items.map(it=>{const order=shuffle(it.opts.map((_,k)=>k));return Object.assign({},it,{opts:order.map(k=>it.opts[k]),a:order.indexOf(it.a)})})};
+ return function render(){
+  if(st.i>=st.items.length){return quizEnd(title,st,mode,render)}
+  const it=st.items[st.i];
+  const badge=it.tag!=null?`<span class="link-badge" style="background:${COLORS[it.tag]}">第 ${it.tag+1} 环 · ${LINKS[it.tag].name}</span>`:"";
+  app.innerHTML=topbar(title)+`<div class="row small muted"><span class="grow">${it.title?esc(it.title):""}</span><span>${st.i+1} / ${st.items.length}</span></div>
+  <div class="prog"><i style="width:${st.i/st.items.length*100}%"></i></div>
+  <div class="ctx">${esc(it.ctx)}${it.say?`<span class="say">${esc(it.say)}</span>`:""}</div>
+  ${badge}<div class="q">${esc(it.q)}</div>
+  <div id="opts">${it.opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}</div>
+  <div id="exbox"></div>`;
+  document.getElementById("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||st.picked!=null)return;const k=+b.dataset.k;st.picked=k;
+   const ok=k===it.a;if(ok)st.right++;S.answered++;if(ok)S.correct++;vib(ok?20:80);
+   document.querySelectorAll(".opt").forEach((x,j)=>{x.disabled=true;if(j===it.a)x.classList.add("right");else if(j===k)x.classList.add("wrong")});
+   document.getElementById("exbox").innerHTML=`<div class="ex"><b class="${ok?"ok":"no"}">${ok?"看穿了 ✓":"差一点 ✗"}</b> ${esc(it.ex)}</div><button class="btn" id="nx">${st.i+1<st.items.length?"下一题":"看结果"}</button>`;
+   document.getElementById("nx").onclick=()=>{st.i++;st.picked=null;render();window.scrollTo(0,0)};
+   save()});
+ };
+}
+function quizEnd(title,st,mode,render){
+ const n=st.items.length,r=st.right,gain=r*10+(r===n?20:0);
+ if(!st.awarded){st.awarded=true;addXp(gain);if(mode!=="daily"){const best=S.best[mode];if(best==null||r>parseInt(best))S.best[mode]=r+"/"+n}else S.best.daily=r+"/"+n;save()}
+ const msg=r===n?"满分！这一轮你全都看穿了。":r>=n*0.6?"不错，大部分关系你都看见了。":"没关系，看解析比答对更重要。再来一轮？";
+ app.innerHTML=topbar(title)+`<div class="score">${r} / ${n}</div><p style="text-align:center" class="muted">${msg}</p>
+ <div class="card" style="text-align:center"><b>+${gain}</b> 思维值${r===n?"（含满分奖励 20）":""}</div>
+ <button class="btn acc" onclick="stack.pop();${mode==="daily"?"startDaily()":`startMode('${mode}')`}">再来一轮</button>
+ <button class="btn ghost" onclick="back()">返回</button>`;
+}
+
+/* ============ 关系网 game ============ */
+function netGame(){
+ const keys=Object.keys(WORDS);const word=keys[Math.floor(Math.random()*keys.length)];
+ const st={word,dim:0,items:[],left:60,started:false,over:false};
+ let timer=null;cleanup=()=>clearInterval(timer);
+ function svg(){const cx=170,cy=150;let s=`<svg viewBox="0 0 340 300" class="netsvg" role="img" aria-label="关系网">`;
+  DIMS.forEach((d,i)=>{const a=-Math.PI/2+i*2*Math.PI/8;s+=`<line x1="${cx}" y1="${cy}" x2="${cx+140*Math.cos(a)}" y2="${cy+135*Math.sin(a)}" stroke="${d.c}" stroke-opacity=".15" stroke-width="18" stroke-linecap="round"/><text x="${cx+150*Math.cos(a)}" y="${cy+140*Math.sin(a)+4}" text-anchor="middle" font-size="10" fill="${d.c}">${d.n}</text>`});
+  const cnt={};st.items.forEach(it=>{const i=it.d;cnt[i]=(cnt[i]||0)+1;const k=cnt[i];const a=-Math.PI/2+i*2*Math.PI/8+(k%2?1:-1)*0.13*Math.floor(k/2);const rr=48+((k-1)%4)*22;const x=cx+rr*Math.cos(a),y=cy+rr*0.95*Math.sin(a);
+   s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${DIMS[i].c}" stroke-width="1.2" stroke-opacity=".6"/><circle cx="${x}" cy="${y}" r="4" fill="${DIMS[i].c}"/><text x="${x}" y="${y-7}" text-anchor="middle" font-size="11" fill="var(--ink)">${esc(it.w.slice(0,6))}</text>`});
+  s+=`<circle cx="${cx}" cy="${cy}" r="28" fill="var(--acc)"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="16" font-family="var(--serif)" fill="#fff">${word}</text></svg>`;return s}
+ function covered(){return new Set(st.items.map(i=>i.d)).size}
+ function render(){
+  if(st.over)return end();
+  app.innerHTML=topbar("关系网")+`<div class="row"><p class="grow small muted" style="margin:0">说“<b>${word}</b>”时，你还激活了什么？先选维度，再输入联想到的词。</p><span class="timer">${st.left}s</span></div>
+  <div id="sv">${svg()}</div>
+  <div class="dims" id="dims">${DIMS.map((d,i)=>`<button class="dim ${i===st.dim?"on":""}" data-i="${i}" style="${i===st.dim?`background:${d.c}`:`color:${d.c}`}">${d.n}</button>`).join("")}</div>
+  <p class="small muted" style="margin:0 0 8px">${DIMS[st.dim].n}：${DIMS[st.dim].d}</p>
+  <form class="inrow" id="f"><input id="w" autocomplete="off" placeholder="比如：${word==="苹果"?"红色":"随便一个词"}" maxlength="12"><button>加入</button></form>
+  <p class="small muted">已连 ${st.items.length} 个词 · 覆盖 ${covered()} / 8 个维度</p>
+  <button class="btn ghost" id="stop">${st.started?"提前结束":"没想法？看看答案"}</button>`;
+  document.getElementById("dims").onclick=e=>{const b=e.target.closest(".dim");if(!b)return;st.dim=+b.dataset.i;render();document.getElementById("w").focus()};
+  document.getElementById("f").onsubmit=e=>{e.preventDefault();const v=document.getElementById("w").value.trim();if(!v)return;
+   if(!st.started){st.started=true;timer=setInterval(()=>{st.left--;const t=document.querySelector(".timer");if(t)t.textContent=st.left+"s";if(st.left<=0){clearInterval(timer);st.over=true;render()}},1000)}
+   if(st.items.some(i=>i.w===v)){toast("这个已经连上了");return}
+   st.items.push({w:v,d:st.dim});vib(15);render();const inp=document.getElementById("w");inp.focus()};
+  document.getElementById("stop").onclick=()=>{clearInterval(timer);st.over=true;render()};
+ }
+ function end(){
+  const c=covered(),n=st.items.length,gain=n*3+c*5;
+  if(!st.awarded){st.awarded=true;if(n>0){addXp(gain);const prev=S.best.net?parseInt(S.best.net):0;if(c>prev||S.best.net==null)S.best.net=c+"维/"+n+"词";save()}}
+  const ex=WORDS[word];
+  app.innerHTML=topbar("关系网")+`<div id="sv">${svg()}</div>
+  <div class="card" style="text-align:center"><b style="font-size:1.4rem;font-family:var(--serif)">${n} 个词 · ${c} 个维度</b><p class="small muted" style="margin:4px 0 0">${n>0?`+${gain} 思维值`:"这次没有连词，看看下面的参考吧"}</p></div>
+  <p>${c>=6?"你已经在用“整张网”看一个词了。":c>=3?"不错！试着往你没碰过的维度伸一伸。":"大多数人只想到“感官”这一个维度。其他维度，才是一个词真正的深度。"}</p>
+  <h2>参考关系网：${word}</h2>
+  <table class="tbl">${DIMS.map(d=>`<tr><td style="color:${d.c}">${d.n}</td><td>${ex[d.n]||""}</td></tr>`).join("")}</table>
+  <button class="btn acc" onclick="stack.pop();startMode('net')">换一个词</button><button class="btn ghost" onclick="back()">返回</button>`;
+ }
+ render();
+}
+
+/* ============ me ============ */
+function viewMe(){
+ const {cur,next}=level();const pct=next?Math.round((S.xp-cur[0])/(next[0]-cur[0])*100):100;
+ const days=[];for(let i=6;i>=0;i--){const k=dayKey(i);const d=new Date();d.setDate(d.getDate()-i);days.push(`<span class="${S.days[k]?"on":""}">${"日一二三四五六"[d.getDay()]}</span>`)}
+ const acc=S.answered?Math.round(S.correct/S.answered*100):0;
+ app.innerHTML=`<h1>我的</h1>
+ <div class="card"><div class="row"><span class="grow"><span class="muted small">当前境界</span><h2 style="margin:2px 0 0">${cur[1]}</h2></span><span class="pill">${S.xp} 思维值</span></div>
+ <div class="lv"><i style="width:${pct}%"></i></div>
+ <p class="small muted" style="margin:0">${next?`再得 ${next[0]-S.xp} 思维值，进入「${next[1]}」`:"已到最高境界：你能看见每句话背后的整张网"}</p></div>
+ <div class="card"><b>最近 7 天</b><span class="muted small">　连续 ${streak()} 天</span><div class="days">${days.join("")}</div></div>
+ <div class="stat"><div><b>${S.answered}</b><small>答过的题</small></div><div><b>${acc}%</b><small>看穿率</small></div><div><b>${Object.keys(S.lessons).length}/5</b><small>读完的课</small></div></div>
+ <h2>境界之路</h2>
+ <table class="tbl">${LEVELS.map(l=>`<tr><td style="${S.xp>=l[0]?"color:var(--acc)":""}">${l[1]}</td><td class="muted">${l[0]} 思维值</td></tr>`).join("")}</table>
+ <h2>各项最佳</h2>
+ <table class="tbl">${Object.keys(MODES).map(m=>`<tr><td>${MODES[m].n}</td><td class="muted">${S.best[m]||"还没练过"}</td></tr>`).join("")}</table>
+ <button class="btn ghost" onclick="if(confirmReset())setTab('me')">清空学习记录</button>`;
+}
+let resetArm=0;
+function confirmReset(){if(Date.now()-resetArm<3000){S={xp:0,days:{},best:{},lessons:{},answered:0,correct:0};save();toast("已清空");return true}resetArm=Date.now();toast("再点一次确认清空");return false}
+
+setTab("home");
+</script>
+</body>
+</html>
