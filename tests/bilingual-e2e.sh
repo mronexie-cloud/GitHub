@@ -3,7 +3,7 @@
 set -x
 OUT=bilingual-e2e; mkdir -p $OUT
 APK=bilingual/build/outputs/apk/debug/bilingual-debug.apk
-adb install -r "$APK"
+adb wait-for-device; for i in 1 2 3 4 5; do adb install -r "$APK" && break; sleep 15; done
 sleep 15
 adb logcat -c
 adb shell am start -a android.intent.action.VIEW -d "https://en.wikipedia.org/wiki/Malaysia" -n com.zlc.bilingual/.MainActivity
