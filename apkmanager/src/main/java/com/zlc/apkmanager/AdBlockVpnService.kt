@@ -58,7 +58,7 @@ class AdBlockVpnService : VpnService() {
 
     private fun startVpn() {
         val builder = Builder()
-            .setSession("APK管家 去广告")
+            .setSession("去广告管家")
             .addAddress(TUN_ADDRESS, 32)
             .addDnsServer(FAKE_DNS)
             .addRoute(FAKE_DNS, 32) // 只有发往这个假 DNS 地址的查询会进来

@@ -21,7 +21,7 @@ import java.util.zip.ZipOutputStream
  */
 object ApkExporter {
 
-    private const val FOLDER = "APK管家"
+    private const val FOLDER = "去广告管家"
 
     fun fileName(app: AppInfo): String {
         val base = "${app.label}_v${app.versionName}"
@@ -30,7 +30,7 @@ object ApkExporter {
         return if (app.isSplit) "$base.apks" else "$base.apk"
     }
 
-    /** 保存到 下载/APK管家 文件夹，返回给用户看的路径 */
+    /** 保存到 下载/去广告管家 文件夹，返回给用户看的路径 */
     suspend fun exportToDownloads(
         context: Context,
         app: AppInfo,

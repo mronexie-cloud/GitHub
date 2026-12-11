@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// APK 管家：查看已安装应用，导出 / 分享安装包，查看签名和权限，卸载
+// 去广告管家：查看已安装应用，导出 / 分享安装包，查看签名和权限，卸载
 android {
     namespace = "com.zlc.apkmanager"
     compileSdk = 35
@@ -13,8 +13,8 @@ android {
         applicationId = "com.zlc.apkmanager"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.2.0"
     }
 
     signingConfigs {

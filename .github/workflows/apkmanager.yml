@@ -1,6 +1,6 @@
 name: Build apkmanager APK
 
-# APK管家：编译 APK，发布到固定的 "apkmanager" 下载链接。
+# 去广告管家：编译 APK，发布到固定的 "apkmanager" 下载链接。
 on:
   push:
     paths:
@@ -44,4 +44,4 @@ jobs:
         run: |
           cp apkmanager/build/outputs/apk/release/apkmanager-release.apk apkmanager.apk
           gh release delete apkmanager --yes --cleanup-tag || true
-          gh release create apkmanager "apkmanager.apk#APK管家（应用管理、导出安装包）.apk" --target "$GITHUB_SHA" --title "APK管家 下载" --notes "点中文名称即可下载安装。由 GitHub Actions 自动编译。" --latest=false
+          gh release create apkmanager "apkmanager.apk#去广告管家（一键去广告、应用管理）.apk" --target "$GITHUB_SHA" --title "去广告管家 下载" --notes "点中文名称即可下载安装。由 GitHub Actions 自动编译。" --latest=false

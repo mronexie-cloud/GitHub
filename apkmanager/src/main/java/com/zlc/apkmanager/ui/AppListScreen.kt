@@ -81,7 +81,7 @@ fun AppListScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(text = "APK 管家", fontWeight = FontWeight.Bold)
+                        Text(text = "去广告管家", fontWeight = FontWeight.Bold)
                         Text(
                             text = if (state.loading) "正在扫描…" else "已安装 ${state.apps.size} 个应用",
                             style = MaterialTheme.typography.labelMedium,
