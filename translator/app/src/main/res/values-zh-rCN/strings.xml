@@ -2568,4 +2568,6 @@
     <string name="quick_open_settings">去设置填 API Key</string>
     <string name="quick_more">更多功能与设置</string>
     <string name="quick_less">收起</string>
+    <string name="quick_engine_line">翻译：%1$s</string>
+    <string name="quick_engine_custom">其他（在设置里选的）</string>
 </resources>
