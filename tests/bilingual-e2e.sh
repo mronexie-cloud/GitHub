@@ -9,8 +9,7 @@ adb logcat -c
 adb shell am start -a android.intent.action.VIEW -d "https://en.wikipedia.org/wiki/Malaysia" -n com.zlc.bilingual/.MainActivity
 sleep 35
 adb exec-out screencap -p > $OUT/1-page.png
-adb shell input swipe 160 500 160 150 400; sleep 10
-adb exec-out screencap -p > $OUT/2-scrolled.png
+for i in 2 3 4 5; do adb shell input swipe 100 450 100 150 300; sleep 6; adb exec-out screencap -p > $OUT/$i-scrolled.png; done
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > $OUT/ui.xml
 echo "CJK characters on screen: $(python3 -c "import re;print(len(re.findall(r'[一-鿿]', open('$OUT/ui.xml',encoding='utf-8').read())))")"
 grep -o 'text="[^"]*[一-龥][^"]*"' $OUT/ui.xml | head -15
