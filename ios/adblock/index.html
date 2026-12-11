@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="去广告管家">
+<meta name="theme-color" content="#0b1512">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>去广告管家</title>
+<style>
+  :root { --bg:#0b1512; --card:#13221d; --line:#1f3a31; --text:#eafff7; --sub:#8fb3a6; --green:#19c48f; --red:#ff5d6c; --amber:#ffb547; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 -apple-system, "PingFang SC", sans-serif;
+         padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 28px); }
+  .wrap { max-width:520px; margin:0 auto; }
+  header { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+  header img { width:56px; height:56px; border-radius:14px; }
+  h1 { font-size:24px; margin:0; }
+  header small { color:var(--sub); }
+  .status { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px; text-align:center; margin-bottom:16px; }
+  .dot { width:88px; height:88px; border-radius:50%; margin:0 auto 12px; display:grid; place-items:center; font-size:40px; background:#1c2b26; transition:.3s; }
+  .dot.on { background:rgba(25,196,143,.18); box-shadow:0 0 0 10px rgba(25,196,143,.08); }
+  .dot.off { background:rgba(255,93,108,.15); }
+  #statusText { font-size:20px; font-weight:700; }
+  #statusSub { color:var(--sub); font-size:14px; margin-top:4px; }
+  .btn { display:block; width:100%; border:0; border-radius:16px; padding:17px; font-size:18px; font-weight:700; text-align:center; text-decoration:none; color:#04140e; background:var(--green); margin:12px 0 0; }
+  .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--line); font-weight:600; font-size:16px; padding:14px; }
+  .btn:active { transform:scale(.98); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-top:16px; }
+  .card h2 { font-size:17px; margin:0 0 10px; }
+  ol { margin:0; padding-left:22px; }
+  ol li { margin:8px 0; }
+  b.k { color:var(--green); }
+  .warn { background:rgba(255,181,71,.12); border:1px solid rgba(255,181,71,.35); color:#ffd89a; border-radius:14px; padding:12px 14px; font-size:14px; margin-bottom:14px; display:none; }
+  .note { color:var(--sub); font-size:13px; }
+  details summary { cursor:pointer; font-weight:600; }
+  .tabs { display:flex; gap:8px; margin-bottom:10px; }
+  .tabs button { flex:1; border:1px solid var(--line); background:transparent; color:var(--sub); border-radius:12px; padding:9px; font-size:15px; }
+  .tabs button.act { background:var(--green); color:#04140e; border-color:var(--green); font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="apple-touch-icon.png" alt="">
+    <div><h1>去广告管家</h1><small>iPhone 版 · 一键拦截广告和跟踪</small></div>
+  </header>
+
+  <div class="warn" id="notSafari">请用 <b>Safari 浏览器</b> 打开这个页面。微信、Chrome 等里面打开没法安装描述文件。</div>
+
+  <div class="status">
+    <div class="dot" id="dot">🛡️</div>
+    <div id="statusText">还没检测</div>
+    <div id="statusSub">开启后点下面的“检测”按钮看看是否生效</div>
+    <a class="btn" id="installBtn" href="adguard-dns.mobileconfig">一键开启去广告</a>
+    <button class="btn ghost" id="checkBtn">检测去广告是否生效</button>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="act" data-t="on">怎么开启</button>
+      <button data-t="off">怎么关闭</button>
+    </div>
+    <div id="t-on">
+      <ol>
+        <li>点上面的 <b class="k">一键开启去广告</b>，弹出提示时点 <b class="k">允许</b>。</li>
+        <li>打开 <b class="k">设置</b>，最上面会出现 <b class="k">已下载描述文件</b>，点进去 → 右上角 <b class="k">安装</b> → 输入锁屏密码 → 再点 <b class="k">安装</b>。</li>
+        <li>打开 <b class="k">设置 → 通用 → VPN与设备管理 → DNS</b>，选中 <b class="k">去广告管家 DNS</b>。</li>
+        <li>回到这里点 <b class="k">检测去广告是否生效</b>，显示绿色就成功了。</li>
+      </ol>
+      <p class="note">看不到“已下载描述文件”？去 设置 → 通用 → VPN与设备管理 里找。</p>
+    </div>
+    <div id="t-off" hidden>
+      <ol>
+        <li>打开 <b class="k">设置 → 通用 → VPN与设备管理</b>。</li>
+        <li>点 <b class="k">去广告管家</b> → <b class="k">移除描述文件</b> → 输入锁屏密码。</li>
+        <li>完成，手机就恢复原来的网络设置了。</li>
+      </ol>
+      <p class="note">某个 App 或网页打不开、登录不了时，可以先关掉试试。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>它能做什么</h2>
+    <ol>
+      <li>挡掉 App 里和网页上大部分的广告、弹窗广告和跟踪器。</li>
+      <li>Wi-Fi 和手机流量都生效，所有 App 都管用。</li>
+      <li>不用后台运行，不费电，不收集你的数据。</li>
+    </ol>
+    <details style="margin-top:10px">
+      <summary>注意事项</summary>
+      <p class="note">用的是 AdGuard 公共 DNS（dns.adguard-dns.com），免费。
+      YouTube、抖音这类和内容一起播放的广告挡不掉，这是所有 DNS 去广告方法的通病。
+      开着 VPN 时，VPN 的设置可能会让它暂时不起作用。</p>
+    </details>
+  </div>
+</div>
+
+<script>
+  // 不是 Safari 时提示
+  var ua = navigator.userAgent;
+  if (/CriOS|FxiOS|EdgiOS|MicroMessenger|QQ\/|Weibo|Line\/|FBAN|Instagram|DingTalk|Lark/i.test(ua)) {
+    document.getElementById('notSafari').style.display = 'block';
+  }
+
+  // 开启 / 关闭说明切换
+  document.querySelectorAll('.tabs button').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('act', x === b); });
+      document.getElementById('t-on').hidden = b.dataset.t !== 'on';
+      document.getElementById('t-off').hidden = b.dataset.t !== 'off';
+    };
+  });
+
+  // 检测：去请求几个常见广告地址，被拦截就说明生效了
+  function probe(url) {
+    return new Promise(function (res) {
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; res(false); } }, 5000);
+      fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + '_=' + Date.now(), { mode: 'no-cors', cache: 'no-store' })
+        .then(function () { if (!done) { done = true; clearTimeout(t); res(true); } })
+        .catch(function () { if (!done) { done = true; clearTimeout(t); res(false); } });
+    });
+  }
+  function setStatus(kind, text, sub) {
+    var d = document.getElementById('dot');
+    d.className = 'dot ' + kind;
+    d.textContent = kind === 'on' ? '✅' : kind === 'off' ? '⚠️' : '⏳';
+    document.getElementById('statusText').textContent = text;
+    document.getElementById('statusSub').textContent = sub;
+    try { localStorage.setItem('adblock_last', kind); } catch (e) {}
+  }
+  document.getElementById('checkBtn').onclick = function () {
+    setStatus('', '检测中…', '正在尝试连接广告服务器');
+    var ads = [
+      'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js',
+      'https://ad.doubleclick.net/favicon.ico',
+      'https://static.doubleclick.net/instream/ad_status.js'
+    ];
+    // 先确认网络是通的
+    probe('https://mronexie-cloud.github.io/GitHub/adblock/icon.png').then(function (online) {
+      if (!online) { setStatus('off', '网络好像没连上', '连上网络后再检测一次'); return; }
+      Promise.all(ads.map(probe)).then(function (r) {
+        var reached = r.filter(Boolean).length;
+        if (reached === 0) setStatus('on', '去广告已生效', '广告服务器全部被拦截了');
+        else setStatus('off', '还没生效', '按下面“怎么开启”的第 2、3 步检查一下');
+      });
+    });
+  };
+</script>
+</body>
+</html>
