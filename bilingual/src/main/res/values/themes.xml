@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">双语翻译</string>
+    <color name="ic_bg">#4F46E5</color>
+    <color name="ic_fg">#FFFFFF</color>
+    <color name="ic_fg2">#C7D2FE</color>
+
+    <style name="Theme.Bilingual" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FBF8FF</item>
+    </style>
+
+    <style name="Theme.Bilingual.Translucent" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>
