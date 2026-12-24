@@ -116,6 +116,28 @@ input,select,textarea{font:inherit;color:inherit}
 .bc.light{color:#222}
 .bc.light .nfc svg{stroke:#444}
 .bc.light .net{background:rgba(0,0,0,.08)}
+.tile{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;font-size:22px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.tile .bdg{color:#fff;font-weight:800;letter-spacing:-.3px;text-shadow:0 1px 1px rgba(0,0,0,.15)}
+.tile.lt .bdg{color:#222}
+.tile.sm .bdg{font-size:8px!important}
+.provs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;padding:6px 10px 12px}
+.provs button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:#444;line-height:1.2;text-align:center;padding:4px 0;border-radius:12px}
+.provs button.on{background:#F2F2F7;color:#111;font-weight:700}
+.chips .provs,.chips .provh,.chips>.hint{flex:0 0 100%}
+.chips .provs button{background:none;border-radius:12px;padding:4px 0;font-weight:500}
+.chips .provs button.on{background:#ECECF1;color:#111;font-weight:700}
+.provh{font-size:12px;color:var(--muted);font-weight:700;padding:10px 14px 0}
+.tile.sm{width:20px;height:20px;border-radius:6px;font-size:11px;box-shadow:none}
+.acctcard{border-radius:20px;padding:18px;color:#fff;position:relative;overflow:hidden;min-height:132px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.acctcard.light{color:#222}
+.acctcard .tile{background:rgba(255,255,255,.22);font-size:24px}
+.acctcard .n{font-size:18px;font-weight:800;margin-top:10px}
+.acctcard .s{font-size:12px;opacity:.85;margin-top:2px}
+.acctcard .k{position:absolute;right:16px;top:18px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.2)}
+.icons{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:12px 14px}
+.icons button{aspect-ratio:1;border-radius:12px;background:#F2F2F7;font-size:20px}
+.icons button.on{background:#111}
+.sw.round button{aspect-ratio:1;border-radius:50%}
 .detail{position:absolute;left:0;right:0;opacity:0;pointer-events:none;transition:opacity .3s .15s}
 .detail.on{opacity:1;pointer-events:auto}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -262,7 +284,7 @@ input,select,textarea{font:inherit;color:inherit}
   <div class="hd"><h1>卡包</h1>
     <div class="acts">
       <button class="ib" onclick="toggleListMode()" aria-label="切換顯示" id="modeBtn"></button>
-      <button class="ib" onclick="openCardForm()" aria-label="新增卡片"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="ib" onclick="addChooser()" aria-label="新增"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
   </div>
   <div class="tools">
@@ -301,14 +323,14 @@ input,select,textarea{font:inherit;color:inherit}
   <div class="sh"><button onclick="closeSheet('sh-card')">取消</button><h2 id="cardFormTitle">新增卡片</h2><button class="ok" onclick="saveCard()">儲存</button></div>
   <div class="sb">
     <div class="preview" id="cardPreview"></div>
-    <div class="safe">🔒<span><b>完整卡號會加密保存</b>在這支手機的安全晶片裡，要先驗證指紋或螢幕鎖才會顯示，也不會放進備份。請不要填密碼或卡背後的 3 位安全碼（CVV）。App 沒有連網，資料不會上傳。</span></div>
+    <div class="safe card-only">🔒<span><b>完整卡號會加密保存</b>在這支手機的安全晶片裡，要先驗證指紋或螢幕鎖才會顯示，也不會放進備份。請不要填密碼或卡背後的 3 位安全碼（CVV）。App 沒有連網，資料不會上傳。</span></div>
     <div class="fg">
       <div class="chips" id="bankChips"></div>
-      <div class="fr"><label>銀行</label><input id="f-bank" list="banklist" placeholder="例如：招商銀行" oninput="cardPreview()"></div>
-      <div class="fr"><label>卡名</label><input id="f-prod" placeholder="例如：鑽石卡、工資卡" oninput="cardPreview()"></div>
-      <div class="fr vault-only"><label>完整卡號</label><input id="f-num" inputmode="numeric" maxlength="23" autocomplete="off" placeholder="選填，會加密保存" oninput="fmtNum(this)"></div>
-      <div class="fr vault-only" id="f-numsaved" style="display:none"><label>完整卡號</label><span style="flex:1;text-align:right;color:var(--sub);font-size:14px">已加密保存</span><button class="sbtn" onclick="editNum()">查看 / 修改</button><button class="sbtn" style="color:var(--red)" onclick="removeNum()">刪除</button></div>
-      <div class="fr"><label>卡號後四位</label><input id="f-last4" inputmode="numeric" maxlength="4" placeholder="1234" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4);cardPreview()"></div>
+      <div class="fr"><label id="lab-bank">銀行</label><input id="f-bank" list="banklist" placeholder="例如：招商銀行" oninput="cardPreview()"></div>
+      <div class="fr"><label id="lab-prod">卡名</label><input id="f-prod" placeholder="例如：鑽石卡、工資卡" oninput="cardPreview()"></div>
+      <div class="fr vault-only card-only"><label>完整卡號</label><input id="f-num" inputmode="numeric" maxlength="23" autocomplete="off" placeholder="選填，會加密保存" oninput="fmtNum(this)"></div>
+      <div class="fr vault-only card-only" id="f-numsaved" style="display:none"><label>完整卡號</label><span style="flex:1;text-align:right;color:var(--sub);font-size:14px">已加密保存</span><button class="sbtn" onclick="editNum()">查看 / 修改</button><button class="sbtn" style="color:var(--red)" onclick="removeNum()">刪除</button></div>
+      <div class="fr card-only"><label>卡號後四位</label><input id="f-last4" inputmode="numeric" maxlength="4" placeholder="1234" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4);cardPreview()"></div>
     </div>
     <div class="subk">賬戶類型</div>
     <div class="fg"><div class="chips" id="kindChips"></div></div>
@@ -317,10 +339,12 @@ input,select,textarea{font:inherit;color:inherit}
       <div class="fr credit-only"><label>信用額度</label><input id="f-limit" inputmode="decimal" placeholder="0.00"></div>
       <div class="fr credit-only"><label>賬單日</label><select id="f-bill"></select></div>
       <div class="fr credit-only"><label>還款日</label><select id="f-due"></select></div>
-      <div class="fr"><label>卡組織</label><select id="f-net" onchange="cardPreview()">
+      <div class="fr card-only"><label>卡組織</label><select id="f-net" onchange="cardPreview()">
         <option value="">不顯示</option><option>UnionPay</option><option>VISA</option><option>Mastercard</option><option>AMEX</option><option>JCB</option></select></div>
     </div>
-    <div class="subk">卡面顏色</div>
+    <div class="subk acct-only">或選一個圖示</div>
+    <div class="fg acct-only"><div class="icons" id="iconPick"></div></div>
+    <div class="subk" id="lab-skin">卡面顏色</div>
     <div class="fg"><div class="sw" id="swatches"></div></div>
     <div class="fg"><div class="fr"><label>備註</label><textarea id="f-note" placeholder="例如：開戶網點、用途（不要寫完整卡號）"></textarea></div></div>
     <datalist id="banklist"></datalist>
@@ -336,7 +360,7 @@ input,select,textarea{font:inherit;color:inherit}
     <div class="fg"><div class="cats" id="catGrid"></div></div>
     <div class="subk" id="pickLab1">用哪張卡</div>
     <div class="fg"><div class="cardpick" id="pick1"></div></div>
-    <div id="toWrap"><div class="subk">轉入哪張卡</div><div class="fg"><div class="cardpick" id="pick2"></div></div></div>
+    <div id="toWrap"><div class="subk">轉入哪張卡或賬戶</div><div class="fg"><div class="cardpick" id="pick2"></div></div></div>
     <div class="fg">
       <div class="fr"><label>日期</label><input type="date" id="r-date"></div>
       <div class="fr"><label>備註</label><input id="r-note" placeholder="寫點什麼…"></div>
@@ -349,6 +373,12 @@ input,select,textarea{font:inherit;color:inherit}
   <div class="grab"></div>
   <div class="sh"><span style="width:50px"></span><h2>設定</h2><button class="ok" onclick="closeSheet('sh-set')">完成</button></div>
   <div class="sb" id="setBody"></div>
+</div>
+
+<div class="sheet" id="sh-acct">
+  <div class="grab"></div>
+  <div class="sh"><span style="width:50px"></span><h2 id="acctTitle">賬戶</h2><button class="ok" onclick="closeSheet('sh-acct')">完成</button></div>
+  <div class="sb" id="acctBody"></div>
 </div>
 
 <div class="sheet" id="sh-bill">
@@ -384,6 +414,41 @@ const KINDS = [
   {id:"wallet", name:"電子錢包", asset:true,  color:"#B4B4BB"},
 ];
 const kindOf = id => KINDS.find(k=>k.id===id) || KINDS[0];
+/* Only debit and credit cards are bank cards. Investment accounts and e-wallets are "other accounts":
+   no card face, card number or statement dates, but they still count in the totals. */
+const isCard = c => c && (c.kind==="debit" || c.kind==="credit");
+const ICONS = ["📱","💰","📈","🏦","💵","🪙","🐷","💼","🧧","🏠","🎯","📊","🌏","🔐","⭐","💎"];
+const defIcon = c => c.icon || ({wallet:"📱", invest:"📈"}[c.kind]) || "💰";
+/* E-wallets and investment firms to pick from. Coloured name badges, not the companies' logos. [name, colour, badge, region] */
+const PROVIDERS = {
+  wallet: [
+    ["支付寶","sky","支","中國"],["微信支付","green","微","中國"],["雲閃付","red","閃","中國"],["京東支付","red","京","中國"],["數字人民幣","red","¥","中國"],
+    ["抖音支付","black","抖","中國"],["美團支付","sun","美","中國"],
+    ["Touch 'n Go eWallet","blue","TNG","馬來西亞"],["GrabPay","green","Grab","馬來西亞"],["Boost","red","Boost","馬來西亞"],["ShopeePay","orange","Shopee","馬來西亞"],
+    ["MAE","sun","MAE","馬來西亞"],["BigPay","rose","Big","馬來西亞"],["Setel","teal","Setel","馬來西亞"],
+    ["PayPal","navy","PP","其他"],["現金","orange","現","其他"],
+  ],
+  invest: [
+    ["東方財富","red","東財","中國"],["華泰證券","red","華泰","中國"],["中信證券","red","中信","中國"],["國泰君安","blue","國君","中國"],["招商證券","red","招證","中國"],
+    ["廣發證券","blue","廣發","中國"],["銀河證券","navy","銀河","中國"],["平安證券","orange","平安","中國"],["天天基金","orange","天天","中國"],["螞蟻財富","sky","螞蟻","中國"],
+    ["富途牛牛","blue","富途","港美股"],["老虎證券","sun","老虎","港美股"],["長橋證券","teal","長橋","港美股"],["盈透證券 IBKR","red","IB","港美股"],["美國第一證券 Firstrade","green","FT","港美股"],["嘉信理財 Schwab","sky","嘉信","港美股"],["微牛 Webull","blue","微牛","港美股"],["Robinhood","green","RH","港美股"],
+    ["Rakuten Trade","red","RT","馬來西亞"],["Moomoo MY","orange","moo","馬來西亞"],["M+ Online","navy","M+","馬來西亞"],["Maybank Investment","sun","MIB","馬來西亞"],
+    ["Kenanga","blue","Ken","馬來西亞"],["StashAway","purple","SA","馬來西亞"],["Versa","teal","Versa","馬來西亞"],["ASNB","green","ASNB","馬來西亞"],
+    ["銀行理財","gold","理財","其他"],["定期存款","blue","定存","其他"],["基金","purple","基金","其他"],["保險儲蓄","titan","保險","其他"],
+  ],
+};
+const allProviders = () => PROVIDERS.wallet.concat(PROVIDERS.invest);
+const autoBadge = name => { const n=String(name||"").trim(); if(!n) return ""; return /^[\x00-\x7f]/.test(n) ? n.replace(/[^A-Za-z0-9+]/g,"").slice(0,4) : n.slice(0,2); };
+const BI_simpEq=(a,b)=>!!(window.BI&&a&&b&&BI.norm(a)===BI.norm(b));
+function tileInner(c){
+  const known = !c.badge && !c.icon && allProviders().find(p=>p[0]===c.bank || BI_simpEq(p[0], c.bank));
+  const b = c.badge || (known ? known[2] : (!c.icon ? autoBadge(c.bank) : ""));
+  if(b) return `<b class="bdg" style="font-size:${b.length>=4?11:b.length===3?13:b.length===2?15:19}px">${esc(b)}</b>`;
+  return defIcon(c);
+}
+function tileHtml(c, sm){ const sk=skinOf(c.skin); return `<span class="tile${sm?" sm":""}${sk.light?" lt":""}" style="background:${sk.bg}">${tileInner(c)}</span>`; }
+function thumb(c){ return isCard(c) ? `<div class="mini" style="background:${skinOf(c.skin).bg}"></div>` : tileHtml(c); }
+function chipMark(c){ return isCard(c) ? `<i style="background:${skinOf(c.skin).bg}"></i>` : tileHtml(c, true); }
 const SKINS = [
   {id:"red",    bg:"linear-gradient(135deg,#C8102E,#8E0A1F)"},
   {id:"gold",   bg:"linear-gradient(135deg,#E9C46A,#B8862B 60%,#7A5410)"},
@@ -463,7 +528,7 @@ function dialog(msg, btns){
 function closeDialog(){ $("dlg").classList.remove("on"); $("dlgmask").classList.remove("on"); }
 function confirmBox(msg, okText, f){ dialog(msg, [{t:"取消"},{t:okText,red:true,f}]); }
 function cardTitle(c){ return c.bank + (c.prod?" · "+c.prod:""); }
-function cardShort(c){ return c.bank + (c.last4?" "+c.last4:""); }
+function cardShort(c){ return c.bank + (isCard(c)&&c.last4?" "+c.last4:""); }
 function daysUntil(day){
   if(!day) return null;
   const n=new Date(); const t=new Date(n.getFullYear(),n.getMonth(),n.getDate());
@@ -602,7 +667,7 @@ function cycleRing(){ const n=KINDS.filter(k=>k.asset&&(totals().by[k.id]||0)>0)
 /* ================= cards ================= */
 function filtered(){
   const q=S.q.trim().toLowerCase();
-  return D.cards.filter(c=>(S.type==="all"||c.kind===S.type) &&
+  return D.cards.filter(c=>(S.type==="all"||c.kind===S.type||(S.type==="acct"&&!isCard(c))) &&
     (!q || [c.bank,c.prod,c.last4,c.note,kindOf(c.kind).name].join(" ").toLowerCase().includes(q)));
 }
 function faceHtml(c, extraStyle=""){
@@ -618,36 +683,42 @@ function faceHtml(c, extraStyle=""){
 }
 function rowHtml(c){
   const k=kindOf(c.kind);
-  return `<div class="row" onclick="openCard('${c.id}')"><div class="mini" style="background:${skinOf(c.skin).bg}"></div>
-    <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${k.name}${c.last4?" · "+esc(c.last4):""}</div></div>
+  return `<div class="row" onclick="openCard('${c.id}')">${thumb(c)}
+    <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${k.name}${isCard(c)&&c.last4?" · "+esc(c.last4):""}</div></div>
     <div class="amt">${money(c.kind==="credit"?-c.bal:c.bal)}</div></div>`;
 }
 function renderCards(){
   drawIcons();
-  $("typeSeg").innerHTML = [["all","全部"],...KINDS.map(k=>[k.id,k.name])].map(([id,n])=>`<button class="${S.type===id?"on":""}" onclick="S.type='${id}';S.open=null;renderCards()">${n}</button>`).join("");
+  $("typeSeg").innerHTML = [["all","全部"],["debit","儲蓄卡"],["credit","信用卡"],["wallet","電子錢包"],["invest","理財投資"]].map(([id,n])=>`<button class="${S.type===id?"on":""}" onclick="S.type='${id}';S.open=null;renderCards()">${n}</button>`).join("");
   const list = filtered();
   const body=$("cardsBody");
   if(!D.cards.length){
     body.innerHTML = `<div class="empty"><div class="ic">💳</div><p>卡包是空的。<br>按右上角的 ＋ 加入你的第一張卡。</p>
       <button class="btn pri" onclick="openCardForm()">新增卡片</button><button class="btn" onclick="loadDemo()">看看範例</button></div>`; return;
   }
-  if(!list.length){ body.innerHTML=`<div class="empty"><div class="ic">🔍</div><p>沒有找到符合的卡片</p></div>`; return; }
-  if(S.list){
-    const groups={}; list.forEach(c=>{ (groups[c.bank]=groups[c.bank]||[]).push(c); });
+  if(!list.length){ body.innerHTML = (S.type==="wallet"||S.type==="invest") && !S.q
+      ? `<div class="empty"><div class="ic">${S.type==="wallet"?"📱":"📈"}</div><p>還沒有${S.type==="wallet"?"電子錢包":"理財投資賬戶"}。<br>${S.type==="wallet"?"支付寶、微信、Touch 'n Go 等":"證券公司、基金平台、定期存款等"}可以加在這裡。</p><button class="btn pri" onclick="openCardForm(null,'acct','${S.type}')">新增${S.type==="wallet"?"電子錢包":"理財投資"}</button></div>`
+      : `<div class="empty"><div class="ic">🔍</div><p>沒有找到符合的卡片</p></div>`; return; }
+  const cardsL = list.filter(isCard), accts = list.filter(c=>!isCard(c));
+  const acctSec = accts.length ? `<div style="padding:0 16px"><div class="bankh"><span>${S.type==="wallet"?"電子錢包":S.type==="invest"?"理財投資":"其他賬戶"} · ${accts.length} 個</span><span>${money(accts.reduce((a,c)=>a+(+c.bal||0),0))}</span></div>
+      <div class="sec" style="margin:4px 0 0;padding:4px 14px">${accts.map(rowHtml).join("")}</div>
+      <button class="btn" style="width:100%;margin-top:10px" onclick="openCardForm(null,'acct','${S.type==="invest"?"invest":"wallet"}')">＋ 新增${S.type==="invest"?"理財投資":S.type==="wallet"?"電子錢包":"其他賬戶"}</button></div>` : "";
+  if(S.list || !cardsL.length){
+    const groups={}; cardsL.forEach(c=>{ (groups[c.bank]=groups[c.bank]||[]).push(c); });
     body.innerHTML = `<div style="padding:0 16px">${Object.keys(groups).map(b=>{
       const g=groups[b]; const s=g.reduce((a,c)=>a+(c.kind==="credit"?-c.bal:+c.bal),0);
       return `<div class="bankh"><span>${esc(b)} · ${g.length} 張</span><span>${money(s)}</span></div><div class="sec" style="margin:4px 0 0;padding:4px 14px">${g.map(rowHtml).join("")}</div>`;
-    }).join("")}</div><div style="height:80px"></div>`;
+    }).join("")}</div>${acctSec}<div style="height:80px"></div>`;
     return;
   }
   // stacked wallet
   const W = Math.min(window.innerWidth,560)-32, H = W/1.586, STEP = Math.max(52, Math.min(64, H*.27));
   let html = `<div class="stack" id="stack">`;
-  list.forEach((c,i)=>{ html += faceHtml(c, `z-index:${i+1}`); });
-  html += `<div class="detail" id="detail"></div></div><div style="height:90px"></div>`;
+  cardsL.forEach((c,i)=>{ html += faceHtml(c, `z-index:${i+1}`); });
+  html += `<div class="detail" id="detail"></div></div><div id="acctBelow" style="margin-top:18px">${acctSec}</div><div style="height:90px"></div>`;
   body.innerHTML = html;
-  layoutStack(list, W, H, STEP);
-  body.querySelectorAll(".bc").forEach(el=>el.onclick=()=>{ const id=el.dataset.id; S.open = S.open===id?null:id; buzz(8); layoutStack(list,W,H,STEP); });
+  layoutStack(cardsL, W, H, STEP);
+  body.querySelectorAll(".bc").forEach(el=>el.onclick=()=>{ const id=el.dataset.id; S.open = S.open===id?null:id; buzz(8); layoutStack(cardsL,W,H,STEP); });
 }
 function layoutStack(list, W, H, STEP){
   const st=$("stack"); if(!st) return;
@@ -656,14 +727,14 @@ function layoutStack(list, W, H, STEP){
   const openIdx = list.findIndex(c=>c.id===S.open);
   if(openIdx<0){
     S.open=null;
-    STK = {els, STEP, H, on:true, last:-1};
+    STK = {els, STEP, H, on:true, last:-1}; const ab=$("acctBelow"); if(ab) ab.style.display="";
     els.forEach((el,i)=>{ el.style.opacity=1; });
     pile();
     st.style.height = ((list.length-1)*STEP + H) + "px";
     det.classList.remove("on"); det.innerHTML="";
     return;
   }
-  STK.on=false;
+  STK.on=false; const ab=$("acctBelow"); if(ab) ab.style.display="none";
   const c=list[openIdx];
   det.innerHTML = detailHtml(c);
   det.style.top = (H+4)+"px";
@@ -717,7 +788,27 @@ function detailHtml(c){
     <div class="btns"><button class="btn pri" onclick="openRecord('${c.id}')">記一筆</button><button class="btn" onclick="openCardForm('${c.id}')">編輯</button></div>
     <div class="btns"><button class="btn" onclick="startImport('${c.id}')">匯入銀行賬單</button><button class="btn danger" onclick="delCard('${c.id}')">刪除這張卡</button></div>`;
 }
-function openCard(id){ S.open=id; S.list=false; S.type="all"; S.q=""; $("q").value=""; go("cards"); }
+function openCard(id){ const c=D.cards.find(x=>x.id===id); if(c && !isCard(c)) return openAcct(id); S.open=id; S.list=false; S.type="all"; S.q=""; $("q").value=""; go("cards"); }
+function openAcct(id){
+  const c=D.cards.find(x=>x.id===id); if(!c) return; const sk=skinOf(c.skin), m=monthStats(ymNow(), c.id);
+  const recs=D.recs.filter(r=>r.card===c.id||r.to===c.id).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,8);
+  $("acctTitle").textContent=c.bank;
+  $("acctBody").innerHTML = `<div class="acctcard ${sk.light?"light":""}" style="background:${sk.bg}"><span class="tile">${tileInner(c)}</span><span class="k">${kindOf(c.kind).name}</span>
+      <div class="n">${esc(c.bank)}</div><div class="s">${esc(c.prod||"")}</div></div>
+    <div class="dgrid">
+      <div class="c" style="grid-column:span 2"><div class="k">${c.kind==="invest"?"目前市值 / 金額":"目前餘額"}</div><div class="v" style="font-size:26px">${money(c.bal)}</div></div>
+      <div class="c"><div class="k">本月收入</div><div class="v in">${money(m.inc)}</div></div>
+      <div class="c"><div class="k">本月支出</div><div class="v">${money(m.exp)}</div></div></div>
+    ${c.note?`<div class="sec" style="margin:10px 0 0;padding:12px 14px"><div class="hint">備註</div><div style="font-size:14px;margin-top:4px;white-space:pre-wrap">${esc(c.note)}</div></div>`:""}
+    ${recs.length?`<div class="sec" style="margin:10px 0 0;padding:6px 14px">${recs.map(recRow).join("")}</div>`:""}
+    <div class="btns"><button class="btn pri" onclick="closeSheet('sh-acct');openRecord('${c.id}')">記一筆</button><button class="btn" onclick="closeSheet('sh-acct');openCardForm('${c.id}')">編輯</button></div>
+    <div class="btns"><button class="btn" onclick="closeSheet('sh-acct');startImport('${c.id}')">匯入賬單</button><button class="btn danger" onclick="closeSheet('sh-acct');delCard('${c.id}')">刪除這個賬戶</button></div>`;
+  openSheet("sh-acct");
+}
+function addChooser(){
+  dialog("<b>要新增什麼？</b>銀行卡會疊在卡包裡；電子錢包和理財投資用列表顯示。",
+    [{t:"電子錢包",f:()=>openCardForm(null,"acct","wallet")},{t:"理財投資",f:()=>openCardForm(null,"acct","invest")},{t:"銀行卡",f:()=>openCardForm(null,"card")}]);
+}
 function toggleListMode(){ S.list=!S.list; S.open=null; renderCards(); buzz(); }
 function delCard(id){
   const c=D.cards.find(x=>x.id===id); if(!c) return;
@@ -728,43 +819,65 @@ function delCard(id){
 }
 
 /* ================= card form ================= */
-function openCardForm(id){
+function openCardForm(id, mode, mode2){
   const c = id ? D.cards.find(x=>x.id===id) : null;
-  S.form = {kind:c?c.kind:"debit", skin:c?c.skin:"black", editId:c?c.id:null};
-  $("cardFormTitle").textContent = c?"編輯卡片":"新增卡片";
+  mode = c ? (isCard(c)?"card":"acct") : (mode||"card");
+  S.form = {mode, kind:c?c.kind:(mode==="acct"?(["wallet","invest"].includes(mode2)?mode2:"wallet"):"debit"), skin:c?c.skin:(mode==="acct"?"sky":"black"),
+    icon:c?(c.icon||""):"", badge:c?(c.badge||""):"", editId:c?c.id:null};
+  $("cardFormTitle").textContent = mode==="acct" ? (c?"編輯賬戶":"新增其他賬戶") : (c?"編輯卡片":"新增卡片");
   $("f-bank").value=c?c.bank:""; $("f-prod").value=c?c.prod||"":""; $("f-last4").value=c?c.last4||"":"";
   $("f-bal").value=c?(c.bal||""):""; $("f-limit").value=c?(c.limit||""):""; $("f-net").value=c?c.net||"":"";
   $("f-note").value=c?c.note||"":"";
   const dayOpts = '<option value="">不設定</option>'+Array.from({length:31},(_,i)=>`<option value="${i+1}">每月 ${i+1} 號</option>`).join("");
   $("f-bill").innerHTML=dayOpts; $("f-due").innerHTML=dayOpts;
   $("f-bill").value=c?c.bill||"":""; $("f-due").value=c?c.due||"":"";
-  $("banklist").innerHTML = BANKS.map(b=>`<option value="${b[0]}">`).join("");
-  $("bankChips").innerHTML = BANKS.slice(0,12).map(b=>`<button onclick="pickBank('${b[0]}','${b[1]}')">${b[0]}</button>`).join("");
-  const vok=V.ok(), has = c && vok && V.has(c.id);
+  const bankOnly = BANKS.filter(b=>!["支付寶","微信零錢","證券賬戶"].includes(b[0]));
+  $("banklist").innerHTML = (mode==="acct"?allProviders():bankOnly).map(b=>`<option value="${esc(b[0])}">`).join("");
+  $("bankChips").innerHTML = mode==="acct" ? "" : bankOnly.slice(0,12).map(b=>`<button onclick="pickBank('${b[0]}','${b[1]}')">${b[0]}</button>`).join("");
+  const am = mode==="acct";
+  $("lab-bank").textContent = am?"名稱":"銀行"; $("f-bank").placeholder = am?"不在上面？直接輸入名稱":"例如：招商銀行";
+  $("lab-prod").textContent = am?"說明":"卡名"; $("f-prod").placeholder = am?"例如：餘額寶、長期投資":"例如：鑽石卡、工資卡";
+  $("f-note").placeholder = am ? "例如：用途、在哪個 App" : "例如：開戶網點、用途（不要寫完整卡號）";
+  $("lab-skin").textContent = am?"顏色":"卡面顏色";
+  document.querySelectorAll(".card-only").forEach(e=>e.style.display=am?"none":"");
+  document.querySelectorAll(".acct-only").forEach(e=>e.style.display=am?"":"none");
+  const vok=V.ok() && !am, has = c && vok && V.has(c.id);
   document.querySelectorAll(".vault-only").forEach(e=>e.style.display=vok?"":"none");
   $("f-num").value=""; S.form.numDel=false; S.form.numShown=false;
   if(vok){ $("f-numsaved").style.display = has?"":"none"; $("f-num").parentElement.style.display = has?"none":""; }
   drawFormChips(); cardPreview(); openSheet("sh-card");
 }
+function pickProv(kind, i){ const a=PROVIDERS[kind][i]; if(!a) return; $("f-bank").value=a[0]; S.form.skin=a[1]; S.form.badge=a[2]; S.form.icon=""; S.form.kind=kind; drawFormChips(); cardPreview(); buzz(); }
 function pickBank(name, skin){ $("f-bank").value=name; if(!S.form.editId) S.form.skin=skin; if(name==="支付寶"||name==="微信零錢") S.form.kind="wallet"; if(name==="證券賬戶") S.form.kind="invest"; drawFormChips(); cardPreview(); buzz(); }
 function drawFormChips(){
-  $("kindChips").innerHTML = KINDS.map(k=>`<button class="${S.form.kind===k.id?"on":""}" onclick="S.form.kind='${k.id}';drawFormChips();cardPreview()">${k.name}</button>`).join("");
+  const am=S.form.mode==="acct";
+  if(am){ const L=PROVIDERS[S.form.kind]||[], cur=$("f-bank").value.trim(); let h="", reg="";
+    L.forEach((p,i)=>{ if(p[3]!==reg){ if(reg) h+="</div>"; reg=p[3]; h+=`<div class="provh">${reg}</div><div class="provs">`; }
+      h+=`<button class="${cur===p[0]?"on":""}" onclick="pickProv('${S.form.kind}',${i})">${tileHtml({skin:p[1],badge:p[2]})}<span>${esc(p[0])}</span></button>`; });
+    $("bankChips").innerHTML = h+(reg?"</div>":"")+`<div class="hint" style="padding:0 14px 10px">${S.form.kind==="invest"?"選你開戶的證券公司或平台":"選你用的電子錢包"}，不在列表裡就在下面直接輸入名稱。</div>`; }
+  $("kindChips").innerHTML = KINDS.filter(k=>am ? !["debit","credit"].includes(k.id) : ["debit","credit"].includes(k.id)).map(k=>`<button class="${S.form.kind===k.id?"on":""}" onclick="S.form.kind='${k.id}';drawFormChips();cardPreview()">${k.name}</button>`).join("");
+  $("iconPick").innerHTML = ICONS.map(i=>`<button class="${S.form.icon===i?"on":""}" onclick="S.form.icon='${i}';S.form.badge='';drawFormChips();cardPreview()">${i}</button>`).join("");
+  $("swatches").className = am ? "sw round" : "sw";
   $("swatches").innerHTML = SKINS.map(s=>`<button class="${S.form.skin===s.id?"on":""}" style="background:${s.bg}" onclick="S.form.skin='${s.id}';drawFormChips();cardPreview()"></button>`).join("");
   const cr = S.form.kind==="credit";
   document.querySelectorAll(".credit-only").forEach(e=>e.style.display=cr?"":"none");
   $("lab-bal").textContent = cr ? "目前欠款" : "目前餘額";
 }
 function cardPreview(){
+  if(S.form.mode==="acct"){ const sk=skinOf(S.form.skin), k=kindOf(S.form.kind);
+    const pv={bank:$("f-bank").value.trim(), badge:S.form.badge, icon:S.form.icon, kind:S.form.kind, skin:S.form.skin};
+    $("cardPreview").innerHTML = `<div class="acctcard ${sk.light?"light":""}" style="background:${sk.bg}"><span class="tile">${tileInner(pv)}</span><span class="k">${k.name}</span>
+      <div class="n">${esc($("f-bank").value.trim()||"賬戶名稱")}</div><div class="s">${esc($("f-prod").value.trim())}</div></div>`; return; }
   $("cardPreview").innerHTML = faceHtml({bank:$("f-bank").value.trim(), prod:$("f-prod").value.trim(), last4:$("f-last4").value, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value});
 }
 function looksLikeFullNumber(s){ return /\d[\d \-]{10,}\d/.test(s) && s.replace(/\D/g,"").length>=12; }
 function saveCard(){
   const bank=$("f-bank").value.trim(); const last4=$("f-last4").value.trim(); const note=$("f-note").value.trim(); const prod=$("f-prod").value.trim();
-  if(!bank) return toast("請填寫銀行名稱");
+  if(!bank) return toast(S.form.mode==="acct"?"請填寫賬戶名稱":"請填寫銀行名稱");
   if(last4 && !/^\d{4}$/.test(last4)) return toast("卡號後四位要剛好 4 個數字");
   if(looksLikeFullNumber(note) || looksLikeFullNumber(prod) || looksLikeFullNumber(bank))
     return dialog("<b>備註裡好像有完整卡號</b>請把完整卡號填到「完整卡號」那一欄，它會加密保存；備註是一般文字，沒有加密。", [{t:"知道了"}]);
-  const num = $("f-num").value.replace(/\D/g,"");
+  const num = S.form.mode==="acct" ? "" : $("f-num").value.replace(/\D/g,"");
   if(num && (num.length<12 || num.length>19)) return toast("完整卡號要 12 到 19 位數字");
   if(num && last4 && num.slice(-4)!==last4) $("f-last4").value=num.slice(-4);
   if(num && !luhn(num) && !S.form.luhnOk) return dialog("<b>卡號好像打錯了</b>這個號碼沒有通過銀行卡的校驗，要再檢查一下嗎？",
@@ -776,6 +889,7 @@ function saveCard2(num){
   const bal=round2(parseFloat($("f-bal").value)||0), limit=round2(parseFloat($("f-limit").value)||0);
   const base = {bank, prod, last4, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value, note,
     bal, limit:S.form.kind==="credit"?limit:0, bill:S.form.kind==="credit"?+$("f-bill").value||0:0, due:S.form.kind==="credit"?+$("f-due").value||0:0};
+  if(S.form.mode==="acct"){ base.icon=S.form.icon; base.badge=S.form.badge; delete base.last4; delete base.net; if(!S.form.editId){ base.last4=""; base.net=""; } }
   if(S.form.editId){
     const c=D.cards.find(x=>x.id===S.form.editId); Object.assign(c, base);
     // card type changed: existing records keep their amounts; the balance the user typed wins.
@@ -786,7 +900,8 @@ function saveCard2(num){
   const cid=S.open;
   if(!num && (S.form.numDel || S.form.numShown)) V.del(cid);
   save(); closeSheet("sh-card"); buzz(15);
-  if(S.view!=="cards") go("cards"); else render();
+  if(S.form.mode==="acct"){ S.open=null; if(S.view==="home") render(); else { S.type=S.form.kind; go("cards"); } }
+  else if(S.view!=="cards") go("cards"); else render();
   if(num) V.put(cid, num).then(ok=>{ toast(ok?"已儲存，完整卡號已加密":"完整卡號沒有存成功，可以再編輯一次"); render(); })
                        .catch(e=>{ toast(e && e.message==="cancel" ? "卡片已儲存，完整卡號沒有保存" : "完整卡號沒有存成功"); render(); });
   else toast("已儲存");
@@ -810,7 +925,7 @@ function drawRec(){
   const cats = R.kind==="income"?ICATS:ECATS;
   $("catGrid").parentElement.style.display = R.kind==="transfer"?"none":"";
   $("catGrid").innerHTML = cats.map(([n,e])=>`<button class="${R.cat===n?"on":""}" onclick="S.rec.cat='${n}';drawRec();buzz(5)"><span>${e}</span>${n}</button>`).join("");
-  $("pickLab1").textContent = R.kind==="transfer"?"從哪張卡轉出":(R.kind==="income"?"存入哪張卡":"用哪張卡");
+  $("pickLab1").textContent = R.kind==="transfer"?"從哪張卡轉出":(R.kind==="income"?"存入哪張卡或賬戶":"用哪張卡或賬戶");
   $("pick1").innerHTML = pickHtml("card");
   $("toWrap").style.display = R.kind==="transfer"?"":"none";
   $("pick2").innerHTML = pickHtml("to");
@@ -819,7 +934,7 @@ function drawRec(){
   pickInView();
 }
 function pickHtml(field){
-  return D.cards.map(c=>`<button class="${S.rec[field]===c.id?"on":""}" onclick="S.rec.${field}='${c.id}';drawRec();buzz(5)"><i style="background:${skinOf(c.skin).bg}"></i>${esc(cardShort(c))}</button>`).join("");
+  return D.cards.map(c=>`<button class="${S.rec[field]===c.id?"on":""}" onclick="S.rec.${field}='${c.id}';drawRec();buzz(5)">${chipMark(c)}${esc(cardShort(c))}</button>`).join("");
 }
 function setRecKind(k){ S.rec.kind=k; S.rec.cat = k==="income"?"工資":k==="expense"?"餐飲":""; if(k==="transfer"&&!S.rec.to){ const o=D.cards.find(c=>c.id!==S.rec.card); S.rec.to=o?o.id:""; } drawRec(); buzz(6); }
 function key(k){
@@ -932,7 +1047,7 @@ function drawSettings(){
       <div class="fr"><button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
     </div>
     <div class="safe">🔒<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
-    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.1 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.2 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
 }
 function setSecure(on){ D.set.secure=on; save(); try{ A && A.setSecure(on); }catch(e){} drawSettings(); toast(on?"已開啟防截圖":"已關閉防截圖"); }
 function doExport(){
@@ -969,9 +1084,9 @@ function loadDemo(){
       mk("招商銀行","鑽石信用卡","8821","credit","diamond",12860.50,{limit:100000,bill:5,due:23}),
       mk("廣發銀行","白金信用卡","5520","credit","black",3268.00,{limit:50000,bill:dayIn(5),due:dayIn(3),net:"Mastercard"}),
       mk("花旗","百夫長黑金","0091","credit","titan",21500.00,{limit:200000,bill:20,due:8,net:"AMEX"}),
-      mk("支付寶","餘額寶","","wallet","sky",18620.55,{net:""}),
-      mk("微信零錢","","","wallet","green",2310.40,{net:""}),
-      mk("證券賬戶","股票","","invest","titan",186500.00,{net:""}),
+      mk("支付寶","餘額寶","","wallet","sky",18620.55,{net:"",badge:"支"}),
+      mk("微信支付","零錢","","wallet","green",2310.40,{net:"",badge:"微"}),
+      mk("華泰證券","股票","","invest","red",186500.00,{net:"",badge:"華泰"}),
     ];
     const ym=ymNow(), d=n=>ym+"-"+String(Math.max(1,Math.min(n,new Date().getDate()))).padStart(2,"0");
     const recs=[
@@ -1186,8 +1301,8 @@ function drawBill(){
     <div class="sec" style="margin:4px 0 0"><div style="font-size:15px;font-weight:700">找到 ${R.length} 筆，已勾選 ${on.length} 筆</div>
       <div class="hint" style="margin-top:4px">收入 ${plain(inc)} · 支出 ${plain(exp)}${dups?` · ${dups} 筆可能已經記過，沒有勾選`:""}</div>
       ${IMP.l4?`<div class="hint" style="margin-top:4px">賬單裡的卡號尾號：${esc(IMP.l4)}${IMP.matched?"，已自動選好這張卡":"，卡包裡沒有這張卡"}</div>`:""}${notes}</div>
-    <div class="subk">記到哪張卡</div>
-    <div class="fg"><div class="cardpick">${D.cards.map(x=>`<button class="${x.id===IMP.card?"on":""}" onclick="IMP.card='${x.id}';refreshDups();drawBill()"><i style="background:${skinOf(x.skin).bg}"></i>${esc(cardShort(x))}</button>`).join("")}</div></div>
+    <div class="subk">記到哪張卡或賬戶</div>
+    <div class="fg"><div class="cardpick">${D.cards.map(x=>`<button class="${x.id===IMP.card?"on":""}" onclick="IMP.card='${x.id}';refreshDups();drawBill()">${chipMark(x)}${esc(cardShort(x))}</button>`).join("")}</div></div>
     <div class="fg">
       <div class="fr"><span class="lnk">收入和支出顛倒了</span><button class="toggle ${IMP.flip?"on":""}" onclick="flipBill()"></button></div>
       <div class="fr"><span class="lnk">同時更新「${esc(c?cardShort(c):"")}」的餘額</span><button class="toggle ${IMP.upd?"on":""}" onclick="IMP.upd=!IMP.upd;drawBill()"></button></div>
@@ -1330,7 +1445,7 @@ let rz; window.addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout((
 render();
 // Screenshot hook for the build check only (file opened with #shot-<view>): never used in the app.
 if(/^#shot-/.test(location.hash)){ localStorage.removeItem(KEY); D=blank(); loadDemo(); $("toast").classList.remove("on"); const v=location.hash.slice(6);
-  if(v==="open"){ S.open=D.cards[5].id; go("cards"); } else if(v==="list"){ S.list=true; go("cards"); } else if(v==="rec"){ go("ledger"); openRecord(); } else go(v||"home"); }
+  if(v==="open"){ S.open=D.cards[5].id; go("cards"); } else if(v==="list"){ S.list=true; go("cards"); } else if(v==="rec"){ go("ledger"); openRecord(); } else if(v==="acct"){ go("cards"); openAcct(D.cards[8].id); } else if(v==="addacct"){ go("cards"); openCardForm(null,"acct"); } else go(v||"home"); }
 </script>
 </body>
 </html>
