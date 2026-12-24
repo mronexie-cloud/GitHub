@@ -10,8 +10,8 @@ android {
         applicationId = "com.zlc.kabao"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
         // The phone this is for is arm64; armeabi-v7a keeps older phones working. Cuts the ML Kit model's other copies.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

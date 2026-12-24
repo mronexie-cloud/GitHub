@@ -211,6 +211,13 @@ public class MainActivity extends Activity {
             if (id == null || digits == null || !digits.matches("\\d{12,19}")) return false;
             return vault.put(id, digits);
         }
+        /** Photo of the user's own card, used as its card face: encrypted like the numbers, never in the backup. */
+        @JavascriptInterface public boolean photoPut(String id, String dataUrl) {
+            if (id == null || dataUrl == null || !dataUrl.startsWith("data:image/jpeg;base64,") || dataUrl.length() > 3_000_000) return false;
+            return vault.put("photo:" + id, dataUrl);
+        }
+        @JavascriptInterface public String photoGet(String id) { String v = id == null ? null : vault.get("photo:" + id); return v == null ? "" : v; }
+        @JavascriptInterface public void photoDel(String id) { if (id != null) vault.remove("photo:" + id); }
         @JavascriptInterface public boolean vaultHas(String id) { return id != null && vault.has(id); }
         @JavascriptInterface public void vaultRemove(String id) { if (id != null) vault.remove(id); }
         @JavascriptInterface public void vaultClear() { vault.clear(); }
