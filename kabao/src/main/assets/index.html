@@ -893,6 +893,7 @@ function wipeAll(){
 function loadDemo(){
   const go2 = ()=>{
     const mk=(bank,prod,last4,kind,skin,bal,extra={})=>Object.assign({id:uid(),ts:Date.now(),bank,prod,last4,kind,skin,bal,limit:0,bill:0,due:0,net:"UnionPay",note:""},extra);
+    const dayIn=n=>{ const t=new Date(); return new Date(t.getFullYear(),t.getMonth(),t.getDate()+n).getDate(); };
     const cards=[
       mk("中國銀行","財富管理","4538","debit","red",243054.86),
       mk("農業銀行","鑽石卡","7143","debit","green",147112.03),
@@ -900,7 +901,7 @@ function loadDemo(){
       mk("招商銀行","私人銀行","3342","debit","sun",76754.10,{note:"工資卡"}),
       mk("匯豐","卓越理財","2451","debit","silver",102338.80,{net:"VISA"}),
       mk("招商銀行","鑽石信用卡","8821","credit","diamond",12860.50,{limit:100000,bill:5,due:23}),
-      mk("廣發銀行","白金信用卡","5520","credit","black",3268.00,{limit:50000,bill:12,due:1,net:"Mastercard"}),
+      mk("廣發銀行","白金信用卡","5520","credit","black",3268.00,{limit:50000,bill:dayIn(5),due:dayIn(3),net:"Mastercard"}),
       mk("花旗","百夫長黑金","0091","credit","titan",21500.00,{limit:200000,bill:20,due:8,net:"AMEX"}),
       mk("支付寶","餘額寶","","wallet","sky",18620.55,{net:""}),
       mk("微信零錢","","","wallet","green",2310.40,{net:""}),
