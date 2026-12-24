@@ -86,7 +86,8 @@ input,select,textarea{font:inherit;color:inherit}
 .seg button.on{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .segwrap{padding:10px 16px 0}
 .stack{position:relative;margin:14px 16px 0;transition:height .45s cubic-bezier(.2,.8,.2,1)}
-.bc{position:absolute;left:0;right:0;top:0;aspect-ratio:1.586;border-radius:16px;overflow:hidden;color:#fff;
+.stack{perspective:1200px}
+.bc{position:absolute;left:0;right:0;top:0;transform-origin:50% 0;aspect-ratio:1.586;border-radius:16px;overflow:hidden;color:#fff;
   box-shadow:0 -1px 0 rgba(255,255,255,.25) inset,0 6px 18px rgba(0,0,0,.22);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;
   will-change:transform;padding:16px 18px}
 .bc::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 85% -10%,rgba(255,255,255,.35),transparent 55%),
@@ -124,6 +125,17 @@ input,select,textarea{font:inherit;color:inherit}
 .empty .ic{font-size:52px}
 .empty p{margin:10px 0 18px;line-height:1.6}
 .empty .btn{display:inline-block;width:auto;padding:0 22px;margin:4px}
+.week{display:flex;justify-content:space-between;margin-top:4px}
+.week button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;border-radius:12px}
+.week .w{font-size:11px;color:var(--muted)}
+.week .dn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:600}
+.week button.today .dn{background:#111;color:#fff}
+.week button.sel{background:#F2F2F7}
+.week .dots{height:6px;display:flex;gap:3px}
+.week .dots i{width:6px;height:6px;border-radius:50%}
+.grp{display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px;font-size:14px;font-weight:700}
+.grp span{color:var(--sub);font-weight:600}
+.grp .cnt{color:var(--muted);font-size:12px;margin-left:4px;font-weight:500}
 .bankh{font-size:13px;color:var(--sub);font-weight:700;padding:16px 4px 4px;display:flex;justify-content:space-between}
 
 /* ===== ledger ===== */
@@ -384,7 +396,7 @@ const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const round2 = n => Math.round((+n||0)*100)/100;
 
 /* ================= state ================= */
-const S = {view:"home", type:"all", q:"", list:false, open:null, ringSel:0, month:ymNow(), lcard:"all",
+const S = {view:"home", type:"all", q:"", list:false, open:null, ringSel:0, month:ymNow(), lcard:"all", wsel:0, fold:{},
   rec:{kind:"expense", amt:"", cat:"餐飲", card:"", to:"", editId:null}, form:{kind:"debit", skin:"black", editId:null}};
 function ymNow(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
 function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -486,8 +498,6 @@ function renderHome(){
       <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${esc(c.last4||"")} · 每月 ${c.due} 號還款</div></div>
       <div style="text-align:right"><div class="amt">${money(c.bal)}</div><span class="badge ${d<=3?"bad":d<=7?"warn":""}">${d===0?"今天還款":"還有 "+d+" 天"}</span></div></div>`).join("");
   const M = monthStats(ymNow());
-  // top accounts
-  const top = D.cards.filter(c=>c.kind!=="credit").slice().sort((a,b)=>b.bal-a.bal).slice(0,5);
   $("homeBody").innerHTML = `
     <div class="ringbox" onclick="cycleRing()"><svg viewBox="0 0 300 300">${ticks}</svg>
       <div class="ringc">
@@ -510,8 +520,42 @@ function renderHome(){
         <div style="flex:1"><div class="hint">支出</div><div style="font-size:18px;font-weight:700">${money(M.exp)}</div></div>
         <div style="flex:1"><div class="hint">結餘</div><div style="font-size:18px;font-weight:700">${money(M.inc-M.exp)}</div></div>
       </div></div>
-    ${top.length?`<div class="sec"><div class="sec-t">資產最多的賬戶</div>${top.map(rowHtml).join("")}</div>`:""}
+    ${weekHtml()}
+    <div class="sec"><div class="sec-t">賬戶明細<span>${D.cards.length} 個</span></div>${groupsHtml()}</div>
     <div style="height:70px"></div>`;
+}
+function weekHtml(){
+  const n=new Date(), days=[];
+  for(let i=0;i<7;i++){ const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i); days.push(d); }
+  const ev = d => { const day=d.getDate(), last=dim(d.getFullYear(),d.getMonth()); const L=[];
+    D.cards.forEach(c=>{ if(c.kind!=="credit") return;
+      if(+c.due && Math.min(+c.due,last)===day) L.push({c,t:"還款",col:"var(--red)"});
+      if(+c.bill && Math.min(+c.bill,last)===day) L.push({c,t:"出賬",col:"#8A8A92"}); }); return L; };
+  if(S.wsel>6) S.wsel=0;
+  const sel=ev(days[S.wsel]);
+  const btns=days.map((d,i)=>{ const L=ev(d); return `<button class="${i===0?"today":""} ${i===S.wsel?"sel":""}" onclick="S.wsel=${i};renderHome()">
+    <span class="w">${i===0?"今天":"週"+"日一二三四五六"[d.getDay()]}</span><span class="dn">${d.getDate()}</span>
+    <span class="dots">${L.slice(0,3).map(x=>`<i style="background:${x.col}"></i>`).join("")}</span></button>`; }).join("");
+  const d0=days[S.wsel];
+  const list = sel.length ? sel.map(({c,t})=>`<div class="row" onclick="openCard('${c.id}')"><div class="mini" style="background:${skinOf(c.skin).bg}"></div>
+      <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${t==="還款"?"今天要還款":"今天出賬單"}${c.last4?" · "+esc(c.last4):""}</div></div>
+      <div class="amt">${t==="還款"?money(c.bal):""}</div></div>`).join("")
+    : `<div class="hint" style="padding:10px 2px 2px">${d0.getMonth()+1}月${d0.getDate()}日 沒有要還款或出賬的卡</div>`;
+  return `<div class="sec"><div class="sec-t">未來 7 天<span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red)"></i> 還款　<i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#8A8A92"></i> 出賬</span></div>
+    <div class="week">${btns}</div>${list}</div>`;
+}
+function groupsHtml(){
+  return KINDS.map(k=>{ const L=D.cards.filter(c=>c.kind===k.id); if(!L.length) return "";
+    const sum=L.reduce((a,c)=>a+(+c.bal||0),0), open=!S.fold[k.id];
+    return `<div class="grp" onclick="S.fold['${k.id}']=${open};renderHome()"><div>${k.name}<span class="cnt">${L.length} ${open?"▾":"▸"}</span></div><span>${money(k.asset?sum:-sum)}</span></div>
+      ${open?L.map(c=>creditRow(c)).join(""):""}`; }).join("");
+}
+function creditRow(c){
+  if(c.kind!=="credit" || !c.due) return rowHtml(c);
+  const d=daysUntil(+c.due), dt=new Date(Date.now()+d*864e5);
+  return `<div class="row" onclick="openCard('${c.id}')"><div class="mini" style="background:${skinOf(c.skin).bg}"></div>
+    <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${c.last4?esc(c.last4)+" · ":""}${dt.getMonth()+1}月${dt.getDate()}日還款${c.limit?" · 額度 "+plain(c.limit):""}</div></div>
+    <div class="amt">${money(-c.bal)}</div></div>`;
 }
 function segShade(i){ return ["#111","#8A8A92","#C2C2C8","#5B5B63"][i%4]; }
 function cycleRing(){ const n=KINDS.filter(k=>k.asset&&(totals().by[k.id]||0)>0).length; if(n){ S.ringSel=(S.ringSel+1)%n; renderHome(); buzz(); } }
@@ -569,14 +613,18 @@ function renderCards(){
 function layoutStack(list, W, H, STEP){
   const st=$("stack"); if(!st) return;
   const els=[...st.querySelectorAll(".bc")]; const det=$("detail");
+  if(els[0] && els[0].offsetHeight) H = els[0].offsetHeight; // real card height on this screen
   const openIdx = list.findIndex(c=>c.id===S.open);
   if(openIdx<0){
     S.open=null;
-    els.forEach((el,i)=>{ el.style.transform=`translateY(${i*STEP}px)`; el.style.opacity=1; });
+    STK = {els, STEP, H, on:true, last:-1};
+    els.forEach((el,i)=>{ el.style.opacity=1; });
+    pile();
     st.style.height = ((list.length-1)*STEP + H) + "px";
     det.classList.remove("on"); det.innerHTML="";
     return;
   }
+  STK.on=false;
   const c=list[openIdx];
   det.innerHTML = detailHtml(c);
   det.style.top = (H+4)+"px";
@@ -589,6 +637,23 @@ function layoutStack(list, W, H, STEP){
   });
   st.style.height = (H+dh+24+Math.min(j,6)*10 + (j?H*.35:0)) + "px";
   setTimeout(()=>{ const v=$("v-cards"); v.scrollTo({top:Math.max(0, st.offsetTop-70), behavior:"smooth"}); }, 60);
+}
+/* Apple-Wallet-like pile: as the list scrolls, cards that reach the top stop there,
+   tilt back a little and stack up, with a light tick of vibration for each one. */
+let STK={on:false};
+function pile(){
+  if(!STK.on) return;
+  const v=$("v-cards"), st=$("stack"); if(!st) return;
+  const top = v.scrollTop - st.offsetTop + 8; let piled=0;
+  STK.els.forEach((el,i)=>{
+    const y=i*STK.STEP; let ty=y, sc=1, rx=0;
+    if(y<top){ const over=Math.min(1,(top-y)/(STK.H*1.2)); ty=top - over*8; sc=1-over*.06; rx=over*12; piled++; }
+    else if(y<top+STK.STEP*2.5){ const k=1-(y-top)/(STK.STEP*2.5); rx=k*4; }
+    el.style.transform=`translateY(${ty}px) rotateX(${rx}deg) scale(${sc})`;
+    el.style.transition = STK.scrolling ? "none" : "";
+  });
+  if(STK.last>=0 && piled>STK.last) buzz(4);
+  STK.last=piled;
 }
 function detailHtml(c){
   const k=kindOf(c.kind); const recs = D.recs.filter(r=>r.card===c.id||r.to===c.id).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,5);
@@ -858,6 +923,7 @@ function loadDemo(){
 
 /* ================= boot ================= */
 try{ if(D.set.secure && A) A.setSecure(true); }catch(e){}
+let scT; $("v-cards").addEventListener("scroll",()=>{ if(!STK.on) return; STK.scrolling=true; requestAnimationFrame(pile); clearTimeout(scT); scT=setTimeout(()=>{STK.scrolling=false;},120); }, {passive:true});
 let rz; window.addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(S.view==="cards") renderCards(); },150); });
 render();
 // Screenshot hook for the build check only (file opened with #shot-<view>): never used in the app.
