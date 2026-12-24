@@ -336,12 +336,14 @@ input,select,textarea{font:inherit;color:inherit}
     <div class="fg"><div class="chips" id="kindChips"></div></div>
     <div class="fg">
       <div class="fr"><label id="lab-bal">餘額</label><input id="f-bal" inputmode="decimal" placeholder="0.00"></div>
+      <div class="fr crypto-only"><label>持有 BTC</label><input id="f-btc" inputmode="decimal" placeholder="例如 0.0523（選填）"></div>
       <div class="fr credit-only"><label>信用額度</label><input id="f-limit" inputmode="decimal" placeholder="0.00"></div>
       <div class="fr credit-only"><label>賬單日</label><select id="f-bill"></select></div>
       <div class="fr credit-only"><label>還款日</label><select id="f-due"></select></div>
       <div class="fr card-only"><label>卡組織</label><select id="f-net" onchange="cardPreview()">
         <option value="">不顯示</option><option>UnionPay</option><option>VISA</option><option>Mastercard</option><option>AMEX</option><option>JCB</option></select></div>
     </div>
+    <div class="safe crypto-only" style="background:#FFF7E6;color:#92400E">⚠️<span>這裡只記金額和 BTC 數量，方便你看總資產。<b>不要填 API 金鑰、交易所密碼或錢包助記詞</b>，任何 App 都不需要這些來記賬。App 沒有連網，不會顯示即時價格，金額請自己更新。</span></div>
     <div class="subk acct-only">或選一個圖示</div>
     <div class="fg acct-only"><div class="icons" id="iconPick"></div></div>
     <div class="subk" id="lab-skin">卡面顏色</div>
@@ -412,13 +414,14 @@ const KINDS = [
   {id:"credit", name:"信用卡",  asset:false, color:"#E5484D"},
   {id:"invest", name:"理財投資", asset:true,  color:"#6B7280"},
   {id:"wallet", name:"電子錢包", asset:true,  color:"#B4B4BB"},
+  {id:"crypto", name:"加密貨幣", asset:true,  color:"#F59E0B"},
 ];
 const kindOf = id => KINDS.find(k=>k.id===id) || KINDS[0];
 /* Only debit and credit cards are bank cards. Investment accounts and e-wallets are "other accounts":
    no card face, card number or statement dates, but they still count in the totals. */
 const isCard = c => c && (c.kind==="debit" || c.kind==="credit");
 const ICONS = ["📱","💰","📈","🏦","💵","🪙","🐷","💼","🧧","🏠","🎯","📊","🌏","🔐","⭐","💎"];
-const defIcon = c => c.icon || ({wallet:"📱", invest:"📈"}[c.kind]) || "💰";
+const defIcon = c => c.icon || ({wallet:"📱", invest:"📈", crypto:"₿"}[c.kind]) || "💰";
 /* E-wallets and investment firms on the market (names checked Dec 2026, e.g. 國泰君安 + 海通 = 國泰海通, 安信 = 國投). Pick from these. Coloured name badges, not the companies' logos. [name, colour, badge, region] */
 const PROVIDERS = {
   wallet: [
@@ -519,8 +522,16 @@ const PROVIDERS = {
     ["基金","purple","基金","其他"],
     ["保險儲蓄","titan","保險","其他"],
   ],
+  crypto: [
+    ["幣安 Binance","sun","BNB","全球"],["歐易 OKX","black","OKX","全球"],["Bybit","black","Bybit","全球"],["Bitget","teal","BG","全球"],["Gate","blue","Gate","全球"],
+    ["火幣 HTX","blue","HTX","全球"],["KuCoin","green","KC","全球"],["Crypto.com","navy","CRO","全球"],["MEXC","sky","MEXC","全球"],["Bitfinex","green","BFX","全球"],["Upbit","blue","Upbit","全球"],
+    ["Coinbase","blue","CB","美國"],["Kraken","purple","KRK","美國"],["Gemini","sky","GEM","美國"],
+    ["HashKey Exchange","navy","HSK","香港"],["OSL","black","OSL","香港"],
+    ["Luno","navy","Luno","馬來西亞"],["Tokenize","blue","TKZ","馬來西亞"],["Sinegy","red","SNG","馬來西亞"],["HATA","teal","HATA","馬來西亞"],["MX Global","green","MX","馬來西亞"],
+    ["冷錢包 / 硬體錢包","titan","冷錢包","自行保管"],["手機錢包（自行保管）","orange","錢包","自行保管"],
+  ],
 };
-const allProviders = () => PROVIDERS.wallet.concat(PROVIDERS.invest);
+const allProviders = () => PROVIDERS.wallet.concat(PROVIDERS.invest, PROVIDERS.crypto);
 const autoBadge = name => { const n=String(name||"").trim(); if(!n) return ""; return /^[\x00-\x7f]/.test(n) ? n.replace(/[^A-Za-z0-9+]/g,"").slice(0,4) : n.slice(0,2); };
 const BI_simpEq=(a,b)=>!!(window.BI&&a&&b&&BI.norm(a)===BI.norm(b));
 function tileInner(c){
@@ -744,7 +755,7 @@ function creditRow(c){
     <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${c.last4?esc(c.last4)+" · ":""}${dt.getMonth()+1}月${dt.getDate()}日還款${c.limit?" · 額度 "+plain(c.limit):""}</div></div>
     <div class="amt">${money(-c.bal)}</div></div>`;
 }
-function segShade(i){ return ["#111","#8A8A92","#C2C2C8","#5B5B63"][i%4]; }
+function segShade(i){ return ["#111","#8A8A92","#C2C2C8","#5B5B63","#A3A3AA"][i%5]; }
 function cycleRing(){ const n=KINDS.filter(k=>k.asset&&(totals().by[k.id]||0)>0).length; if(n){ S.ringSel=(S.ringSel+1)%n; renderHome(); buzz(); } }
 
 /* ================= cards ================= */
@@ -767,25 +778,26 @@ function faceHtml(c, extraStyle=""){
 function rowHtml(c){
   const k=kindOf(c.kind);
   return `<div class="row" onclick="openCard('${c.id}')">${thumb(c)}
-    <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${k.name}${isCard(c)&&c.last4?" · "+esc(c.last4):""}</div></div>
+    <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${k.name}${isCard(c)&&c.last4?" · "+esc(c.last4):""}${c.kind==="crypto"&&c.btc&&!D.set.hide?" · "+(+c.btc).toLocaleString("en-US",{maximumFractionDigits:8})+" BTC":""}</div></div>
     <div class="amt">${money(c.kind==="credit"?-c.bal:c.bal)}</div></div>`;
 }
 function renderCards(){
   drawIcons();
-  $("typeSeg").innerHTML = [["all","全部"],["debit","儲蓄卡"],["credit","信用卡"],["wallet","電子錢包"],["invest","理財投資"]].map(([id,n])=>`<button class="${S.type===id?"on":""}" onclick="S.type='${id}';S.open=null;renderCards()">${n}</button>`).join("");
+  $("typeSeg").innerHTML = [["all","全部"],["debit","儲蓄卡"],["credit","信用卡"],["wallet","錢包"],["invest","投資"],["crypto","加密"]].map(([id,n])=>`<button class="${S.type===id?"on":""}" onclick="S.type='${id}';S.open=null;renderCards()">${n}</button>`).join("");
   const list = filtered();
   const body=$("cardsBody");
   if(!D.cards.length){
     body.innerHTML = `<div class="empty"><div class="ic">💳</div><p>卡包是空的。<br>按右上角的 ＋ 加入你的第一張卡。</p>
       <button class="btn pri" onclick="openCardForm()">新增卡片</button><button class="btn" onclick="loadDemo()">看看範例</button></div>`; return;
   }
-  if(!list.length){ body.innerHTML = (S.type==="wallet"||S.type==="invest") && !S.q
-      ? `<div class="empty"><div class="ic">${S.type==="wallet"?"📱":"📈"}</div><p>還沒有${S.type==="wallet"?"電子錢包":"理財投資賬戶"}。<br>${S.type==="wallet"?"支付寶、微信、Touch 'n Go 等":"證券公司、基金平台、定期存款等"}可以加在這裡。</p><button class="btn pri" onclick="openCardForm(null,'acct','${S.type}')">新增${S.type==="wallet"?"電子錢包":"理財投資"}</button></div>`
+  const KN = {wallet:"電子錢包", invest:"理財投資", crypto:"加密貨幣賬戶"}, KI={wallet:"📱",invest:"📈",crypto:"₿"}, KX={wallet:"支付寶、微信、Touch 'n Go 等", invest:"證券公司、基金平台、定期存款等", crypto:"幣安、OKX、Coinbase、Luno 等交易所，或冷錢包"};
+  if(!list.length){ body.innerHTML = KN[S.type] && !S.q
+      ? `<div class="empty"><div class="ic">${KI[S.type]}</div><p>還沒有${KN[S.type]}。<br>${KX[S.type]}可以加在這裡。</p><button class="btn pri" onclick="openCardForm(null,'acct','${S.type}')">新增${KN[S.type]}</button></div>`
       : `<div class="empty"><div class="ic">🔍</div><p>沒有找到符合的卡片</p></div>`; return; }
   const cardsL = list.filter(isCard), accts = list.filter(c=>!isCard(c));
-  const acctSec = accts.length ? `<div style="padding:0 16px"><div class="bankh"><span>${S.type==="wallet"?"電子錢包":S.type==="invest"?"理財投資":"其他賬戶"} · ${accts.length} 個</span><span>${money(accts.reduce((a,c)=>a+(+c.bal||0),0))}</span></div>
+  const acctSec = accts.length ? `<div style="padding:0 16px"><div class="bankh"><span>${KN[S.type]||"其他賬戶"} · ${accts.length} 個</span><span>${money(accts.reduce((a,c)=>a+(+c.bal||0),0))}</span></div>
       <div class="sec" style="margin:4px 0 0;padding:4px 14px">${accts.map(rowHtml).join("")}</div>
-      <button class="btn" style="width:100%;margin-top:10px" onclick="openCardForm(null,'acct','${S.type==="invest"?"invest":"wallet"}')">＋ 新增${S.type==="invest"?"理財投資":S.type==="wallet"?"電子錢包":"其他賬戶"}</button></div>` : "";
+      <button class="btn" style="width:100%;margin-top:10px" onclick="${KN[S.type]?`openCardForm(null,'acct','${S.type}')`:"addChooser()"}">＋ 新增${KN[S.type]||"其他賬戶"}</button></div>` : "";
   if(S.list || !cardsL.length){
     const groups={}; cardsL.forEach(c=>{ (groups[c.bank]=groups[c.bank]||[]).push(c); });
     body.innerHTML = `<div style="padding:0 16px">${Object.keys(groups).map(b=>{
@@ -879,7 +891,7 @@ function openAcct(id){
   $("acctBody").innerHTML = `<div class="acctcard ${sk.light?"light":""}" style="background:${sk.bg}"><span class="tile">${tileInner(c)}</span><span class="k">${kindOf(c.kind).name}</span>
       <div class="n">${esc(c.bank)}</div><div class="s">${esc(c.prod||"")}</div></div>
     <div class="dgrid">
-      <div class="c" style="grid-column:span 2"><div class="k">${c.kind==="invest"?"目前市值 / 金額":"目前餘額"}</div><div class="v" style="font-size:26px">${money(c.bal)}</div></div>
+      <div class="c" style="grid-column:span 2"><div class="k">${c.kind==="invest"?"目前市值 / 金額":c.kind==="crypto"?"目前價值（自己更新）":"目前餘額"}</div><div class="v" style="font-size:26px">${money(c.bal)}</div>${c.kind==="crypto"&&c.btc?`<div class="hint" style="margin-top:4px">持有 ${D.set.hide?"****":(+c.btc).toLocaleString("en-US",{maximumFractionDigits:8})} BTC</div>`:""}</div>
       <div class="c"><div class="k">本月收入</div><div class="v in">${money(m.inc)}</div></div>
       <div class="c"><div class="k">本月支出</div><div class="v">${money(m.exp)}</div></div></div>
     ${c.note?`<div class="sec" style="margin:10px 0 0;padding:12px 14px"><div class="hint">備註</div><div style="font-size:14px;margin-top:4px;white-space:pre-wrap">${esc(c.note)}</div></div>`:""}
@@ -889,8 +901,8 @@ function openAcct(id){
   openSheet("sh-acct");
 }
 function addChooser(){
-  dialog("<b>要新增什麼？</b>銀行卡會疊在卡包裡；電子錢包和理財投資用列表顯示。",
-    [{t:"電子錢包",f:()=>openCardForm(null,"acct","wallet")},{t:"理財投資",f:()=>openCardForm(null,"acct","invest")},{t:"銀行卡",f:()=>openCardForm(null,"card")}]);
+  dialog("<b>要新增什麼？</b>銀行卡會疊在卡包裡；電子錢包、理財投資和加密貨幣用列表顯示。",
+    [{t:"錢包",f:()=>openCardForm(null,"acct","wallet")},{t:"投資",f:()=>openCardForm(null,"acct","invest")},{t:"加密",f:()=>openCardForm(null,"acct","crypto")},{t:"銀行卡",f:()=>openCardForm(null,"card")}]);
 }
 function toggleListMode(){ S.list=!S.list; S.open=null; renderCards(); buzz(); }
 function delCard(id){
@@ -905,12 +917,12 @@ function delCard(id){
 function openCardForm(id, mode, mode2){
   const c = id ? D.cards.find(x=>x.id===id) : null;
   mode = c ? (isCard(c)?"card":"acct") : (mode||"card");
-  S.form = {mode, kind:c?c.kind:(mode==="acct"?(["wallet","invest"].includes(mode2)?mode2:"wallet"):"debit"), skin:c?c.skin:(mode==="acct"?"sky":"black"),
+  S.form = {mode, kind:c?c.kind:(mode==="acct"?(["wallet","invest","crypto"].includes(mode2)?mode2:"wallet"):"debit"), skin:c?c.skin:(mode==="acct"?"sky":"black"),
     icon:c?(c.icon||""):"", badge:c?(c.badge||""):"", editId:c?c.id:null};
-  $("cardFormTitle").textContent = mode==="acct" ? (c?"編輯賬戶":"新增其他賬戶") : (c?"編輯卡片":"新增卡片");
+  $("cardFormTitle").textContent = mode==="acct" ? (c?"編輯賬戶":({wallet:"新增電子錢包",invest:"新增理財投資",crypto:"新增加密貨幣賬戶"}[S.form.kind]||"新增其他賬戶")) : (c?"編輯卡片":"新增卡片");
   $("f-bank").value=c?c.bank:""; $("f-prod").value=c?c.prod||"":""; $("f-last4").value=c?c.last4||"":"";
   $("f-bal").value=c?(c.bal||""):""; $("f-limit").value=c?(c.limit||""):""; $("f-net").value=c?c.net||"":"";
-  $("f-note").value=c?c.note||"":"";
+  $("f-note").value=c?c.note||"":""; $("f-btc").value=c&&c.btc?c.btc:"";
   const dayOpts = '<option value="">不設定</option>'+Array.from({length:31},(_,i)=>`<option value="${i+1}">每月 ${i+1} 號</option>`).join("");
   $("f-bill").innerHTML=dayOpts; $("f-due").innerHTML=dayOpts;
   $("f-bill").value=c?c.bill||"":""; $("f-due").value=c?c.due||"":"";
@@ -937,14 +949,15 @@ function drawFormChips(){
   if(am){ const L=PROVIDERS[S.form.kind]||[], cur=$("f-bank").value.trim(); let h="", reg="";
     L.forEach((p,i)=>{ if(p[3]!==reg){ if(reg) h+="</div>"; reg=p[3]; h+=`<div class="provh">${reg}</div><div class="provs">`; }
       h+=`<button class="${cur===p[0]?"on":""}" onclick="pickProv('${S.form.kind}',${i})">${tileHtml({skin:p[1],badge:p[2]})}<span>${esc(p[0])}</span></button>`; });
-    $("bankChips").innerHTML = h+(reg?"</div>":"")+`<div class="hint" style="padding:0 14px 10px">${S.form.kind==="invest"?"選你開戶的證券公司或平台":"選你用的電子錢包"}，不在列表裡就在下面直接輸入名稱。</div>`; }
+    $("bankChips").innerHTML = h+(reg?"</div>":"")+`<div class="hint" style="padding:0 14px 10px">${{invest:"選你開戶的證券公司或平台",crypto:"選你用的交易所或錢包",wallet:"選你用的電子錢包"}[S.form.kind]}，不在列表裡就在下面直接輸入名稱。</div>`; }
   $("kindChips").innerHTML = KINDS.filter(k=>am ? !["debit","credit"].includes(k.id) : ["debit","credit"].includes(k.id)).map(k=>`<button class="${S.form.kind===k.id?"on":""}" onclick="S.form.kind='${k.id}';drawFormChips();cardPreview()">${k.name}</button>`).join("");
   $("iconPick").innerHTML = ICONS.map(i=>`<button class="${S.form.icon===i?"on":""}" onclick="S.form.icon='${i}';S.form.badge='';drawFormChips();cardPreview()">${i}</button>`).join("");
   $("swatches").className = am ? "sw round" : "sw";
   $("swatches").innerHTML = SKINS.map(s=>`<button class="${S.form.skin===s.id?"on":""}" style="background:${s.bg}" onclick="S.form.skin='${s.id}';drawFormChips();cardPreview()"></button>`).join("");
   const cr = S.form.kind==="credit";
   document.querySelectorAll(".credit-only").forEach(e=>e.style.display=cr?"":"none");
-  $("lab-bal").textContent = cr ? "目前欠款" : "目前餘額";
+  document.querySelectorAll(".crypto-only").forEach(e=>e.style.display=S.form.kind==="crypto"?"":"none");
+  $("lab-bal").textContent = cr ? "目前欠款" : S.form.kind==="crypto" ? "目前價值" : "目前餘額";
 }
 function cardPreview(){
   if(S.form.mode==="acct"){ const sk=skinOf(S.form.skin), k=kindOf(S.form.kind);
@@ -953,6 +966,9 @@ function cardPreview(){
       <div class="n">${esc($("f-bank").value.trim()||"賬戶名稱")}</div><div class="s">${esc($("f-prod").value.trim())}</div></div>`; return; }
   $("cardPreview").innerHTML = faceHtml({bank:$("f-bank").value.trim(), prod:$("f-prod").value.trim(), last4:$("f-last4").value, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value});
 }
+/* 12+ plain lowercase words (a wallet recovery phrase) or a long random key */
+function looksLikeSecret(s){ s=String(s||""); const w=s.toLowerCase().match(/\b[a-z]{3,8}\b/g)||[];
+  return w.length>=12 && w.length/(s.split(/\s+/).length||1)>.8 || /[A-Za-z0-9+/_\-]{32,}/.test(s); }
 function looksLikeFullNumber(s){ return /\d[\d \-]{10,}\d/.test(s) && s.replace(/\D/g,"").length>=12; }
 function saveCard(){
   const bank=$("f-bank").value.trim(); const last4=$("f-last4").value.trim(); const note=$("f-note").value.trim(); const prod=$("f-prod").value.trim();
@@ -960,6 +976,8 @@ function saveCard(){
   if(last4 && !/^\d{4}$/.test(last4)) return toast("卡號後四位要剛好 4 個數字");
   if(looksLikeFullNumber(note) || looksLikeFullNumber(prod) || looksLikeFullNumber(bank))
     return dialog("<b>備註裡好像有完整卡號</b>請把完整卡號填到「完整卡號」那一欄，它會加密保存；備註是一般文字，沒有加密。", [{t:"知道了"}]);
+  if(looksLikeSecret(note) || looksLikeSecret(prod))
+    return dialog("<b>好像填了金鑰或助記詞</b>為了安全，請不要把 API 金鑰、密碼或錢包助記詞寫在這裡。這個 App 記賬不需要它們。", [{t:"知道了"}]);
   const num = S.form.mode==="acct" ? "" : $("f-num").value.replace(/\D/g,"");
   if(num && (num.length<12 || num.length>19)) return toast("完整卡號要 12 到 19 位數字");
   if(num && last4 && num.slice(-4)!==last4) $("f-last4").value=num.slice(-4);
@@ -972,7 +990,7 @@ function saveCard2(num){
   const bal=round2(parseFloat($("f-bal").value)||0), limit=round2(parseFloat($("f-limit").value)||0);
   const base = {bank, prod, last4, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value, note,
     bal, limit:S.form.kind==="credit"?limit:0, bill:S.form.kind==="credit"?+$("f-bill").value||0:0, due:S.form.kind==="credit"?+$("f-due").value||0:0};
-  if(S.form.mode==="acct"){ base.icon=S.form.icon; base.badge=S.form.badge; delete base.last4; delete base.net; if(!S.form.editId){ base.last4=""; base.net=""; } }
+  if(S.form.mode==="acct"){ base.icon=S.form.icon; base.badge=S.form.badge; base.btc = S.form.kind==="crypto" ? Math.max(0, parseFloat($("f-btc").value)||0) : 0; delete base.last4; delete base.net; if(!S.form.editId){ base.last4=""; base.net=""; } }
   if(S.form.editId){
     const c=D.cards.find(x=>x.id===S.form.editId); Object.assign(c, base);
     // card type changed: existing records keep their amounts; the balance the user typed wins.
@@ -1130,7 +1148,7 @@ function drawSettings(){
       <div class="fr"><button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
     </div>
     <div class="safe">🔒<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
-    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.2 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.3 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
 }
 function setSecure(on){ D.set.secure=on; save(); try{ A && A.setSecure(on); }catch(e){} drawSettings(); toast(on?"已開啟防截圖":"已關閉防截圖"); }
 function doExport(){
