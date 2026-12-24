@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>卡包記賬</title>
+<meta name="theme-color" content="#F2F2F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="卡包記賬">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --text:#111114; --sub:#6E6E76; --muted:#A3A3AA; --line:#E5E5EA;
+  --green:#1FA35B; --red:#E5484D; --blue:#0A84FF; --orange:#F59E0B;
+  --radius:18px; --tabh:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,"SF Pro Text","PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body{overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.money small{font-size:.55em;color:var(--muted);font-weight:500;margin-left:1px}
+.view{position:absolute;inset:0 0 var(--tabh) 0;overflow-y:auto;overflow-x:hidden;padding:env(safe-area-inset-top) 0 24px;
+  -webkit-overflow-scrolling:touch;display:none}
+.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 8px}
+.hd h1{font-size:30px;font-weight:800;letter-spacing:.5px}
+.hd .acts{display:flex;gap:8px}
+.ib{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ib svg{width:19px;height:19px;stroke:#333;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec{margin:14px 16px 0;background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.sec-t{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:16px;margin-bottom:10px}
+.sec-t span{font-size:13px;color:var(--sub);font-weight:500}
+.hint{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* ===== tab bar ===== */
+.tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
+  display:flex;background:rgba(249,249,251,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:.5px solid rgba(0,0,0,.1);z-index:20}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#8E8E93}
+.tabs svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:#111}
+.fab{position:fixed;right:20px;bottom:calc(var(--tabh) + 18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
+  background:#111;color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.25);z-index:19;transition:transform .15s}
+.fab:active{transform:scale(.92)}
+.fab svg{width:26px;height:26px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round}
+
+/* ===== home ring ===== */
+.ringbox{position:relative;width:min(86vw,340px);aspect-ratio:1;margin:6px auto 0}
+.ringbox svg{width:100%;height:100%}
+.ringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.ringc .lab{display:flex;align-items:center;gap:6px;font-size:14px;color:#333;pointer-events:auto}
+.ringc .lab i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.ringc .big{font-size:34px;font-weight:700;margin:8px 0 4px}
+.ringc .pct{font-size:15px;color:#333;font-weight:600}
+.eye{width:24px;height:24px;display:grid;place-items:center;pointer-events:auto}
+.eye svg{width:18px;height:18px;stroke:#999;fill:none;stroke-width:1.8}
+.totals{display:flex;gap:10px;margin:4px 16px 0}
+.totals .t{flex:1;background:#fff;border-radius:16px;padding:12px 14px}
+.totals .t .k{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.totals .t .k b{width:7px;height:7px;border-radius:50%;display:inline-block}
+.totals .t .v{font-size:19px;font-weight:700;margin-top:4px}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 2px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+.pill i{width:10px;height:10px;border-radius:3px}
+.pill.on{background:#111;color:#fff}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:.5px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .mid{flex:1;min-width:0}
+.row .t1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t2{font-size:12px;color:var(--muted);margin-top:2px}
+.row .amt{font-size:16px;font-weight:600;text-align:right;white-space:nowrap}
+.mini{width:52px;height:33px;border-radius:6px;flex:none;position:relative;overflow:hidden;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.mini::after{content:"";position:absolute;left:6px;top:11px;width:10px;height:8px;border-radius:2px;background:linear-gradient(135deg,#f4dd9b,#c9a24f)}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:#F2F2F7;color:#555;font-weight:600}
+.badge.warn{background:#FFF1E0;color:#C2410C}
+.badge.bad{background:#FDE8E8;color:#C81E1E}
+
+/* ===== wallet stack ===== */
+.tools{display:flex;gap:8px;padding:4px 16px 0;align-items:center}
+.search{flex:1;display:flex;align-items:center;gap:6px;background:#E4E4E9;border-radius:12px;padding:0 10px;height:38px}
+.search svg{width:16px;height:16px;stroke:#8E8E93;fill:none;stroke-width:2}
+.search input{border:0;background:none;outline:0;flex:1;font-size:15px}
+.seg{display:flex;background:#E4E4E9;border-radius:10px;padding:2px;gap:2px}
+.seg button{flex:1;padding:7px 10px;border-radius:8px;font-size:13px;font-weight:600;color:#444;white-space:nowrap}
+.seg button.on{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.segwrap{padding:10px 16px 0}
+.stack{position:relative;margin:14px 16px 0;transition:height .45s cubic-bezier(.2,.8,.2,1)}
+.stack{perspective:1200px}
+.bc{position:absolute;left:0;right:0;top:0;transform-origin:50% 0;aspect-ratio:1.586;border-radius:16px;overflow:hidden;color:#fff;
+  box-shadow:0 -1px 0 rgba(255,255,255,.25) inset,0 6px 18px rgba(0,0,0,.22);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;
+  will-change:transform;padding:16px 18px}
+.bc::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 85% -10%,rgba(255,255,255,.35),transparent 55%),
+  linear-gradient(115deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);pointer-events:none}
+.bc .pat{position:absolute;inset:0;opacity:.18;pointer-events:none}
+.bc .top{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bc .bank{font-size:18px;font-weight:800;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc .prod{font-size:12px;opacity:.85;margin-top:2px;letter-spacing:1px}
+.bc .tail{font-size:15px;font-weight:700;letter-spacing:2px;opacity:.95;white-space:nowrap}
+.bc .chip{position:absolute;left:20px;top:42%;width:40px;height:30px;border-radius:6px;
+  background:linear-gradient(135deg,#f7e7b4,#caa24c 55%,#f2d98d);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.bc .chip::before{content:"";position:absolute;inset:6px 12px;border:1px solid rgba(0,0,0,.2);border-radius:3px}
+.bc .nfc{position:absolute;left:68px;top:44%;width:22px;height:22px;opacity:.8}
+.bc .nfc svg{width:100%;height:100%;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+.bc .no{position:absolute;left:20px;bottom:44px;font-size:17px;letter-spacing:3px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.bc .foot{position:absolute;left:20px;right:18px;bottom:14px;display:flex;justify-content:space-between;align-items:flex-end}
+.bc .kind{font-size:12px;opacity:.85;letter-spacing:1px}
+.bc .net{font-size:14px;font-weight:800;font-style:italic;letter-spacing:.5px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.18)}
+.bc.light{color:#222}
+.bc.light .nfc svg{stroke:#444}
+.bc.light .net{background:rgba(0,0,0,.08)}
+.detail{position:absolute;left:0;right:0;opacity:0;pointer-events:none;transition:opacity .3s .15s}
+.detail.on{opacity:1;pointer-events:auto}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.dgrid .c{background:#fff;border-radius:14px;padding:12px}
+.dgrid .c .k{font-size:12px;color:var(--sub)}
+.dgrid .c .v{font-size:18px;font-weight:700;margin-top:4px}
+.bar{height:6px;border-radius:3px;background:#EEE;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:#111}
+.btns{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;height:46px;border-radius:14px;background:#fff;font-weight:700;font-size:15px}
+.btn.pri{background:#111;color:#fff}
+.btn.danger{color:var(--red)}
+.empty{text-align:center;padding:50px 30px;color:var(--sub)}
+.empty .ic{font-size:52px}
+.empty p{margin:10px 0 18px;line-height:1.6}
+.empty .btn{display:inline-block;width:auto;padding:0 22px;margin:4px}
+.week{display:flex;justify-content:space-between;margin-top:4px}
+.week button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;border-radius:12px}
+.week .w{font-size:11px;color:var(--muted)}
+.week .dn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:600}
+.week button.today .dn{background:#111;color:#fff}
+.week button.sel{background:#F2F2F7}
+.week .dots{height:6px;display:flex;gap:3px}
+.week .dots i{width:6px;height:6px;border-radius:50%}
+.grp{display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px;font-size:14px;font-weight:700}
+.grp span{color:var(--sub);font-weight:600}
+.grp .cnt{color:var(--muted);font-size:12px;margin-left:4px;font-weight:500}
+.bankh{font-size:13px;color:var(--sub);font-weight:700;padding:16px 4px 4px;display:flex;justify-content:space-between}
+
+/* ===== ledger ===== */
+.month{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;padding:0 20px}
+.month button{width:30px;height:30px;border-radius:50%;background:#fff;font-size:16px}
+.sum .k{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.sum .big{font-size:36px;font-weight:700;margin:4px 0 12px}
+.sum .three{display:flex;gap:4px}
+.sum .three div{flex:1}
+.sum .three .k{font-size:12px}
+.sum .three .v{font-size:15px;font-weight:600;margin-top:2px}
+.cat{display:flex;align-items:center;gap:10px;margin:8px 0}
+.cat .e{width:30px;font-size:18px;text-align:center}
+.cat .n{width:44px;font-size:13px}
+.cat .b{flex:1;height:8px;background:#F0F0F3;border-radius:4px;overflow:hidden}
+.cat .b i{display:block;height:100%;background:#111;border-radius:4px}
+.cat .a{font-size:13px;font-weight:600;min-width:70px;text-align:right}
+.dayh{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);padding:14px 2px 2px;font-weight:600}
+.ico{width:38px;height:38px;border-radius:12px;background:#F2F2F7;display:grid;place-items:center;font-size:20px;flex:none}
+.in{color:var(--green)}
+
+/* ===== sheets ===== */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+.mask.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:94%;background:var(--bg);border-radius:22px 22px 0 0;z-index:41;
+  transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.on{transform:none}
+.sheet .grab{width:38px;height:5px;border-radius:3px;background:#C7C7CC;margin:8px auto 2px;flex:none}
+.sheet .sh{display:flex;justify-content:space-between;align-items:center;padding:6px 18px 10px;flex:none}
+.sheet .sh h2{font-size:19px;font-weight:800}
+.sheet .sh button{font-size:16px;font-weight:600;color:#555;padding:6px}
+.sheet .sh button.ok{color:#111;font-weight:800}
+.sheet .sb{overflow-y:auto;padding:0 16px 20px;flex:1}
+.fg{background:#fff;border-radius:14px;margin-top:12px;overflow:hidden}
+.fr{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:50px;border-bottom:.5px solid var(--line)}
+.fr:last-child{border-bottom:0}
+.fr label{width:84px;font-size:15px;color:#333;flex:none}
+.fr input,.fr select,.fr textarea{flex:1;border:0;outline:0;background:none;font-size:15px;padding:13px 0;text-align:right;min-width:0}
+.fr textarea{text-align:left;resize:none;height:70px}
+.fr select{direction:rtl}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px}
+.chips button{padding:7px 12px;border-radius:999px;background:#F2F2F7;font-size:13px;font-weight:600}
+.chips button.on{background:#111;color:#fff}
+.sw{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:14px}
+.sw button{aspect-ratio:1.586;border-radius:7px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
+.sw button.on{outline:3px solid #111;outline-offset:2px}
+.preview{margin-top:10px}
+.preview .bc{position:relative}
+.safe{display:flex;gap:8px;align-items:flex-start;background:#EAF7EF;color:#166534;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin-top:12px}
+.amtbox{text-align:right;font-size:40px;font-weight:700;padding:6px 6px 2px;min-height:56px}
+.amtbox.in{color:var(--green)}
+.cats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px 6px}
+.cats button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#444;padding:6px 0;border-radius:12px}
+.cats button span{width:44px;height:44px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:22px}
+.cats button.on span{background:#111;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.cats button.on{color:#111;font-weight:700}
+.cardpick{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+.cardpick::-webkit-scrollbar{display:none}
+.cardpick button{flex:none;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:12px;background:#F2F2F7;font-size:13px;font-weight:600;white-space:nowrap}
+.cardpick button i{width:20px;height:13px;border-radius:3px}
+.cardpick button.on{background:#111;color:#fff}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 0 4px}
+.keys button{height:52px;border-radius:14px;background:#fff;font-size:22px;font-weight:600}
+.keys button:active{background:#E5E5EA}
+.keys .done{background:#111;color:#fff;font-size:17px;grid-row:span 2;height:auto}
+.subk{font-size:13px;color:var(--sub);font-weight:700;margin:16px 4px 0}
+.toggle{width:51px;height:31px;border-radius:16px;background:#E5E5EA;position:relative;flex:none;transition:background .2s}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.toggle.on{background:#34C759}
+.toggle.on::after{transform:translateX(20px)}
+.lnk{flex:1;text-align:left;padding:15px 0;font-size:15px}
+.imp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line)}
+.imp-row:last-child{border-bottom:0}
+.imp-row .ck{width:22px;height:22px;border-radius:50%;border:1.5px solid #C7C7CC;flex:none;display:grid;place-items:center;font-size:13px;color:#fff}
+.imp-row.on .ck{background:#111;border-color:#111}
+.imp-row.dup .t2 b{color:var(--orange)}
+.imp-row .mid{flex:1;min-width:0}
+.imp-row .t1{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imp-row .t2{font-size:12px;color:var(--muted);margin-top:2px}
+.imp-row .amt{font-size:15px;font-weight:600;white-space:nowrap}
+.numrow{display:flex;align-items:center;gap:8px}
+.numrow .n{flex:1;font-size:17px;font-weight:700;letter-spacing:1.5px}
+.sbtn{padding:7px 12px;border-radius:10px;background:#F2F2F7;font-size:13px;font-weight:700}
+.sbtn.pri{background:#111;color:#fff}
+.toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:rgba(20,20,22,.88);color:#fff;padding:12px 18px;border-radius:14px;
+  font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:80%;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(82vw,320px);background:rgba(250,250,252,.97);border-radius:16px;z-index:61;
+  text-align:center;overflow:hidden;display:none}
+.dlg.on{display:block;animation:pop .2s}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(1.1);opacity:0}}
+.dlg .m{padding:20px 18px 16px;font-size:15px;line-height:1.5}
+.dlg .m b{display:block;font-size:17px;margin-bottom:4px}
+.dlg .bs{display:flex;border-top:.5px solid #ccc}
+.dlg .bs button{flex:1;padding:13px;font-size:16px;color:var(--blue)}
+.dlg .bs button+button{border-left:.5px solid #ccc;font-weight:700}
+.dlg .bs button.red{color:var(--red)}
+.dlgmask{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:60;display:none}
+.dlgmask.on{display:block}
+</style>
+</head>
+<body>
+
+<!-- ============ 資產 ============ -->
+<section class="view on" id="v-home">
+  <div class="hd"><h1>資產</h1>
+    <div class="acts">
+      <button class="ib" onclick="toggleHide()" aria-label="隱藏金額" id="hideBtn"></button>
+      <button class="ib" onclick="openSettings()" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </div>
+  <div id="homeBody"></div>
+</section>
+
+<!-- ============ 卡包 ============ -->
+<section class="view" id="v-cards">
+  <div class="hd"><h1>卡包</h1>
+    <div class="acts">
+      <button class="ib" onclick="toggleListMode()" aria-label="切換顯示" id="modeBtn"></button>
+      <button class="ib" onclick="openCardForm()" aria-label="新增卡片"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </div>
+  <div class="tools">
+    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" placeholder="搜尋銀行、卡名、後四位" oninput="S.q=this.value;renderCards()"></div>
+  </div>
+  <div class="segwrap"><div class="seg" id="typeSeg"></div></div>
+  <div id="cardsBody"></div>
+</section>
+
+<!-- ============ 記賬 ============ -->
+<section class="view" id="v-ledger">
+  <div class="hd"><h1>記賬</h1>
+    <div class="acts">
+      <button class="ib" onclick="startImport()" aria-label="匯入賬單"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></button>
+      <select id="ledgerCard" class="ib" style="width:auto;border-radius:19px;padding:0 12px;border:0;font-size:13px;font-weight:600;outline:0" onchange="S.lcard=this.value;renderLedger()"></select>
+    </div>
+  </div>
+  <div class="month"><button onclick="moveMonth(-1)">‹</button><span id="monthLab"></span><button onclick="moveMonth(1)">›</button></div>
+  <div id="ledgerBody"></div>
+</section>
+
+<button class="fab" onclick="openRecord()" aria-label="記一筆"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<nav class="tabs">
+  <button data-v="home" class="on" onclick="go('home')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v8.5l6 6"/></svg>資產</button>
+  <button data-v="cards" onclick="go('cards')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M6 3.5h12"/></svg>卡包</button>
+  <button data-v="ledger" onclick="go('ledger')"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>記賬</button>
+</nav>
+
+<!-- ============ sheets ============ -->
+<div class="mask" id="mask" onclick="closeTop()"></div>
+
+<div class="sheet" id="sh-card">
+  <div class="grab"></div>
+  <div class="sh"><button onclick="closeSheet('sh-card')">取消</button><h2 id="cardFormTitle">新增卡片</h2><button class="ok" onclick="saveCard()">儲存</button></div>
+  <div class="sb">
+    <div class="preview" id="cardPreview"></div>
+    <div class="safe">🔒<span><b>完整卡號會加密保存</b>在這支手機的安全晶片裡，要先驗證指紋或螢幕鎖才會顯示，也不會放進備份。請不要填密碼或卡背後的 3 位安全碼（CVV）。App 沒有連網，資料不會上傳。</span></div>
+    <div class="fg">
+      <div class="chips" id="bankChips"></div>
+      <div class="fr"><label>銀行</label><input id="f-bank" list="banklist" placeholder="例如：招商銀行" oninput="cardPreview()"></div>
+      <div class="fr"><label>卡名</label><input id="f-prod" placeholder="例如：鑽石卡、工資卡" oninput="cardPreview()"></div>
+      <div class="fr vault-only"><label>完整卡號</label><input id="f-num" inputmode="numeric" maxlength="23" autocomplete="off" placeholder="選填，會加密保存" oninput="fmtNum(this)"></div>
+      <div class="fr vault-only" id="f-numsaved" style="display:none"><label>完整卡號</label><span style="flex:1;text-align:right;color:var(--sub);font-size:14px">已加密保存</span><button class="sbtn" onclick="editNum()">查看 / 修改</button><button class="sbtn" style="color:var(--red)" onclick="removeNum()">刪除</button></div>
+      <div class="fr"><label>卡號後四位</label><input id="f-last4" inputmode="numeric" maxlength="4" placeholder="1234" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4);cardPreview()"></div>
+    </div>
+    <div class="subk">賬戶類型</div>
+    <div class="fg"><div class="chips" id="kindChips"></div></div>
+    <div class="fg">
+      <div class="fr"><label id="lab-bal">餘額</label><input id="f-bal" inputmode="decimal" placeholder="0.00"></div>
+      <div class="fr credit-only"><label>信用額度</label><input id="f-limit" inputmode="decimal" placeholder="0.00"></div>
+      <div class="fr credit-only"><label>賬單日</label><select id="f-bill"></select></div>
+      <div class="fr credit-only"><label>還款日</label><select id="f-due"></select></div>
+      <div class="fr"><label>卡組織</label><select id="f-net" onchange="cardPreview()">
+        <option value="">不顯示</option><option>UnionPay</option><option>VISA</option><option>Mastercard</option><option>AMEX</option><option>JCB</option></select></div>
+    </div>
+    <div class="subk">卡面顏色</div>
+    <div class="fg"><div class="sw" id="swatches"></div></div>
+    <div class="fg"><div class="fr"><label>備註</label><textarea id="f-note" placeholder="例如：開戶網點、用途（不要寫完整卡號）"></textarea></div></div>
+    <datalist id="banklist"></datalist>
+  </div>
+</div>
+
+<div class="sheet" id="sh-rec">
+  <div class="grab"></div>
+  <div class="sh"><button onclick="closeSheet('sh-rec')">取消</button><h2 id="recTitle">記一筆</h2><button class="ok" onclick="saveRecord()">儲存</button></div>
+  <div class="sb">
+    <div class="seg" id="recSeg" style="margin-top:2px"></div>
+    <div class="amtbox num" id="amtBox">0</div>
+    <div class="fg"><div class="cats" id="catGrid"></div></div>
+    <div class="subk" id="pickLab1">用哪張卡</div>
+    <div class="fg"><div class="cardpick" id="pick1"></div></div>
+    <div id="toWrap"><div class="subk">轉入哪張卡</div><div class="fg"><div class="cardpick" id="pick2"></div></div></div>
+    <div class="fg">
+      <div class="fr"><label>日期</label><input type="date" id="r-date"></div>
+      <div class="fr"><label>備註</label><input id="r-note" placeholder="寫點什麼…"></div>
+    </div>
+    <div class="keys" id="keys"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sh-set">
+  <div class="grab"></div>
+  <div class="sh"><span style="width:50px"></span><h2>設定</h2><button class="ok" onclick="closeSheet('sh-set')">完成</button></div>
+  <div class="sb" id="setBody"></div>
+</div>
+
+<div class="sheet" id="sh-bill">
+  <div class="grab"></div>
+  <div class="sh"><button onclick="closeSheet('sh-bill')">取消</button><h2>匯入賬單</h2><button class="ok" onclick="saveBill()">匯入</button></div>
+  <div class="sb" id="billBody"></div>
+</div>
+<input type="file" id="fileIn" accept=".csv,.txt,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="readLocalFile(this)">
+
+<div class="sheet" id="sh-imp">
+  <div class="grab"></div>
+  <div class="sh"><button onclick="closeSheet('sh-imp')">取消</button><h2>匯入備份</h2><button class="ok" onclick="doImport()">匯入</button></div>
+  <div class="sb">
+    <p class="hint" style="margin-top:6px">把之前匯出的備份文字貼在下面，按「匯入」。現在的資料會被備份裡的內容取代。</p>
+    <div class="fg"><div class="fr"><textarea id="impText" style="height:220px;text-align:left" placeholder="貼上備份文字"></textarea></div></div>
+  </div>
+</div>
+
+<div class="dlgmask" id="dlgmask" onclick="closeDialog()"></div>
+<div class="dlg" id="dlg"><div class="m" id="dlgMsg"></div><div class="bs" id="dlgBtns"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="billimport.js"></script>
+<script>
+"use strict";
+/* ================= data ================= */
+const KEY = "kabao.v1";
+const A = window.Android || null;
+const KINDS = [
+  {id:"debit",  name:"儲蓄卡",  asset:true,  color:"#111"},
+  {id:"credit", name:"信用卡",  asset:false, color:"#E5484D"},
+  {id:"invest", name:"理財投資", asset:true,  color:"#6B7280"},
+  {id:"wallet", name:"電子錢包", asset:true,  color:"#B4B4BB"},
+];
+const kindOf = id => KINDS.find(k=>k.id===id) || KINDS[0];
+const SKINS = [
+  {id:"red",    bg:"linear-gradient(135deg,#C8102E,#8E0A1F)"},
+  {id:"gold",   bg:"linear-gradient(135deg,#E9C46A,#B8862B 60%,#7A5410)"},
+  {id:"black",  bg:"linear-gradient(135deg,#2B2B30,#0B0B0D 70%)"},
+  {id:"diamond",bg:"linear-gradient(135deg,#3A3A42,#121216 50%,#3B3B44)"},
+  {id:"silver", bg:"linear-gradient(135deg,#F4F4F6,#C9CBD1 55%,#E9EAEE)", light:true},
+  {id:"pearl",  bg:"linear-gradient(135deg,#FFFFFF,#E9E4DA)", light:true},
+  {id:"green",  bg:"linear-gradient(135deg,#1F8A5B,#0B4F35)"},
+  {id:"teal",   bg:"linear-gradient(135deg,#14B8A6,#0F5F73)"},
+  {id:"blue",   bg:"linear-gradient(135deg,#2563EB,#102A7A)"},
+  {id:"navy",   bg:"linear-gradient(135deg,#1E3A5F,#0A1628)"},
+  {id:"purple", bg:"linear-gradient(135deg,#7C3AED,#3B0F82)"},
+  {id:"rose",   bg:"linear-gradient(135deg,#F472B6,#9D174D)"},
+  {id:"orange", bg:"linear-gradient(135deg,#FB923C,#C2410C)"},
+  {id:"sun",    bg:"linear-gradient(135deg,#FDE047,#F59E0B 60%,#B45309)"},
+  {id:"sky",    bg:"linear-gradient(135deg,#7DD3FC,#2563EB)"},
+  {id:"titan",  bg:"linear-gradient(135deg,#8C9099,#4B4F57)"},
+  {id:"ink",    bg:"linear-gradient(160deg,#E8E8E8,#9CA3AF 45%,#1F2937)", light:false},
+  {id:"night",  bg:"radial-gradient(120% 120% at 20% 10%,#4338CA,#0F172A 60%)"},
+];
+const skinOf = id => SKINS.find(s=>s.id===id) || SKINS[2];
+const BANKS = [
+  ["中國銀行","red"],["工商銀行","red"],["建設銀行","blue"],["農業銀行","green"],["交通銀行","navy"],["招商銀行","red"],
+  ["郵儲銀行","green"],["中信銀行","red"],["光大銀行","purple"],["民生銀行","teal"],["興業銀行","navy"],["浦發銀行","navy"],
+  ["廣發銀行","red"],["平安銀行","orange"],["華夏銀行","red"],["北京銀行","red"],["上海銀行","blue"],["匯豐","silver"],
+  ["渣打","teal"],["花旗","blue"],["星展","black"],["支付寶","sky"],["微信零錢","green"],["證券賬戶","titan"]
+];
+const ECATS = [["餐飲","🍜"],["購物","🛍️"],["交通","🚇"],["住房","🏠"],["娛樂","🎮"],["醫療","💊"],["人情","🎁"],["旅行","✈️"],
+  ["停車","🅿️"],["養車","🚗"],["充電","⚡"],["話費","📱"],["教育","📚"],["日用","🧴"],["其他","❓"]];
+const ICATS = [["工資","💼"],["獎金","🏆"],["理財","📈"],["退款","↩️"],["紅包","🧧"],["兼職","🧑‍💻"],["其他","❓"]];
+const catIcon = (kind,c) => kind==="transfer" ? "🔁" : ((kind==="income"?ICATS:ECATS).find(x=>x[0]===c)||["","❓"])[1];
+
+let D = load();
+function blank(){ return {cards:[], recs:[], set:{hide:false, cur:"¥", secure:false}}; }
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && Array.isArray(d.cards)) { d.recs=d.recs||[]; d.set=Object.assign(blank().set,d.set||{}); return d; } }catch(e){}
+  return blank();
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(D)); }
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const round2 = n => Math.round((+n||0)*100)/100;
+
+/* ================= state ================= */
+const S = {view:"home", type:"all", q:"", list:false, open:null, ringSel:0, month:ymNow(), lcard:"all", wsel:0, fold:{},
+  rec:{kind:"expense", amt:"", cat:"餐飲", card:"", to:"", editId:null}, form:{kind:"debit", skin:"black", editId:null}};
+function ymNow(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
+function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function money(n, opt={}){
+  if(D.set.hide && !opt.show) return `<span class="money num">${esc(D.set.cur)} ****</span>`;
+  n = round2(n); const neg = n<0; n=Math.abs(n);
+  const [i,f] = n.toFixed(2).split(".");
+  const sign = opt.sign ? (neg?"-":"+") : (neg?"-":"");
+  return `<span class="money num">${sign}${esc(D.set.cur)}${(+i).toLocaleString("en-US")}<small>.${f}</small></span>`;
+}
+function plain(n){ return (D.set.hide?"****":esc(D.set.cur)+round2(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})); }
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),1800); }
+function buzz(ms=10){ try{ A && A.vibrate(ms); }catch(e){} }
+const grp = d => String(d).replace(/\D/g,"").replace(/(\d{4})(?=\d)/g,"$1 ");
+function luhn(d){ let s=0, alt=false; for(let i=d.length-1;i>=0;i--){ let n=+d[i]; if(alt){ n*=2; if(n>9) n-=9; } s+=n; alt=!alt; } return s%10===0; }
+function fmtNum(el){ const d=el.value.replace(/\D/g,"").slice(0,19); el.value=grp(d); if(d.length>=4) $("f-last4").value=d.slice(-4); cardPreview(); }
+function editNum(){ const id=S.form.editId; reveal(id, n=>{ $("f-numsaved").style.display="none"; $("f-num").parentElement.style.display=""; $("f-num").value=grp(n); S.form.numShown=true; }); }
+function removeNum(){ confirmBox("<b>刪除這張卡的完整卡號？</b>後四位會保留。","刪除",()=>{ S.form.numDel=true; $("f-numsaved").style.display="none"; $("f-num").parentElement.style.display=""; $("f-num").value=""; }); }
+function showNum(id){ reveal(id, n=>{ const el=$("num-"+id); if(!el) return; el.textContent=grp(n); el.dataset.full="1";
+  const b=$("numbtn-"+id); if(b){ b.textContent="複製"; b.onclick=()=>copySecret(n); }
+  clearTimeout(showNum.t); showNum.t=setTimeout(()=>{ const c=D.cards.find(x=>x.id===id); if(el.isConnected && c){ el.textContent="•••• •••• •••• "+(c.last4||""); if(b){ b.textContent="顯示"; b.onclick=()=>showNum(id); } } }, 30000); }); }
+function dialog(msg, btns){
+  $("dlgMsg").innerHTML = msg;
+  $("dlgBtns").innerHTML = "";
+  btns.forEach(b=>{ const e=document.createElement("button"); e.textContent=b.t; if(b.red) e.className="red";
+    e.onclick=()=>{ closeDialog(); b.f && b.f(); }; $("dlgBtns").appendChild(e); });
+  $("dlg").classList.add("on"); $("dlgmask").classList.add("on");
+}
+function closeDialog(){ $("dlg").classList.remove("on"); $("dlgmask").classList.remove("on"); }
+function confirmBox(msg, okText, f){ dialog(msg, [{t:"取消"},{t:okText,red:true,f}]); }
+function cardTitle(c){ return c.bank + (c.prod?" · "+c.prod:""); }
+function cardShort(c){ return c.bank + (c.last4?" "+c.last4:""); }
+function daysUntil(day){
+  if(!day) return null;
+  const n=new Date(); const t=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  let d=new Date(n.getFullYear(),n.getMonth(),Math.min(day,dim(n.getFullYear(),n.getMonth())));
+  if(d<t) d=new Date(n.getFullYear(),n.getMonth()+1,Math.min(day,dim(n.getFullYear(),n.getMonth()+1)));
+  return Math.round((d-t)/864e5);
+}
+function dim(y,m){ return new Date(y,m+1,0).getDate(); }
+
+/* ================= totals ================= */
+function totals(){
+  let assets=0, debt=0; const by={debit:0,credit:0,invest:0,wallet:0};
+  D.cards.forEach(c=>{ const b=+c.bal||0; if(c.kind==="credit"){ debt+=b; by.credit+=b; } else { assets+=b; by[c.kind]=(by[c.kind]||0)+b; } });
+  return {assets, debt, net:assets-debt, by};
+}
+function monthStats(ym, cardId){
+  let inc=0, exp=0, tr=0; const cats={};
+  D.recs.forEach(r=>{ if(!r.date.startsWith(ym)) return;
+    if(cardId && cardId!=="all" && r.card!==cardId && r.to!==cardId) return;
+    if(r.kind==="income") inc+=r.amt; else if(r.kind==="expense"){ exp+=r.amt; cats[r.cat]=(cats[r.cat]||0)+r.amt; } else tr+=r.amt; });
+  return {inc, exp, tr, cats};
+}
+
+/* ================= navigation ================= */
+function go(v){
+  S.view=v; document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on", e.id==="v-"+v));
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
+  if(v!=="cards") S.open=null;
+  render(); buzz(6);
+}
+function render(){ drawIcons(); if(S.view==="home") renderHome(); else if(S.view==="cards") renderCards(); else renderLedger(); }
+function drawIcons(){
+  $("hideBtn").innerHTML = D.set.hide
+    ? '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.4 9.4 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/></svg>';
+  $("modeBtn").innerHTML = S.list
+    ? '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M6 20h12"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
+}
+function toggleHide(){ D.set.hide=!D.set.hide; save(); render(); buzz(); }
+
+/* ================= home ================= */
+function renderHome(){
+  const T = totals();
+  if(!D.cards.length){
+    $("homeBody").innerHTML = `<div class="empty"><div class="ic">💳</div><p>還沒有卡片。<br>把你的銀行卡都放進來，一眼看清總資產和負債。</p>
+      <button class="btn pri" onclick="openCardForm()">新增第一張卡</button><button class="btn" onclick="loadDemo()">看看範例</button></div>`;
+    return;
+  }
+  const segs = KINDS.filter(k=>k.asset).map(k=>({k, v:Math.max(0,T.by[k.id]||0)})).filter(s=>s.v>0);
+  const sum = segs.reduce((a,s)=>a+s.v,0) || 1;
+  if(S.ringSel>=segs.length) S.ringSel=0;
+  const sel = segs[S.ringSel];
+  // ring of ticks
+  const N=150, cx=150, cy=150, r1=112, r2=140;
+  let ticks="", acc=0, segIdx=0;
+  const bounds = segs.map(s=>{ acc+=s.v/sum; return acc; });
+  for(let i=0;i<N;i++){
+    const p=(i+.5)/N; while(segIdx<bounds.length-1 && p>bounds[segIdx]) segIdx++;
+    const a=-Math.PI/2+p*Math.PI*2, on = segs.length && segIdx===S.ringSel;
+    const len = on ? 1 : .62;
+    const ra = r2 - (r2-r1)*len;
+    const col = segs.length ? (on ? "#111" : segShade(segIdx)) : "#DDD";
+    ticks+=`<line x1="${cx+Math.cos(a)*ra}" y1="${cy+Math.sin(a)*ra}" x2="${cx+Math.cos(a)*r2}" y2="${cy+Math.sin(a)*r2}" stroke="${col}" stroke-width="${on?2.4:1.6}" stroke-linecap="round"/>`;
+  }
+  const pills = segs.map((s,i)=>`<button class="pill ${i===S.ringSel?"on":""}" onclick="S.ringSel=${i};renderHome()"><i style="background:${i===S.ringSel?"#fff":segShade(i)}"></i>${s.k.name} ${(s.v/sum*100).toFixed(1)}%</button>`).join("");
+  // repayments
+  const credits = D.cards.filter(c=>c.kind==="credit").map(c=>({c,d:daysUntil(+c.due)})).filter(x=>x.d!=null).sort((a,b)=>a.d-b.d);
+  const rep = credits.slice(0,4).map(({c,d})=>`<div class="row" onclick="openCard('${c.id}')">
+      <div class="mini" style="background:${skinOf(c.skin).bg}"></div>
+      <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${esc(c.last4||"")} · 每月 ${c.due} 號還款</div></div>
+      <div style="text-align:right"><div class="amt">${money(c.bal)}</div><span class="badge ${d<=3?"bad":d<=7?"warn":""}">${d===0?"今天還款":"還有 "+d+" 天"}</span></div></div>`).join("");
+  const M = monthStats(ymNow());
+  $("homeBody").innerHTML = `
+    <div class="ringbox" onclick="cycleRing()"><svg viewBox="0 0 300 300">${ticks}</svg>
+      <div class="ringc">
+        <div class="lab">${sel?`<i style="background:#111"></i>${sel.k.name}`:"淨資產"}<button class="eye" onclick="event.stopPropagation();toggleHide()">${$("hideBtn").innerHTML}</button></div>
+        <div class="big">${money(sel?sel.v:T.net)}</div>
+        <div class="pct">${sel?(sel.v/sum*100).toFixed(1)+"%":""}</div>
+      </div></div>
+    <div class="totals">
+      <div class="t"><div class="k"><b style="background:#111"></b>總資產</div><div class="v">${money(T.assets)}</div></div>
+      <div class="t"><div class="k"><b style="background:var(--red)"></b>總負債</div><div class="v">${money(-T.debt)}</div></div>
+    </div>
+    <div class="pills">${pills}</div>
+    <div class="sec"><div class="sec-t">淨資產<span>${D.cards.length} 張卡 / 賬戶</span></div>
+      <div style="font-size:28px;font-weight:700">${money(T.net)}</div>
+      <div class="hint" style="margin-top:4px">淨資產 = 總資產 − 信用卡欠款</div></div>
+    ${rep?`<div class="sec"><div class="sec-t">近期還款<span>信用卡</span></div>${rep}</div>`:""}
+    <div class="sec" onclick="go('ledger')"><div class="sec-t">本月收支<span>查看賬單 ›</span></div>
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><div class="hint">收入</div><div style="font-size:18px;font-weight:700" class="in">${money(M.inc)}</div></div>
+        <div style="flex:1"><div class="hint">支出</div><div style="font-size:18px;font-weight:700">${money(M.exp)}</div></div>
+        <div style="flex:1"><div class="hint">結餘</div><div style="font-size:18px;font-weight:700">${money(M.inc-M.exp)}</div></div>
+      </div></div>
+    ${weekHtml()}
+    <div class="sec"><div class="sec-t">賬戶明細<span>${D.cards.length} 個</span></div>${groupsHtml()}</div>
+    <div style="height:70px"></div>`;
+}
+function weekHtml(){
+  const n=new Date(), days=[];
+  for(let i=0;i<7;i++){ const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i); days.push(d); }
+  const ev = d => { const day=d.getDate(), last=dim(d.getFullYear(),d.getMonth()); const L=[];
+    D.cards.forEach(c=>{ if(c.kind!=="credit") return;
+      if(+c.due && Math.min(+c.due,last)===day) L.push({c,t:"還款",col:"var(--red)"});
+      if(+c.bill && Math.min(+c.bill,last)===day) L.push({c,t:"出賬",col:"#8A8A92"}); }); return L; };
+  if(S.wsel>6) S.wsel=0;
+  const sel=ev(days[S.wsel]);
+  const btns=days.map((d,i)=>{ const L=ev(d); return `<button class="${i===0?"today":""} ${i===S.wsel?"sel":""}" onclick="S.wsel=${i};renderHome()">
+    <span class="w">${i===0?"今天":"週"+"日一二三四五六"[d.getDay()]}</span><span class="dn">${d.getDate()}</span>
+    <span class="dots">${L.slice(0,3).map(x=>`<i style="background:${x.col}"></i>`).join("")}</span></button>`; }).join("");
+  const d0=days[S.wsel];
+  const list = sel.length ? sel.map(({c,t})=>`<div class="row" onclick="openCard('${c.id}')"><div class="mini" style="background:${skinOf(c.skin).bg}"></div>
+      <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${t==="還款"?"今天要還款":"今天出賬單"}${c.last4?" · "+esc(c.last4):""}</div></div>
+      <div class="amt">${t==="還款"?money(c.bal):""}</div></div>`).join("")
+    : `<div class="hint" style="padding:10px 2px 2px">${d0.getMonth()+1}月${d0.getDate()}日 沒有要還款或出賬的卡</div>`;
+  return `<div class="sec"><div class="sec-t">未來 7 天<span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red)"></i> 還款　<i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#8A8A92"></i> 出賬</span></div>
+    <div class="week">${btns}</div>${list}</div>`;
+}
+function groupsHtml(){
+  return KINDS.map(k=>{ const L=D.cards.filter(c=>c.kind===k.id); if(!L.length) return "";
+    const sum=L.reduce((a,c)=>a+(+c.bal||0),0), open=!S.fold[k.id];
+    return `<div class="grp" onclick="S.fold['${k.id}']=${open};renderHome()"><div>${k.name}<span class="cnt">${L.length} ${open?"▾":"▸"}</span></div><span>${money(k.asset?sum:-sum)}</span></div>
+      ${open?L.map(c=>creditRow(c)).join(""):""}`; }).join("");
+}
+function creditRow(c){
+  if(c.kind!=="credit" || !c.due) return rowHtml(c);
+  const d=daysUntil(+c.due), dt=new Date(Date.now()+d*864e5);
+  return `<div class="row" onclick="openCard('${c.id}')"><div class="mini" style="background:${skinOf(c.skin).bg}"></div>
+    <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${c.last4?esc(c.last4)+" · ":""}${dt.getMonth()+1}月${dt.getDate()}日還款${c.limit?" · 額度 "+plain(c.limit):""}</div></div>
+    <div class="amt">${money(-c.bal)}</div></div>`;
+}
+function segShade(i){ return ["#111","#8A8A92","#C2C2C8","#5B5B63"][i%4]; }
+function cycleRing(){ const n=KINDS.filter(k=>k.asset&&(totals().by[k.id]||0)>0).length; if(n){ S.ringSel=(S.ringSel+1)%n; renderHome(); buzz(); } }
+
+/* ================= cards ================= */
+function filtered(){
+  const q=S.q.trim().toLowerCase();
+  return D.cards.filter(c=>(S.type==="all"||c.kind===S.type) &&
+    (!q || [c.bank,c.prod,c.last4,c.note,kindOf(c.kind).name].join(" ").toLowerCase().includes(q)));
+}
+function faceHtml(c, extraStyle=""){
+  const sk=skinOf(c.skin);
+  const net = c.net ? `<span class="net">${esc(c.net)}</span>` : "";
+  return `<div class="bc ${sk.light?"light":""}" style="background:${sk.bg};${extraStyle}" data-id="${c.id||""}">
+    <svg class="pat" viewBox="0 0 200 126" preserveAspectRatio="none"><path d="M0 100 Q60 60 120 90 T200 70" stroke="#fff" fill="none" stroke-width=".6"/><path d="M0 110 Q70 70 130 100 T200 82" stroke="#fff" fill="none" stroke-width=".6"/><path d="M0 120 Q80 80 140 110 T200 94" stroke="#fff" fill="none" stroke-width=".6"/></svg>
+    <div class="top"><div style="min-width:0"><div class="bank">${esc(c.bank||"銀行名稱")}</div><div class="prod">${esc(c.prod||"")}</div></div>
+      <div class="tail">${c.last4?"•••• "+esc(c.last4):""}</div></div>
+    <div class="chip"></div><div class="nfc"><svg viewBox="0 0 24 24"><path d="M8.5 7a7 7 0 0 1 0 10M12 4.5a11 11 0 0 1 0 15M5 9.5a3.5 3.5 0 0 1 0 5"/></svg></div>
+    <div class="no num">•••• •••• •••• ${esc(c.last4||"····")}</div>
+    <div class="foot"><span class="kind">${kindOf(c.kind).name}</span>${net}</div></div>`;
+}
+function rowHtml(c){
+  const k=kindOf(c.kind);
+  return `<div class="row" onclick="openCard('${c.id}')"><div class="mini" style="background:${skinOf(c.skin).bg}"></div>
+    <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${k.name}${c.last4?" · "+esc(c.last4):""}</div></div>
+    <div class="amt">${money(c.kind==="credit"?-c.bal:c.bal)}</div></div>`;
+}
+function renderCards(){
+  drawIcons();
+  $("typeSeg").innerHTML = [["all","全部"],...KINDS.map(k=>[k.id,k.name])].map(([id,n])=>`<button class="${S.type===id?"on":""}" onclick="S.type='${id}';S.open=null;renderCards()">${n}</button>`).join("");
+  const list = filtered();
+  const body=$("cardsBody");
+  if(!D.cards.length){
+    body.innerHTML = `<div class="empty"><div class="ic">💳</div><p>卡包是空的。<br>按右上角的 ＋ 加入你的第一張卡。</p>
+      <button class="btn pri" onclick="openCardForm()">新增卡片</button><button class="btn" onclick="loadDemo()">看看範例</button></div>`; return;
+  }
+  if(!list.length){ body.innerHTML=`<div class="empty"><div class="ic">🔍</div><p>沒有找到符合的卡片</p></div>`; return; }
+  if(S.list){
+    const groups={}; list.forEach(c=>{ (groups[c.bank]=groups[c.bank]||[]).push(c); });
+    body.innerHTML = `<div style="padding:0 16px">${Object.keys(groups).map(b=>{
+      const g=groups[b]; const s=g.reduce((a,c)=>a+(c.kind==="credit"?-c.bal:+c.bal),0);
+      return `<div class="bankh"><span>${esc(b)} · ${g.length} 張</span><span>${money(s)}</span></div><div class="sec" style="margin:4px 0 0;padding:4px 14px">${g.map(rowHtml).join("")}</div>`;
+    }).join("")}</div><div style="height:80px"></div>`;
+    return;
+  }
+  // stacked wallet
+  const W = Math.min(window.innerWidth,560)-32, H = W/1.586, STEP = Math.max(52, Math.min(64, H*.27));
+  let html = `<div class="stack" id="stack">`;
+  list.forEach((c,i)=>{ html += faceHtml(c, `z-index:${i+1}`); });
+  html += `<div class="detail" id="detail"></div></div><div style="height:90px"></div>`;
+  body.innerHTML = html;
+  layoutStack(list, W, H, STEP);
+  body.querySelectorAll(".bc").forEach(el=>el.onclick=()=>{ const id=el.dataset.id; S.open = S.open===id?null:id; buzz(8); layoutStack(list,W,H,STEP); });
+}
+function layoutStack(list, W, H, STEP){
+  const st=$("stack"); if(!st) return;
+  const els=[...st.querySelectorAll(".bc")]; const det=$("detail");
+  if(els[0] && els[0].offsetHeight) H = els[0].offsetHeight; // real card height on this screen
+  const openIdx = list.findIndex(c=>c.id===S.open);
+  if(openIdx<0){
+    S.open=null;
+    STK = {els, STEP, H, on:true, last:-1};
+    els.forEach((el,i)=>{ el.style.opacity=1; });
+    pile();
+    st.style.height = ((list.length-1)*STEP + H) + "px";
+    det.classList.remove("on"); det.innerHTML="";
+    return;
+  }
+  STK.on=false;
+  const c=list[openIdx];
+  det.innerHTML = detailHtml(c);
+  det.style.top = (H+4)+"px";
+  det.classList.add("on");
+  const dh = det.offsetHeight || 340;
+  let j=0;
+  els.forEach((el,i)=>{
+    if(i===openIdx){ el.style.transform="translateY(0)"; el.style.opacity=1; }
+    else { el.style.transform=`translateY(${H+dh+24+Math.min(j,5)*10}px) scale(${1-Math.min(j,5)*0.02})`; el.style.opacity = j<6?1:0; j++; }
+  });
+  st.style.height = (H+dh+24+Math.min(j,6)*10 + (j?H*.35:0)) + "px";
+  setTimeout(()=>{ const v=$("v-cards"); v.scrollTo({top:Math.max(0, st.offsetTop-70), behavior:"smooth"}); }, 60);
+}
+/* Apple-Wallet-like pile: as the list scrolls, cards that reach the top stop there,
+   tilt back a little and stack up, with a light tick of vibration for each one. */
+let STK={on:false};
+function pile(){
+  if(!STK.on) return;
+  const v=$("v-cards"), st=$("stack"); if(!st) return;
+  const top = v.scrollTop - st.offsetTop + 8; let piled=0;
+  STK.els.forEach((el,i)=>{
+    const y=i*STK.STEP; let ty=y, sc=1, rx=0;
+    if(y<top){ const over=Math.min(1,(top-y)/(STK.H*1.2)); ty=top - over*8; sc=1-over*.06; rx=over*12; piled++; }
+    else if(y<top+STK.STEP*2.5){ const k=1-(y-top)/(STK.STEP*2.5); rx=k*4; }
+    el.style.transform=`translateY(${ty}px) rotateX(${rx}deg) scale(${sc})`;
+    el.style.transition = STK.scrolling ? "none" : "";
+  });
+  if(STK.last>=0 && piled>STK.last) buzz(4);
+  STK.last=piled;
+}
+function detailHtml(c){
+  const k=kindOf(c.kind); const recs = D.recs.filter(r=>r.card===c.id||r.to===c.id).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,5);
+  let cells;
+  if(c.kind==="credit"){
+    const lim=+c.limit||0, used=+c.bal||0, avail=lim-used, d=daysUntil(+c.due), bd=daysUntil(+c.bill);
+    cells = `<div class="c"><div class="k">本期欠款</div><div class="v">${money(used)}</div></div>
+      <div class="c"><div class="k">可用額度</div><div class="v">${lim?money(avail):"—"}</div>${lim?`<div class="bar"><i style="width:${Math.min(100,Math.max(0,used/lim*100))}%;background:${used/lim>.8?"var(--red)":"#111"}"></i></div>`:""}</div>
+      <div class="c"><div class="k">賬單日</div><div class="v">${c.bill?`每月 ${c.bill} 號`:"—"}</div>${bd!=null?`<div class="hint">還有 ${bd} 天出賬</div>`:""}</div>
+      <div class="c"><div class="k">還款日</div><div class="v">${c.due?`每月 ${c.due} 號`:"—"}</div>${d!=null?`<span class="badge ${d<=3?"bad":d<=7?"warn":""}">${d===0?"今天還款":"還有 "+d+" 天"}</span>`:""}</div>`;
+  } else {
+    const m=monthStats(ymNow(), c.id);
+    cells = `<div class="c" style="grid-column:span 2"><div class="k">${k.name}餘額</div><div class="v" style="font-size:26px">${money(c.bal)}</div></div>
+      <div class="c"><div class="k">本月收入</div><div class="v in">${money(m.inc)}</div></div>
+      <div class="c"><div class="k">本月支出</div><div class="v">${money(m.exp)}</div></div>`;
+  }
+  const numRow = (V.ok() && V.has(c.id)) ? `<div class="sec" style="margin:14px 0 0;padding:12px 14px"><div class="hint">完整卡號（加密保存）</div>
+      <div class="numrow" style="margin-top:4px"><span class="n num" id="num-${c.id}">•••• •••• •••• ${esc(c.last4||"")}</span><button class="sbtn pri" id="numbtn-${c.id}" onclick="showNum('${c.id}')">顯示</button></div></div>` : "";
+  return `${numRow}<div class="dgrid">${cells}</div>
+    ${c.note?`<div class="sec" style="margin:10px 0 0;padding:12px 14px"><div class="hint">備註</div><div style="font-size:14px;margin-top:4px;white-space:pre-wrap">${esc(c.note)}</div></div>`:""}
+    ${recs.length?`<div class="sec" style="margin:10px 0 0;padding:6px 14px">${recs.map(recRow).join("")}</div>`:""}
+    <div class="btns"><button class="btn pri" onclick="openRecord('${c.id}')">記一筆</button><button class="btn" onclick="openCardForm('${c.id}')">編輯</button></div>
+    <div class="btns"><button class="btn" onclick="startImport('${c.id}')">匯入銀行賬單</button><button class="btn danger" onclick="delCard('${c.id}')">刪除這張卡</button></div>`;
+}
+function openCard(id){ S.open=id; S.list=false; S.type="all"; S.q=""; $("q").value=""; go("cards"); }
+function toggleListMode(){ S.list=!S.list; S.open=null; renderCards(); buzz(); }
+function delCard(id){
+  const c=D.cards.find(x=>x.id===id); if(!c) return;
+  const n=D.recs.filter(r=>r.card===id||r.to===id).length;
+  confirmBox(`<b>刪除「${esc(cardTitle(c))}」？</b>${n?`這張卡的 ${n} 筆賬單也會一起刪除。`:""}刪除後不能復原。`, "刪除", ()=>{
+    D.cards=D.cards.filter(x=>x.id!==id); D.recs=D.recs.filter(r=>r.card!==id&&r.to!==id); V.del(id); S.open=null; save(); render(); toast("已刪除");
+  });
+}
+
+/* ================= card form ================= */
+function openCardForm(id){
+  const c = id ? D.cards.find(x=>x.id===id) : null;
+  S.form = {kind:c?c.kind:"debit", skin:c?c.skin:"black", editId:c?c.id:null};
+  $("cardFormTitle").textContent = c?"編輯卡片":"新增卡片";
+  $("f-bank").value=c?c.bank:""; $("f-prod").value=c?c.prod||"":""; $("f-last4").value=c?c.last4||"":"";
+  $("f-bal").value=c?(c.bal||""):""; $("f-limit").value=c?(c.limit||""):""; $("f-net").value=c?c.net||"":"";
+  $("f-note").value=c?c.note||"":"";
+  const dayOpts = '<option value="">不設定</option>'+Array.from({length:31},(_,i)=>`<option value="${i+1}">每月 ${i+1} 號</option>`).join("");
+  $("f-bill").innerHTML=dayOpts; $("f-due").innerHTML=dayOpts;
+  $("f-bill").value=c?c.bill||"":""; $("f-due").value=c?c.due||"":"";
+  $("banklist").innerHTML = BANKS.map(b=>`<option value="${b[0]}">`).join("");
+  $("bankChips").innerHTML = BANKS.slice(0,12).map(b=>`<button onclick="pickBank('${b[0]}','${b[1]}')">${b[0]}</button>`).join("");
+  const vok=V.ok(), has = c && vok && V.has(c.id);
+  document.querySelectorAll(".vault-only").forEach(e=>e.style.display=vok?"":"none");
+  $("f-num").value=""; S.form.numDel=false; S.form.numShown=false;
+  if(vok){ $("f-numsaved").style.display = has?"":"none"; $("f-num").parentElement.style.display = has?"none":""; }
+  drawFormChips(); cardPreview(); openSheet("sh-card");
+}
+function pickBank(name, skin){ $("f-bank").value=name; if(!S.form.editId) S.form.skin=skin; if(name==="支付寶"||name==="微信零錢") S.form.kind="wallet"; if(name==="證券賬戶") S.form.kind="invest"; drawFormChips(); cardPreview(); buzz(); }
+function drawFormChips(){
+  $("kindChips").innerHTML = KINDS.map(k=>`<button class="${S.form.kind===k.id?"on":""}" onclick="S.form.kind='${k.id}';drawFormChips();cardPreview()">${k.name}</button>`).join("");
+  $("swatches").innerHTML = SKINS.map(s=>`<button class="${S.form.skin===s.id?"on":""}" style="background:${s.bg}" onclick="S.form.skin='${s.id}';drawFormChips();cardPreview()"></button>`).join("");
+  const cr = S.form.kind==="credit";
+  document.querySelectorAll(".credit-only").forEach(e=>e.style.display=cr?"":"none");
+  $("lab-bal").textContent = cr ? "目前欠款" : "目前餘額";
+}
+function cardPreview(){
+  $("cardPreview").innerHTML = faceHtml({bank:$("f-bank").value.trim(), prod:$("f-prod").value.trim(), last4:$("f-last4").value, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value});
+}
+function looksLikeFullNumber(s){ return /\d[\d \-]{10,}\d/.test(s) && s.replace(/\D/g,"").length>=12; }
+function saveCard(){
+  const bank=$("f-bank").value.trim(); const last4=$("f-last4").value.trim(); const note=$("f-note").value.trim(); const prod=$("f-prod").value.trim();
+  if(!bank) return toast("請填寫銀行名稱");
+  if(last4 && !/^\d{4}$/.test(last4)) return toast("卡號後四位要剛好 4 個數字");
+  if(looksLikeFullNumber(note) || looksLikeFullNumber(prod) || looksLikeFullNumber(bank))
+    return dialog("<b>備註裡好像有完整卡號</b>請把完整卡號填到「完整卡號」那一欄，它會加密保存；備註是一般文字，沒有加密。", [{t:"知道了"}]);
+  const num = $("f-num").value.replace(/\D/g,"");
+  if(num && (num.length<12 || num.length>19)) return toast("完整卡號要 12 到 19 位數字");
+  if(num && last4 && num.slice(-4)!==last4) $("f-last4").value=num.slice(-4);
+  if(num && !luhn(num) && !S.form.luhnOk) return dialog("<b>卡號好像打錯了</b>這個號碼沒有通過銀行卡的校驗，要再檢查一下嗎？",
+      [{t:"再檢查"},{t:"沒錯，儲存",f:()=>{ S.form.luhnOk=true; saveCard(); S.form.luhnOk=false; }}]);
+  return saveCard2(num);
+}
+function saveCard2(num){
+  const bank=$("f-bank").value.trim(); const last4=$("f-last4").value.trim(); const note=$("f-note").value.trim(); const prod=$("f-prod").value.trim();
+  const bal=round2(parseFloat($("f-bal").value)||0), limit=round2(parseFloat($("f-limit").value)||0);
+  const base = {bank, prod, last4, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value, note,
+    bal, limit:S.form.kind==="credit"?limit:0, bill:S.form.kind==="credit"?+$("f-bill").value||0:0, due:S.form.kind==="credit"?+$("f-due").value||0:0};
+  if(S.form.editId){
+    const c=D.cards.find(x=>x.id===S.form.editId); Object.assign(c, base);
+    // card type changed: existing records keep their amounts; the balance the user typed wins.
+    S.open=c.id;
+  } else {
+    const c=Object.assign({id:uid(), ts:Date.now()}, base); D.cards.push(c); S.open=c.id; S.type="all";
+  }
+  const cid=S.open;
+  if(!num && (S.form.numDel || S.form.numShown)) V.del(cid);
+  save(); closeSheet("sh-card"); buzz(15);
+  if(S.view!=="cards") go("cards"); else render();
+  if(num) V.put(cid, num).then(ok=>{ toast(ok?"已儲存，完整卡號已加密":"完整卡號沒有存成功，可以再編輯一次"); render(); })
+                       .catch(e=>{ toast(e && e.message==="cancel" ? "卡片已儲存，完整卡號沒有保存" : "完整卡號沒有存成功"); render(); });
+  else toast("已儲存");
+}
+
+/* ================= record ================= */
+function openRecord(cardId, editId){
+  if(!D.cards.length){ toast("先新增一張卡吧"); return openCardForm(); }
+  const r = editId ? D.recs.find(x=>x.id===editId) : null;
+  S.rec = r ? {kind:r.kind, amt:String(r.amt), cat:r.cat||"", card:r.card||"", to:r.to||"", editId:r.id}
+            : {kind:"expense", amt:"", cat:"餐飲", card:cardId||S.open||lastCard()||"", to:"", editId:null};
+  $("recTitle").textContent = r?"修改這筆":"記一筆";
+  $("r-date").value = r?r.date:today(); $("r-note").value = r?r.note||"":"";
+  drawRec(); openSheet("sh-rec");
+}
+function lastCard(){ const r=D.recs.slice().sort((a,b)=>b.ts-a.ts)[0]; return r && D.cards.some(c=>c.id===r.card) ? r.card : (D.cards[0]&&D.cards[0].id); }
+function drawRec(){
+  const R=S.rec;
+  $("recSeg").innerHTML = [["expense","支出"],["income","收入"],["transfer","轉賬 / 還款"]].map(([k,n])=>`<button class="${R.kind===k?"on":""}" onclick="setRecKind('${k}')">${n}</button>`).join("");
+  $("amtBox").textContent = (R.amt||"0"); $("amtBox").classList.toggle("in", R.kind==="income");
+  const cats = R.kind==="income"?ICATS:ECATS;
+  $("catGrid").parentElement.style.display = R.kind==="transfer"?"none":"";
+  $("catGrid").innerHTML = cats.map(([n,e])=>`<button class="${R.cat===n?"on":""}" onclick="S.rec.cat='${n}';drawRec();buzz(5)"><span>${e}</span>${n}</button>`).join("");
+  $("pickLab1").textContent = R.kind==="transfer"?"從哪張卡轉出":(R.kind==="income"?"存入哪張卡":"用哪張卡");
+  $("pick1").innerHTML = pickHtml("card");
+  $("toWrap").style.display = R.kind==="transfer"?"":"none";
+  $("pick2").innerHTML = pickHtml("to");
+  $("keys").innerHTML = ["1","2","3","⌫","4","5","6","C","7","8","9","完成",".","0","00"].map(k=>
+    k==="完成"?`<button class="done" onclick="saveRecord()">完成</button>`:`<button onclick="key('${k}')">${k}</button>`).join("");
+  pickInView();
+}
+function pickHtml(field){
+  return D.cards.map(c=>`<button class="${S.rec[field]===c.id?"on":""}" onclick="S.rec.${field}='${c.id}';drawRec();buzz(5)"><i style="background:${skinOf(c.skin).bg}"></i>${esc(cardShort(c))}</button>`).join("");
+}
+function setRecKind(k){ S.rec.kind=k; S.rec.cat = k==="income"?"工資":k==="expense"?"餐飲":""; if(k==="transfer"&&!S.rec.to){ const o=D.cards.find(c=>c.id!==S.rec.card); S.rec.to=o?o.id:""; } drawRec(); buzz(6); }
+function key(k){
+  let a=S.rec.amt; buzz(4);
+  if(k==="⌫") a=a.slice(0,-1);
+  else if(k==="C") a="";
+  else if(k==="."){ if(!a.includes(".")) a=(a||"0")+"."; }
+  else { if(a.includes(".") && a.split(".")[1].length>=2) return; if(a==="0") a=""; if(a.replace(".","").length>=10) return; a+=k; }
+  S.rec.amt=a; $("amtBox").textContent=a||"0";
+}
+function applyRec(r, sign){
+  if(r.nobal) return; // imported old statements don't move the card balance unless asked
+  const f = D.cards.find(c=>c.id===r.card), t = D.cards.find(c=>c.id===r.to), x = r.amt*sign;
+  const add = (c, v) => { if(c) c.bal = round2((+c.bal||0) + v); };
+  if(r.kind==="expense") add(f, f&&f.kind==="credit" ? x : -x);
+  else if(r.kind==="income") add(f, f&&f.kind==="credit" ? -x : x);
+  else { add(f, f&&f.kind==="credit" ? x : -x); add(t, t&&t.kind==="credit" ? -x : x); }
+}
+function saveRecord(){
+  const R=S.rec, amt=round2(parseFloat(R.amt));
+  if(!(amt>0)) return toast("請輸入金額");
+  if(!R.card) return toast("請選一張卡");
+  if(R.kind==="transfer"){ if(!R.to) return toast("請選轉入的卡"); if(R.to===R.card) return toast("轉出和轉入不能是同一張卡"); }
+  const rec = {id:R.editId||uid(), ts:Date.now(), kind:R.kind, amt, cat:R.kind==="transfer"?(isRepay(R.to)?"還款":"轉賬"):R.cat,
+    card:R.card, to:R.kind==="transfer"?R.to:"", date:$("r-date").value||today(), note:$("r-note").value.trim()};
+  if(R.editId){ const old=D.recs.find(x=>x.id===R.editId); if(old){ applyRec(old,-1); D.recs=D.recs.filter(x=>x.id!==R.editId); rec.ts=old.ts; } }
+  applyRec(rec,1); D.recs.push(rec); save();
+  closeSheet("sh-rec"); toast("記好了"); buzz(15); S.month=rec.date.slice(0,7); render();
+}
+function isRepay(id){ const c=D.cards.find(x=>x.id===id); return c&&c.kind==="credit"; }
+function recRow(r){
+  const c=D.cards.find(x=>x.id===r.card), t=D.cards.find(x=>x.id===r.to);
+  const where = r.kind==="transfer" ? `${c?esc(cardShort(c)):"?"} → ${t?esc(cardShort(t)):"?"}` : (c?esc(cardShort(c)):"已刪除的卡");
+  const amt = r.kind==="income" ? `<span class="in">${money(r.amt,{sign:true})}</span>` : r.kind==="expense" ? money(-r.amt) : money(r.amt);
+  return `<div class="row" onclick="recMenu('${r.id}')"><div class="ico">${catIcon(r.kind,r.cat)}</div>
+    <div class="mid"><div class="t1">${esc(r.cat||"")}${r.note?` <span style="color:var(--sub);font-weight:400">${esc(r.note)}</span>`:""}</div><div class="t2">${where}</div></div>
+    <div class="amt">${amt}</div></div>`;
+}
+function recMenu(id){
+  dialog("<b>這筆賬</b>要修改還是刪除？", [{t:"修改",f:()=>openRecord(null,id)},{t:"刪除",red:true,f:()=>confirmBox("<b>刪除這筆賬？</b>卡片餘額會自動改回去。","刪除",()=>{
+    const r=D.recs.find(x=>x.id===id); if(r){ applyRec(r,-1); D.recs=D.recs.filter(x=>x.id!==id); save(); render(); toast("已刪除"); } })}]);
+}
+
+/* ================= ledger ================= */
+function moveMonth(n){ const [y,m]=S.month.split("-").map(Number); const d=new Date(y,m-1+n,1); S.month=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); renderLedger(); buzz(5); }
+function renderLedger(){
+  const sel=$("ledgerCard");
+  sel.innerHTML = `<option value="all">全部賬戶 ▾</option>`+D.cards.map(c=>`<option value="${c.id}">${esc(cardShort(c))}</option>`).join("");
+  if(S.lcard!=="all" && !D.cards.some(c=>c.id===S.lcard)) S.lcard="all";
+  sel.value=S.lcard;
+  const [y,m]=S.month.split("-"); $("monthLab").textContent=`${y}年${+m}月`;
+  const st=monthStats(S.month, S.lcard);
+  const recs=D.recs.filter(r=>r.date.startsWith(S.month) && (S.lcard==="all"||r.card===S.lcard||r.to===S.lcard))
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+  const catList=Object.entries(st.cats).sort((a,b)=>b[1]-a[1]); const maxc=catList.length?catList[0][1]:1;
+  const days={}; recs.forEach(r=>{ (days[r.date]=days[r.date]||[]).push(r); });
+  const td=today();
+  const dayHtml = Object.keys(days).map(d=>{
+    const L=days[d]; const e=L.filter(r=>r.kind==="expense").reduce((a,r)=>a+r.amt,0), i=L.filter(r=>r.kind==="income").reduce((a,r)=>a+r.amt,0);
+    const [,mm,dd]=d.split("-"); const wk="日一二三四五六"[new Date(d+"T00:00").getDay()];
+    return `<div class="dayh"><span>${d===td?"今天 · ":""}${+mm}月${+dd}日 週${wk}</span><span>${i?"收 "+plain(i)+"　":""}${e?"支 "+plain(e):""}</span></div>
+      <div class="sec" style="margin:4px 0 0;padding:2px 14px">${L.map(recRow).join("")}</div>`;
+  }).join("");
+  $("ledgerBody").innerHTML = `
+    <div class="sec sum"><div class="k">本月結餘</div><div class="big">${money(st.inc-st.exp)}</div>
+      <div class="three"><div><div class="k">收入</div><div class="v in">${money(st.inc)}</div></div>
+      <div><div class="k">支出</div><div class="v">${money(st.exp)}</div></div>
+      <div><div class="k">轉賬 / 還款</div><div class="v">${money(st.tr)}</div></div></div></div>
+    ${catList.length?`<div class="sec"><div class="sec-t">賬單分析<span>支出分類</span></div>${catList.slice(0,8).map(([n,v])=>`<div class="cat"><span class="e">${catIcon("expense",n)}</span><span class="n">${n}</span><span class="b"><i style="width:${v/maxc*100}%"></i></span><span class="a">${plain(v)}</span></div>`).join("")}</div>`:""}
+    <div style="padding:0 16px">${recs.length?`<div class="sec-t" style="margin:18px 2px 0">賬單明細<span>${recs.length} 筆</span></div>${dayHtml}`:
+      `<div class="empty" style="padding-top:36px"><div class="ic">📒</div><p>這個月還沒有記錄<br>按右下角的 ＋ 記一筆</p></div>`}</div>
+    <div style="height:90px"></div>`;
+}
+
+/* ================= sheets ================= */
+const openStack=[];
+function openSheet(id){ $(id).classList.add("on"); $("mask").classList.add("on"); if(!openStack.includes(id)) openStack.push(id); }
+function closeSheet(id){ $(id).classList.remove("on"); const i=openStack.indexOf(id); if(i>=0) openStack.splice(i,1); if(!openStack.length) $("mask").classList.remove("on"); }
+function closeTop(){ if(openStack.length) closeSheet(openStack[openStack.length-1]); }
+window.onAndroidBack = function(){
+  if($("dlg").classList.contains("on")){ closeDialog(); return true; }
+  if(openStack.length){ closeTop(); return true; }
+  if(S.view==="cards" && S.open){ S.open=null; renderCards(); return true; }
+  if(S.view!=="home"){ go("home"); return true; }
+  return false;
+};
+
+/* ================= settings ================= */
+function openSettings(){ drawSettings(); openSheet("sh-set"); }
+function drawSettings(){
+  const curs=["¥","$","RM","NT$","HK$","S$","฿","€"];
+  $("setBody").innerHTML = `
+    <div class="fg">
+      <div class="fr"><span class="lnk">隱藏金額</span><button class="toggle ${D.set.hide?"on":""}" onclick="D.set.hide=!D.set.hide;save();drawSettings();render()"></button></div>
+      <div class="fr"><span class="lnk">防止截圖和最近任務預覽</span><button class="toggle ${D.set.secure?"on":""}" onclick="setSecure(!D.set.secure)"></button></div>
+      <div class="fr"><label>貨幣符號</label><select onchange="D.set.cur=this.value;save();render()">${curs.map(c=>`<option ${c===D.set.cur?"selected":""}>${c}</option>`).join("")}</select></div>
+    </div>
+    <div class="subk">備份</div>
+    <div class="fg">
+      <div class="fr"><button class="lnk" onclick="doExport()">匯出備份（分享或複製）</button></div>
+      <div class="fr"><button class="lnk" onclick="$('impText').value='';openSheet('sh-imp')">匯入備份</button></div>
+    </div>
+    <p class="hint" style="margin:8px 4px 0">資料只存在這支手機上。換手機或刪除 App 前，記得先匯出備份。備份裡沒有完整卡號，換手機後要重新填。</p>
+    <div class="subk">銀行賬單</div>
+    <div class="fg"><div class="fr"><button class="lnk" onclick="startImport()">匯入銀行賬單（CSV / Excel）</button></div></div>
+    <p class="hint" style="margin:8px 4px 0">支援銀行 App 或網銀匯出的 CSV、Excel（xls、xlsx），也支援支付寶和微信的賬單檔案。檔案只在手機上讀取。</p>
+    <div class="subk">其他</div>
+    <div class="fg">
+      <div class="fr"><button class="lnk" onclick="loadDemo()">載入範例資料</button></div>
+      <div class="fr"><button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
+    </div>
+    <div class="safe">🔒<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.1 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+}
+function setSecure(on){ D.set.secure=on; save(); try{ A && A.setSecure(on); }catch(e){} drawSettings(); toast(on?"已開啟防截圖":"已關閉防截圖"); }
+function doExport(){
+  // Full card numbers are not part of D (they live in the Keystore), so the backup never holds them.
+  const txt = JSON.stringify({app:"kabao", v:1, at:new Date().toISOString(), note:"不含完整卡號", data:D});
+  try{ if(A && A.share){ A.share(txt, "卡包記賬備份 "+today()); return; } }catch(e){}
+  try{ navigator.clipboard.writeText(txt).then(()=>toast("備份已複製"),()=>fallbackCopy(txt)); }catch(e){ fallbackCopy(txt); }
+}
+function fallbackCopy(t){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand("copy"); toast("備份已複製");}catch(e){} a.remove(); }
+function doImport(){
+  let o; try{ o=JSON.parse($("impText").value.trim()); }catch(e){ return toast("這不是有效的備份文字"); }
+  const d = o && o.data ? o.data : o;
+  if(!d || !Array.isArray(d.cards)) return toast("這不是有效的備份文字");
+  confirmBox(`<b>匯入 ${d.cards.length} 張卡、${(d.recs||[]).length} 筆賬？</b>現在的資料會被取代。`, "匯入", ()=>{
+    const keep=new Set(d.cards.map(c=>c.id)); D.cards.forEach(c=>{ if(!keep.has(c.id)) V.del(c.id); });
+    D={cards:d.cards.map(c=>{ const x=Object.assign({},c); delete x.num; delete x.number; return x; }), recs:d.recs||[], set:Object.assign(blank().set, d.set||{})}; save(); closeSheet("sh-imp"); closeSheet("sh-set"); S.open=null; render(); toast("匯入完成");
+  });
+}
+function wipeAll(){
+  confirmBox("<b>清除全部資料？</b>所有卡片和賬單都會被刪除，不能復原。", "清除", ()=>{
+    confirmBox("<b>再確認一次</b>真的要清除嗎？", "全部清除", ()=>{ D=blank(); V.clear(); save(); closeSheet("sh-set"); S.open=null; render(); toast("已清除"); });
+  });
+}
+function loadDemo(){
+  const go2 = ()=>{
+    const mk=(bank,prod,last4,kind,skin,bal,extra={})=>Object.assign({id:uid(),ts:Date.now(),bank,prod,last4,kind,skin,bal,limit:0,bill:0,due:0,net:"UnionPay",note:""},extra);
+    const dayIn=n=>{ const t=new Date(); return new Date(t.getFullYear(),t.getMonth(),t.getDate()+n).getDate(); };
+    const cards=[
+      mk("中國銀行","財富管理","4538","debit","red",243054.86),
+      mk("農業銀行","鑽石卡","7143","debit","green",147112.03),
+      mk("工商銀行","理財金卡","6730","debit","gold",108734.98),
+      mk("招商銀行","私人銀行","3342","debit","sun",76754.10,{note:"工資卡"}),
+      mk("匯豐","卓越理財","2451","debit","silver",102338.80,{net:"VISA"}),
+      mk("招商銀行","鑽石信用卡","8821","credit","diamond",12860.50,{limit:100000,bill:5,due:23}),
+      mk("廣發銀行","白金信用卡","5520","credit","black",3268.00,{limit:50000,bill:dayIn(5),due:dayIn(3),net:"Mastercard"}),
+      mk("花旗","百夫長黑金","0091","credit","titan",21500.00,{limit:200000,bill:20,due:8,net:"AMEX"}),
+      mk("支付寶","餘額寶","","wallet","sky",18620.55,{net:""}),
+      mk("微信零錢","","","wallet","green",2310.40,{net:""}),
+      mk("證券賬戶","股票","","invest","titan",186500.00,{net:""}),
+    ];
+    const ym=ymNow(), d=n=>ym+"-"+String(Math.max(1,Math.min(n,new Date().getDate()))).padStart(2,"0");
+    const recs=[
+      {kind:"income",amt:16500,cat:"工資",card:cards[3].id,date:d(1),note:"十二月工資"},
+      {kind:"expense",amt:36,cat:"餐飲",card:cards[9].id,date:d(30),note:"午餐"},
+      {kind:"expense",amt:12,cat:"交通",card:cards[8].id,date:d(18),note:"地鐵"},
+      {kind:"expense",amt:128,cat:"購物",card:cards[5].id,date:d(16),note:""},
+      {kind:"expense",amt:3200,cat:"住房",card:cards[3].id,date:d(5),note:"房租"},
+      {kind:"expense",amt:268,cat:"人情",card:cards[6].id,date:d(10),note:"朋友生日"},
+      {kind:"transfer",amt:5000,cat:"還款",card:cards[3].id,to:cards[5].id,date:d(8),note:""},
+    ].map((r,i)=>Object.assign({id:uid()+i,ts:Date.now()+i,to:"",note:""},r));
+    D.cards.forEach(c=>V.del(c.id)); D={cards, recs, set:D.set}; save(); closeSheet("sh-set"); S.open=null; S.ringSel=0; render(); toast("已載入範例，可隨時在設定清除");
+  };
+  if(D.cards.length) confirmBox("<b>載入範例資料？</b>現在的卡片和賬單會被範例取代。","載入",go2); else go2();
+}
+
+/* ---- full card numbers ----
+   Android: the APK keeps them in the Android Keystore (CardVault.java) and asks for
+   fingerprint / screen lock before handing one back.
+   iPhone / browser: AES-GCM in the browser. The key comes from a passkey (Face ID) through the
+   WebAuthn PRF extension where Safari supports it, otherwise from an app password the user sets.
+   The key is never stored; only the encrypted numbers are, apart from the page's other data,
+   so the backup export never holds them. */
+const WV_KEY = "kabao.vault";
+const WV = {
+  load(){ try{ return JSON.parse(localStorage.getItem(WV_KEY)) || {items:{}}; }catch(e){ return {items:{}}; } },
+  save(v){ localStorage.setItem(WV_KEY, JSON.stringify(v)); },
+  key:null, keyAt:0,
+};
+const enc = new TextEncoder(), dec = new TextDecoder();
+const toB64 = buf => u8ToB64(new Uint8Array(buf)), fromB64 = s => b64ToU8(s);
+async function aesFromBytes(bytes){
+  const base = await crypto.subtle.importKey("raw", bytes, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"HKDF", hash:"SHA-256", salt:enc.encode("kabao-card-numbers"), info:enc.encode("v1")}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function aesFromPin(pin, salt){
+  const base = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", hash:"SHA-256", salt, iterations:310000}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function wvEnc(key, text){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, enc.encode(text)); return {iv:toB64(iv), ct:toB64(ct)}; }
+async function wvDec(key, o){ return dec.decode(await crypto.subtle.decrypt({name:"AES-GCM", iv:fromB64(o.iv)}, key, fromB64(o.ct))); }
+const RP = () => location.hostname;
+async function prfGet(cfg){
+  const cred = await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rpId:RP(), userVerification:"required", timeout:60000,
+    allowCredentials:[{type:"public-key", id:fromB64(cfg.credId)}], extensions:{prf:{eval:{first:fromB64(cfg.salt)}}}}});
+  const r = cred.getClientExtensionResults(); const first = r && r.prf && r.prf.results && r.prf.results.first;
+  if(!first) throw new Error("noprf");
+  return aesFromBytes(new Uint8Array(first));
+}
+function ask(html, btns){ return new Promise((res,rej)=>dialog(html, btns.map(b=>({t:b.t, red:b.red, f:()=>b.f(res,rej)})))); }
+async function wvSetup(){
+  const canPasskey = !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext && location.protocol==="https:");
+  const way = await ask(`<b>保護完整卡號</b>${canPasskey?"建議用 Face ID：每次查看卡號都要先通過 Face ID。手機不支援的話，可以改設一組 App 密碼。":"請設一組 App 密碼，查看完整卡號時要輸入。"}`,
+    canPasskey ? [{t:"用密碼",f:r=>r("pin")},{t:"用 Face ID",f:r=>r("prf")}] : [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"設定密碼",f:r=>r("pin")}]);
+  if(way==="prf"){
+    try{
+      const salt = crypto.getRandomValues(new Uint8Array(32));
+      const cred = await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rp:{name:"卡包記賬", id:RP()},
+        user:{id:crypto.getRandomValues(new Uint8Array(16)), name:"卡包記賬", displayName:"卡包記賬"}, pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+        authenticatorSelection:{residentKey:"preferred", userVerification:"required"}, timeout:60000, extensions:{prf:{eval:{first:salt}}}}});
+      const r = cred.getClientExtensionResults();
+      if(!(r && r.prf && (r.prf.enabled || r.prf.results))) throw new Error("noprf");
+      const cfg = {mode:"prf", credId:toB64(cred.rawId), salt:toB64(salt)};
+      let key;
+      if(r.prf.results && r.prf.results.first) key = await aesFromBytes(new Uint8Array(r.prf.results.first));
+      else key = await ask("<b>再驗證一次 Face ID</b>完成卡號保護設定。", [{t:"取消",f:(r2,j)=>j(new Error("cancel"))},{t:"驗證",f:(r2,j)=>prfGet(cfg).then(r2,j)}]);
+      const v=WV.load(); v.cfg=cfg; WV.save(v); return key;
+    }catch(e){
+      if(e && e.message==="cancel") throw e;
+      await ask("<b>這支手機不能用 Face ID 保護</b>改用一組 App 密碼來保護卡號。", [{t:"好",f:r=>r()}]);
+    }
+  }
+  const pin = await ask(`<b>設定 App 密碼</b>至少 6 位。忘記密碼就看不到已存的完整卡號（其他資料不受影響）。
+    <div class="fg" style="margin-top:10px"><div class="fr"><input type="password" id="pin1" inputmode="numeric" autocomplete="off" style="text-align:left" placeholder="輸入密碼"></div>
+    <div class="fr"><input type="password" id="pin2" inputmode="numeric" autocomplete="off" style="text-align:left" placeholder="再輸入一次"></div></div>`,
+    [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"設定",f:(r,j)=>{ const a=$("pin1").value,b=$("pin2").value; if(a.length<6||a!==b){ toast(a.length<6?"密碼至少 6 位":"兩次輸入不一樣"); j(new Error("cancel")); } else r(a); }}]);
+  const salt = crypto.getRandomValues(new Uint8Array(16)); const key = await aesFromPin(pin, salt);
+  const v=WV.load(); v.cfg={mode:"pin", salt:toB64(salt), check:await wvEnc(key,"kabao")}; WV.save(v); return key;
+}
+async function wvKey(){
+  if(WV.key && Date.now()-WV.keyAt < 120000) return WV.key;
+  const v=WV.load(); let key;
+  if(!v.cfg) key = await wvSetup();
+  else if(v.cfg.mode==="prf"){
+    try{ key = await prfGet(v.cfg); }
+    catch(e){ key = await ask("<b>用 Face ID 解鎖</b>查看或修改完整卡號前要先驗證。", [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"驗證",f:(r,j)=>prfGet(v.cfg).then(r,j)}]); }
+  } else {
+    const pin = await ask(`<b>輸入 App 密碼</b><div class="fg" style="margin-top:10px"><div class="fr"><input type="password" id="pin0" inputmode="numeric" autocomplete="off" style="text-align:left" placeholder="密碼"></div></div>`,
+      [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"確定",f:r=>r($("pin0").value)}]);
+    key = await aesFromPin(pin, fromB64(v.cfg.salt));
+    try{ if(await wvDec(key, v.cfg.check)!=="kabao") throw 0; }catch(e){ throw new Error("密碼不對"); }
+  }
+  WV.key=key; WV.keyAt=Date.now(); return key;
+}
+const V = {
+  app(){ try{ return !!(A && A.vaultAvailable && A.vaultAvailable()); }catch(e){ return false; } },
+  ok(){ return V.app() || !!(window.crypto && crypto.subtle && window.isSecureContext); },
+  async put(id,d){
+    if(V.app()){ try{ return !!A.vaultPut(id,d); }catch(e){ return false; } }
+    const key=await wvKey(); const v=WV.load(); v.items[id]=await wvEnc(key,d); WV.save(v); return true;
+  },
+  has(id){ if(V.app()){ try{ return !!A.vaultHas(id); }catch(e){ return false; } } return !!(WV.load().items||{})[id]; },
+  del(id){ if(V.app()){ try{ A.vaultRemove(id); }catch(e){} return; } const v=WV.load(); if(v.items) delete v.items[id]; WV.save(v); },
+  clear(){ if(V.app()){ try{ A.vaultClear(); }catch(e){} return; } localStorage.removeItem(WV_KEY); WV.key=null; },
+};
+const revealWait = {};
+function reveal(id, cb){
+  if(!V.ok()) return toast("這個裝置不能查看完整卡號");
+  if(V.app()){ revealWait[id]=cb; A.reveal(id); return; }
+  wvKey().then(k=>wvDec(k, WV.load().items[id])).then(cb).catch(e=>{ if(!e || e.message!=="cancel") toast(e && /密碼/.test(e.message) ? e.message : "沒有通過驗證"); });
+}
+window.onReveal = function(id, num, st){
+  const cb=revealWait[id]; delete revealWait[id];
+  if(st==="nolock") return dialog("<b>先開啟螢幕鎖</b>為了保護卡號，要先在手機「設定」裡開啟指紋或螢幕鎖，才能查看完整卡號。",[{t:"知道了"}]);
+  if(st==="missing") return toast("找不到這張卡的完整卡號");
+  if(st!=="ok" || !num) return toast("沒有通過驗證");
+  cb && cb(num);
+};
+function copySecret(n){
+  if(A && A.copySecret){ try{ A.copySecret(n); toast("已複製，60 秒後自動清除"); }catch(e){} return; }
+  navigator.clipboard && navigator.clipboard.writeText(n).then(()=>{ toast("已複製"); setTimeout(()=>{ navigator.clipboard.writeText("").catch(()=>{}); },60000); }, ()=>toast("複製失敗"));
+}
+
+/* ================= bank statement import (UI) ================= */
+const IMP = {rows:[], files:[], card:"", flip:false, upd:false, info:""};
+function loadScript(src){ return new Promise((res,rej)=>{ if(document.querySelector(`script[data-src="${src}"]`)) return res();
+  const e=document.createElement("script"); e.src=src; e.dataset.src=src; e.onload=res; e.onerror=()=>rej(new Error("載入失敗："+src)); document.head.appendChild(e); }); }
+function b64ToU8(b){ const s=atob(b); const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+function u8ToB64(u){ let s=""; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+function progress(msg){ $("billBody").innerHTML=`<div class="empty" style="padding:60px 20px"><div class="ic">⏳</div><p>${esc(msg)}</p></div>`; }
+
+function startImport(cardId){
+  if(!D.cards.length){ toast("先新增一張卡吧"); return openCardForm(); }
+  IMP.want = cardId || S.open || "";
+  IMP.files=[]; IMP.expect=0;
+  if(A && A.pickFile){ A.pickFile(); return; }
+  $("fileIn").value=""; $("fileIn").setAttribute("multiple",""); $("fileIn").click();
+}
+/* Android hands each picked file over here, one call per file */
+window.onFilePicked = function(name, b64, st, idx, total){
+  if(st==="cancel") return;
+  if(st==="toobig") { toast(`「${name}」超過 10MB，請分開匯出`); }
+  else if(st!=="ok") { toast(`「${name||"檔案"}」讀不出來`); }
+  else IMP.files.push({name, u8:b64ToU8(b64)});
+  IMP.expect = +total || 1;
+  IMP.got = (IMP.got||0) + 1;
+  if(IMP.got >= IMP.expect){ IMP.got=0; if(IMP.files.length) processFiles(IMP.files); }
+};
+function readLocalFile(inp){
+  const fs=[...inp.files]; if(!fs.length) return;
+  Promise.all(fs.map(f=>f.arrayBuffer().then(b=>({name:f.name, u8:new Uint8Array(b)})))).then(processFiles);
+}
+
+async function processFiles(files){
+  openSheet("sh-bill"); progress("正在讀取檔案…");
+  const rows=[], notes=[]; let text="", credit=false;
+  for(let fi=0; fi<files.length; fi++){
+    const f=files[fi], kind=BI.sniff(f.name, f.u8), tag=files.length>1?`（${fi+1}/${files.length}）`:"";
+    try{
+      let got=[];
+      if(kind==="sheet" || kind==="text"){
+        progress("正在讀取表格"+tag+"…");
+        let tables=[];
+        if(kind==="text"){ const t=BI.decodeText(f.u8); text+=t+"\n"; tables=[BI.parseHTMLTable(t) || BI.parseCSV(t)]; }
+        else { await loadScript("xlsx.full.min.js");
+          const wb=XLSX.read(f.u8,{type:"array", cellDates:true, codepage:936});
+          tables=wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1, raw:true, defval:""}));
+          tables.forEach(t=>{ text+=t.slice(0,15).map(r=>r.join(" ")).join("\n")+"\n"; }); }
+        credit = credit || BI.looksLikeCreditBill(text);
+        for(const t of tables){ const r=BI.tableToRows(t,{positiveIsExpense:credit}); if(r && r.rows.length){ got=got.concat(r.rows); } }
+        if(!got.length) notes.push(`「${f.name}」裡沒有找到交易明細（要有日期和金額欄）`);
+      } else if(kind==="pdf"){
+        got = await readPdf(f, tag, t=>{ text+=t+"\n"; });
+        credit = credit || BI.looksLikeCreditBill(text);
+        if(!got.length) notes.push(`「${f.name}」裡沒有找到交易明細`);
+      } else if(kind==="image"){
+        got = await readImage(f, tag, t=>{ text+=t+"\n"; });
+        if(!got.length) notes.push(`「${f.name}」沒有辨識出賬單`);
+      }
+      got.forEach(r=>{ r.src=f.name; });
+      rows.push(...got);
+    }catch(e){
+      if(e && e.message==="cancel") { closeSheet("sh-bill"); return; }
+      notes.push(`「${f.name}」讀取失敗：${e && e.message || e}`);
+    }
+  }
+  // the same entry from two overlapping screenshots counts once
+  const seen=new Set(), uniq=[];
+  rows.forEach(r=>{ const k=r.date+"|"+r.amt+"|"+r.kind+"|"+r.desc; if(r.fromShot && seen.has(k)) return; seen.add(k); uniq.push(r); });
+  uniq.forEach(r=>{ r.cat = BI.guessCat(r.desc, r.kind); r.on=true; r.id=uid(); });
+  uniq.sort((a,b)=>b.date.localeCompare(a.date));
+  const l4=BI.findLast4(text);
+  const byL4 = l4 && D.cards.find(c=>c.last4===l4);
+  IMP.rows=uniq; IMP.flip=false; IMP.upd=false; IMP.notes=notes;
+  IMP.card = (byL4 && byL4.id) || IMP.want || lastCard() || D.cards[0].id;
+  IMP.l4 = l4; IMP.matched = !!byL4;
+  refreshDups(); drawBill();
+}
+function refreshDups(){ BI.markDups(IMP.rows, D.recs, IMP.card); IMP.rows.forEach(r=>{ if(r.dup && !r.touched) r.on=false; else if(!r.touched) r.on=true; }); }
+function drawBill(){
+  const R=IMP.rows, on=R.filter(r=>r.on), dups=R.filter(r=>r.dup).length;
+  const inc=on.filter(r=>r.kind==="income").reduce((a,r)=>a+r.amt,0), exp=on.filter(r=>r.kind==="expense").reduce((a,r)=>a+r.amt,0);
+  const c=D.cards.find(x=>x.id===IMP.card);
+  const notes=(IMP.notes||[]).map(n=>`<div class="hint" style="color:#C2410C;margin-top:6px">${esc(n)}</div>`).join("");
+  if(!R.length){ $("billBody").innerHTML=`<div class="empty"><div class="ic">🧾</div><p>沒有找到可以匯入的賬單。<br>可以試試銀行 App 匯出的 Excel、CSV 或 PDF，或賬單頁面的截圖。</p>${notes}</div>`; return; }
+  const list = R.slice(0,500).map((r,i)=>`<div class="imp-row ${r.on?"on":""} ${r.dup?"dup":""}">
+      <span class="ck" onclick="IMP.rows[${i}].on=!IMP.rows[${i}].on;IMP.rows[${i}].touched=true;drawBill();buzz(4)">${r.on?"✓":""}</span>
+      <div class="mid" onclick="editBillRow(${i})"><div class="t1">${catIcon(r.kind,r.cat)} ${esc(r.desc||r.cat)}</div>
+        <div class="t2">${r.date} · ${esc(r.cat)}${r.dup?" · <b>可能已經記過</b>":""}</div></div>
+      <div class="amt" onclick="editBillRow(${i})">${r.kind==="income"?`<span class="in">${money(r.amt,{sign:true,show:true})}</span>`:money(-r.amt,{show:true})}</div></div>`).join("");
+  $("billBody").innerHTML = `
+    <div class="sec" style="margin:4px 0 0"><div style="font-size:15px;font-weight:700">找到 ${R.length} 筆，已勾選 ${on.length} 筆</div>
+      <div class="hint" style="margin-top:4px">收入 ${plain(inc)} · 支出 ${plain(exp)}${dups?` · ${dups} 筆可能已經記過，沒有勾選`:""}</div>
+      ${IMP.l4?`<div class="hint" style="margin-top:4px">賬單裡的卡號尾號：${esc(IMP.l4)}${IMP.matched?"，已自動選好這張卡":"，卡包裡沒有這張卡"}</div>`:""}${notes}</div>
+    <div class="subk">記到哪張卡</div>
+    <div class="fg"><div class="cardpick">${D.cards.map(x=>`<button class="${x.id===IMP.card?"on":""}" onclick="IMP.card='${x.id}';refreshDups();drawBill()"><i style="background:${skinOf(x.skin).bg}"></i>${esc(cardShort(x))}</button>`).join("")}</div></div>
+    <div class="fg">
+      <div class="fr"><span class="lnk">收入和支出顛倒了</span><button class="toggle ${IMP.flip?"on":""}" onclick="flipBill()"></button></div>
+      <div class="fr"><span class="lnk">同時更新「${esc(c?cardShort(c):"")}」的餘額</span><button class="toggle ${IMP.upd?"on":""}" onclick="IMP.upd=!IMP.upd;drawBill()"></button></div>
+    </div>
+    <p class="hint" style="margin:6px 4px 0">${IMP.upd?"匯入後卡片餘額會跟著這些賬單加減。":"預設不改餘額：舊賬單通常已經算在你填的餘額裡了。"} 點一筆可以修改。</p>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="sbtn" onclick="IMP.rows.forEach(r=>{r.on=true;r.touched=true});drawBill()">全選</button><button class="sbtn" onclick="IMP.rows.forEach(r=>{r.on=false;r.touched=true});drawBill()">全不選</button></div>
+    <div class="sec" style="margin:10px 0 0;padding:2px 14px">${list}</div>
+    ${R.length>500?`<p class="hint" style="margin-top:8px">只顯示前 500 筆，其餘 ${R.length-500} 筆也會照勾選狀態匯入。</p>`:""}
+    <div style="height:30px"></div>`;
+  pickInView();
+}
+function pickInView(){ setTimeout(()=>document.querySelectorAll(".sheet.on .cardpick .on").forEach(e=>{ const p=e.parentElement; p.scrollLeft = e.offsetLeft - (p.clientWidth-e.offsetWidth)/2; }),0); }
+function flipBill(){ IMP.flip=!IMP.flip; IMP.rows.forEach(r=>{ r.kind = r.kind==="income"?"expense":"income"; r.cat=BI.guessCat(r.desc,r.kind); }); refreshDups(); drawBill(); }
+function editBillRow(i){
+  const r=IMP.rows[i]; if(!r) return;
+  const cats=(r.kind==="income"?ICATS:ECATS).map(c=>`<option ${c[0]===r.cat?"selected":""}>${c[0]}</option>`).join("");
+  dialog(`<b>修改這筆</b>
+    <div class="fg" style="text-align:left;margin-top:8px">
+      <div class="fr"><label>日期</label><input type="date" id="be-date" value="${r.date}"></div>
+      <div class="fr"><label>金額</label><input id="be-amt" inputmode="decimal" value="${r.amt}"></div>
+      <div class="fr"><label>收支</label><select id="be-kind"><option value="expense" ${r.kind==="expense"?"selected":""}>支出</option><option value="income" ${r.kind==="income"?"selected":""}>收入</option></select></div>
+      <div class="fr"><label>分類</label><select id="be-cat">${cats}</select></div>
+      <div class="fr"><label>說明</label><input id="be-desc" value="${esc(r.desc)}"></div>
+    </div>`, [{t:"刪除這筆",red:true,f:()=>{ IMP.rows.splice(i,1); drawBill(); }},{t:"好",f:()=>{
+      const a=round2(parseFloat($("be-amt").value)); const d=$("be-date").value;
+      if(a>0) r.amt=a; if(d) r.date=d;
+      const k=$("be-kind").value; if(k!==r.kind){ r.kind=k; r.cat=BI.guessCat(r.desc,k); } else r.cat=$("be-cat").value;
+      r.desc=$("be-desc").value.trim(); r.touched=true; r.on=true; refreshDups(); r.on=true; drawBill(); }}]);
+}
+function saveBill(){
+  const on=IMP.rows.filter(r=>r.on);
+  if(!on.length) return toast("沒有勾選任何一筆");
+  const card=IMP.card, now=Date.now();
+  on.forEach((r,i)=>{ const rec={id:uid()+i, ts:now+i, kind:r.kind, amt:r.amt, cat:r.cat, card, to:"", date:r.date, note:r.desc, src:"import", nobal:!IMP.upd};
+    applyRec(rec,1); D.recs.push(rec); });
+  save(); closeSheet("sh-bill"); toast(`已匯入 ${on.length} 筆`); buzz(15);
+  S.month=on.map(r=>r.date).sort().pop().slice(0,7); S.lcard=card; go("ledger");
+}
+
+/* ---------- PDF (pdf.js, on the phone; password asked here, never saved) ---------- */
+function askPassword(name, again){
+  return new Promise((res,rej)=>{
+    dialog(`<b>${again?"密碼不對，再試一次":"這個 PDF 有密碼"}</b>「${esc(name)}」<br><span class="hint">銀行賬單的密碼通常是身分證後 6 位或生日。密碼只用來打開這份檔案，不會儲存。</span>
+      <div class="fg" style="margin-top:10px"><div class="fr"><input type="password" id="pdfpw" autocomplete="off" style="text-align:left" placeholder="輸入密碼"></div></div>`,
+      [{t:"取消",f:()=>rej(new Error("cancel"))},{t:"打開",f:()=>res($("pdfpw").value)}]);
+    setTimeout(()=>{ const e=$("pdfpw"); e && e.focus(); },100);
+  });
+}
+async function readPdf(f, tag, addText){
+  progress("正在打開 PDF"+tag+"…");
+  await loadScript("pdf/pdf.min.js"); await loadScript("pdf/pdf.worker.min.js");
+  const lib=window.pdfjsLib;
+  let pw=undefined, doc=null, tries=0;
+  while(!doc){
+    try{ doc = await lib.getDocument({data:f.u8.slice(), password:pw, cMapUrl:"pdf/cmaps/", cMapPacked:true, CMapReaderFactory: A ? AssetCMapFactory : undefined, isEvalSupported:false, useSystemFonts:true}).promise; }
+    catch(e){ if(e && e.name==="PasswordException"){ pw = await askPassword(f.name, tries++>0); progress("正在打開 PDF"+tag+"…"); } else throw e; }
+  }
+  let rows=[], scanned=[];
+  for(let p=1;p<=doc.numPages;p++){
+    progress(`正在讀取 PDF 第 ${p}/${doc.numPages} 頁${tag}…`);
+    const page=await doc.getPage(p); const vp=page.getViewport({scale:1});
+    const tc=await page.getTextContent();
+    const items=tc.items.filter(it=>it.str && it.str.trim()).map(it=>({t:it.str, x:it.transform[4], y:vp.height-it.transform[5], w:it.width, h:Math.abs(it.transform[3])||10}));
+    if(items.length<5){ scanned.push(page); continue; }
+    const lines=BI.groupLines(items); addText(lines.map(l=>l.text).join("\n"));
+    rows=rows.concat(BI.linesToRows(lines,{positiveIsExpense:BI.looksLikeCreditBill(lines.map(l=>l.text).join(" "))}));
+  }
+  // pages that are pictures (scanned statements): read them like screenshots
+  for(let i=0;i<scanned.length;i++){
+    progress(`正在辨識掃描頁 ${i+1}/${scanned.length}${tag}…`);
+    const page=scanned[i], vp=page.getViewport({scale:2});
+    const cv=document.createElement("canvas"); cv.width=vp.width; cv.height=vp.height;
+    await page.render({canvasContext:cv.getContext("2d"), viewport:vp}).promise;
+    const lines=await ocrCanvas(cv, m=>progress(m+tag)); addText(lines.map(l=>l.t).join("\n"));
+    rows=rows.concat(rowsFromOcr(lines, cv.height));
+  }
+  return rows;
+}
+/* cMaps (for Chinese fonts) come out of the APK through the bridge, since the page can't fetch file:// */
+class AssetCMapFactory{
+  constructor(o){ this.baseUrl=o && o.baseUrl; this.isCompressed=o && o.isCompressed; }
+  async fetch({name}){ const b=A.readAsset("pdf/cmaps/"+name+".bcmap"); if(!b) throw new Error("cmap "+name);
+    return {cMapData:b64ToU8(b), compressionType:1}; }
+}
+
+/* ---------- screenshots ---------- */
+function rowsFromOcr(lines, h){
+  const a = BI.parseShot(lines, today(), h);
+  const b = BI.linesToRows(BI.groupLines(lines.map(l=>({t:l.t, x:l.x, y:l.y+l.h/2, w:l.w, h:l.h}))), {});
+  const best = b.length > a.length ? b : a;
+  best.forEach(r=>r.fromShot=true);
+  return best;
+}
+async function readImage(f, tag, addText){
+  progress("正在辨識截圖"+tag+"…");
+  const blob=new Blob([f.u8]); const url=URL.createObjectURL(blob);
+  const im=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error("圖片打不開（HEIC 請先轉成 JPG 或改用截圖）")); i.src=url; });
+  let W=im.naturalWidth, H=im.naturalHeight; const k = W>1440 ? 1440/W : 1; W=Math.round(W*k); H=Math.round(H*k);
+  // very long screenshots are read in overlapping pieces
+  const PIECE=2600, OVER=220; let all=[];
+  for(let y0=0; y0<H; y0+=PIECE-OVER){
+    const h=Math.min(PIECE, H-y0);
+    const cv=document.createElement("canvas"); cv.width=W; cv.height=h;
+    cv.getContext("2d").drawImage(im, 0, y0/k, W/k, h/k, 0, 0, W, h);
+    const lines=await ocrCanvas(cv, m=>progress(m+tag));
+    lines.forEach(l=>{ l.y+=y0; if(!all.some(o=>o.t===l.t && Math.abs(o.y-l.y)<20 && Math.abs(o.x-l.x)<20)) all.push(l); });
+    if(y0+h>=H) break;
+  }
+  URL.revokeObjectURL(url);
+  addText(all.map(l=>l.t).join("\n"));
+  return rowsFromOcr(all, H);
+}
+/* Android: ML Kit on the phone. iPhone / browser: Tesseract with the model shipped next to the page. */
+const ocrWait={};
+window.__ocrDone=(id,json,err)=>{ const c=ocrWait[id]; delete ocrWait[id]; if(c) c(json?JSON.parse(json):null, err); };
+let tessWorker=null;
+async function ocrCanvas(cv, say){
+  if(A && A.ocr){
+    const b64=cv.toDataURL("image/jpeg",.92).split(",")[1], id=uid();
+    return await new Promise((res,rej)=>{ const t=setTimeout(()=>{ delete ocrWait[id]; rej(new Error("辨識逾時")); },90000);
+      ocrWait[id]=(lines,err)=>{ clearTimeout(t); lines?res(lines):rej(new Error(err||"辨識失敗")); }; A.ocr(id,b64); });
+  }
+  if(!window.Tesseract){ say("正在準備辨識（第一次較慢）…"); await loadScript("tess/tesseract.min.js"); }
+  if(!tessWorker){
+    say("正在載入中文辨識模型…");
+    const base=new URL("tess/", location.href).href;
+    tessWorker = await Tesseract.createWorker(["chi_sim","eng"], 1, {workerPath:base+"worker.min.js", corePath:base, langPath:base+"lang", gzip:true,
+      logger:m=>{ if(m.status==="recognizing text") say("正在辨識… "+Math.round(m.progress*100)+"%"); }});
+    await tessWorker.setParameters({tessedit_pageseg_mode:"6", preserve_interword_spaces:"1"});
+  }
+  const {data}=await tessWorker.recognize(cv);
+  return (data.lines||[]).map(l=>({t:l.text.replace(/\s+/g," ").trim(), x:l.bbox.x0, y:l.bbox.y0, w:l.bbox.x1-l.bbox.x0, h:l.bbox.y1-l.bbox.y0}));
+}
+
+/* ================= boot ================= */
+if(!A && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+try{ if(D.set.secure && A) A.setSecure(true); }catch(e){}
+let scT; $("v-cards").addEventListener("scroll",()=>{ if(!STK.on) return; STK.scrolling=true; requestAnimationFrame(pile); clearTimeout(scT); scT=setTimeout(()=>{STK.scrolling=false;},120); }, {passive:true});
+let rz; window.addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(S.view==="cards") renderCards(); },150); });
+render();
+// Screenshot hook for the build check only (file opened with #shot-<view>): never used in the app.
+if(/^#shot-/.test(location.hash)){ localStorage.removeItem(KEY); D=blank(); loadDemo(); $("toast").classList.remove("on"); const v=location.hash.slice(6);
+  if(v==="open"){ S.open=D.cards[5].id; go("cards"); } else if(v==="list"){ S.list=true; go("cards"); } else if(v==="rec"){ go("ledger"); openRecord(); } else go(v||"home"); }
+</script>
+</body>
+</html>

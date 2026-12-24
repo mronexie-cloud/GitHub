@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>卡包記賬</title>
+<meta name="theme-color" content="#F2F2F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="卡包記賬">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{
   --bg:#F2F2F7; --card:#FFFFFF; --text:#111114; --sub:#6E6E76; --muted:#A3A3AA; --line:#E5E5EA;
@@ -207,6 +214,19 @@ input,select,textarea{font:inherit;color:inherit}
 .toggle.on{background:#34C759}
 .toggle.on::after{transform:translateX(20px)}
 .lnk{flex:1;text-align:left;padding:15px 0;font-size:15px}
+.imp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line)}
+.imp-row:last-child{border-bottom:0}
+.imp-row .ck{width:22px;height:22px;border-radius:50%;border:1.5px solid #C7C7CC;flex:none;display:grid;place-items:center;font-size:13px;color:#fff}
+.imp-row.on .ck{background:#111;border-color:#111}
+.imp-row.dup .t2 b{color:var(--orange)}
+.imp-row .mid{flex:1;min-width:0}
+.imp-row .t1{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imp-row .t2{font-size:12px;color:var(--muted);margin-top:2px}
+.imp-row .amt{font-size:15px;font-weight:600;white-space:nowrap}
+.numrow{display:flex;align-items:center;gap:8px}
+.numrow .n{flex:1;font-size:17px;font-weight:700;letter-spacing:1.5px}
+.sbtn{padding:7px 12px;border-radius:10px;background:#F2F2F7;font-size:13px;font-weight:700}
+.sbtn.pri{background:#111;color:#fff}
 .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:rgba(20,20,22,.88);color:#fff;padding:12px 18px;border-radius:14px;
   font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:80%;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -257,6 +277,7 @@ input,select,textarea{font:inherit;color:inherit}
 <section class="view" id="v-ledger">
   <div class="hd"><h1>記賬</h1>
     <div class="acts">
+      <button class="ib" onclick="startImport()" aria-label="匯入賬單"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></button>
       <select id="ledgerCard" class="ib" style="width:auto;border-radius:19px;padding:0 12px;border:0;font-size:13px;font-weight:600;outline:0" onchange="S.lcard=this.value;renderLedger()"></select>
     </div>
   </div>
@@ -280,11 +301,13 @@ input,select,textarea{font:inherit;color:inherit}
   <div class="sh"><button onclick="closeSheet('sh-card')">取消</button><h2 id="cardFormTitle">新增卡片</h2><button class="ok" onclick="saveCard()">儲存</button></div>
   <div class="sb">
     <div class="preview" id="cardPreview"></div>
-    <div class="safe">🔒<span>為了安全，這裡只記<b>卡號後四位</b>。請不要填完整卡號、密碼或卡背後的 3 位安全碼（CVV）。資料只存在這支手機上，不會上傳。</span></div>
+    <div class="safe">🔒<span><b>完整卡號會加密保存</b>在這支手機的安全晶片裡，要先驗證指紋或螢幕鎖才會顯示，也不會放進備份。請不要填密碼或卡背後的 3 位安全碼（CVV）。App 沒有連網，資料不會上傳。</span></div>
     <div class="fg">
       <div class="chips" id="bankChips"></div>
       <div class="fr"><label>銀行</label><input id="f-bank" list="banklist" placeholder="例如：招商銀行" oninput="cardPreview()"></div>
       <div class="fr"><label>卡名</label><input id="f-prod" placeholder="例如：鑽石卡、工資卡" oninput="cardPreview()"></div>
+      <div class="fr vault-only"><label>完整卡號</label><input id="f-num" inputmode="numeric" maxlength="23" autocomplete="off" placeholder="選填，會加密保存" oninput="fmtNum(this)"></div>
+      <div class="fr vault-only" id="f-numsaved" style="display:none"><label>完整卡號</label><span style="flex:1;text-align:right;color:var(--sub);font-size:14px">已加密保存</span><button class="sbtn" onclick="editNum()">查看 / 修改</button><button class="sbtn" style="color:var(--red)" onclick="removeNum()">刪除</button></div>
       <div class="fr"><label>卡號後四位</label><input id="f-last4" inputmode="numeric" maxlength="4" placeholder="1234" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4);cardPreview()"></div>
     </div>
     <div class="subk">賬戶類型</div>
@@ -328,6 +351,13 @@ input,select,textarea{font:inherit;color:inherit}
   <div class="sb" id="setBody"></div>
 </div>
 
+<div class="sheet" id="sh-bill">
+  <div class="grab"></div>
+  <div class="sh"><button onclick="closeSheet('sh-bill')">取消</button><h2>匯入賬單</h2><button class="ok" onclick="saveBill()">匯入</button></div>
+  <div class="sb" id="billBody"></div>
+</div>
+<input type="file" id="fileIn" accept=".csv,.txt,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="readLocalFile(this)">
+
 <div class="sheet" id="sh-imp">
   <div class="grab"></div>
   <div class="sh"><button onclick="closeSheet('sh-imp')">取消</button><h2>匯入備份</h2><button class="ok" onclick="doImport()">匯入</button></div>
@@ -341,6 +371,7 @@ input,select,textarea{font:inherit;color:inherit}
 <div class="dlg" id="dlg"><div class="m" id="dlgMsg"></div><div class="bs" id="dlgBtns"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="billimport.js"></script>
 <script>
 "use strict";
 /* ================= data ================= */
@@ -414,6 +445,14 @@ function money(n, opt={}){
 function plain(n){ return (D.set.hide?"****":esc(D.set.cur)+round2(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})); }
 function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),1800); }
 function buzz(ms=10){ try{ A && A.vibrate(ms); }catch(e){} }
+const grp = d => String(d).replace(/\D/g,"").replace(/(\d{4})(?=\d)/g,"$1 ");
+function luhn(d){ let s=0, alt=false; for(let i=d.length-1;i>=0;i--){ let n=+d[i]; if(alt){ n*=2; if(n>9) n-=9; } s+=n; alt=!alt; } return s%10===0; }
+function fmtNum(el){ const d=el.value.replace(/\D/g,"").slice(0,19); el.value=grp(d); if(d.length>=4) $("f-last4").value=d.slice(-4); cardPreview(); }
+function editNum(){ const id=S.form.editId; reveal(id, n=>{ $("f-numsaved").style.display="none"; $("f-num").parentElement.style.display=""; $("f-num").value=grp(n); S.form.numShown=true; }); }
+function removeNum(){ confirmBox("<b>刪除這張卡的完整卡號？</b>後四位會保留。","刪除",()=>{ S.form.numDel=true; $("f-numsaved").style.display="none"; $("f-num").parentElement.style.display=""; $("f-num").value=""; }); }
+function showNum(id){ reveal(id, n=>{ const el=$("num-"+id); if(!el) return; el.textContent=grp(n); el.dataset.full="1";
+  const b=$("numbtn-"+id); if(b){ b.textContent="複製"; b.onclick=()=>copySecret(n); }
+  clearTimeout(showNum.t); showNum.t=setTimeout(()=>{ const c=D.cards.find(x=>x.id===id); if(el.isConnected && c){ el.textContent="•••• •••• •••• "+(c.last4||""); if(b){ b.textContent="顯示"; b.onclick=()=>showNum(id); } } }, 30000); }); }
 function dialog(msg, btns){
   $("dlgMsg").innerHTML = msg;
   $("dlgBtns").innerHTML = "";
@@ -670,11 +709,13 @@ function detailHtml(c){
       <div class="c"><div class="k">本月收入</div><div class="v in">${money(m.inc)}</div></div>
       <div class="c"><div class="k">本月支出</div><div class="v">${money(m.exp)}</div></div>`;
   }
-  return `<div class="dgrid">${cells}</div>
+  const numRow = (V.ok() && V.has(c.id)) ? `<div class="sec" style="margin:14px 0 0;padding:12px 14px"><div class="hint">完整卡號（加密保存）</div>
+      <div class="numrow" style="margin-top:4px"><span class="n num" id="num-${c.id}">•••• •••• •••• ${esc(c.last4||"")}</span><button class="sbtn pri" id="numbtn-${c.id}" onclick="showNum('${c.id}')">顯示</button></div></div>` : "";
+  return `${numRow}<div class="dgrid">${cells}</div>
     ${c.note?`<div class="sec" style="margin:10px 0 0;padding:12px 14px"><div class="hint">備註</div><div style="font-size:14px;margin-top:4px;white-space:pre-wrap">${esc(c.note)}</div></div>`:""}
     ${recs.length?`<div class="sec" style="margin:10px 0 0;padding:6px 14px">${recs.map(recRow).join("")}</div>`:""}
     <div class="btns"><button class="btn pri" onclick="openRecord('${c.id}')">記一筆</button><button class="btn" onclick="openCardForm('${c.id}')">編輯</button></div>
-    <div class="btns"><button class="btn danger" onclick="delCard('${c.id}')">刪除這張卡</button></div>`;
+    <div class="btns"><button class="btn" onclick="startImport('${c.id}')">匯入銀行賬單</button><button class="btn danger" onclick="delCard('${c.id}')">刪除這張卡</button></div>`;
 }
 function openCard(id){ S.open=id; S.list=false; S.type="all"; S.q=""; $("q").value=""; go("cards"); }
 function toggleListMode(){ S.list=!S.list; S.open=null; renderCards(); buzz(); }
@@ -682,7 +723,7 @@ function delCard(id){
   const c=D.cards.find(x=>x.id===id); if(!c) return;
   const n=D.recs.filter(r=>r.card===id||r.to===id).length;
   confirmBox(`<b>刪除「${esc(cardTitle(c))}」？</b>${n?`這張卡的 ${n} 筆賬單也會一起刪除。`:""}刪除後不能復原。`, "刪除", ()=>{
-    D.cards=D.cards.filter(x=>x.id!==id); D.recs=D.recs.filter(r=>r.card!==id&&r.to!==id); S.open=null; save(); render(); toast("已刪除");
+    D.cards=D.cards.filter(x=>x.id!==id); D.recs=D.recs.filter(r=>r.card!==id&&r.to!==id); V.del(id); S.open=null; save(); render(); toast("已刪除");
   });
 }
 
@@ -699,6 +740,10 @@ function openCardForm(id){
   $("f-bill").value=c?c.bill||"":""; $("f-due").value=c?c.due||"":"";
   $("banklist").innerHTML = BANKS.map(b=>`<option value="${b[0]}">`).join("");
   $("bankChips").innerHTML = BANKS.slice(0,12).map(b=>`<button onclick="pickBank('${b[0]}','${b[1]}')">${b[0]}</button>`).join("");
+  const vok=V.ok(), has = c && vok && V.has(c.id);
+  document.querySelectorAll(".vault-only").forEach(e=>e.style.display=vok?"":"none");
+  $("f-num").value=""; S.form.numDel=false; S.form.numShown=false;
+  if(vok){ $("f-numsaved").style.display = has?"":"none"; $("f-num").parentElement.style.display = has?"none":""; }
   drawFormChips(); cardPreview(); openSheet("sh-card");
 }
 function pickBank(name, skin){ $("f-bank").value=name; if(!S.form.editId) S.form.skin=skin; if(name==="支付寶"||name==="微信零錢") S.form.kind="wallet"; if(name==="證券賬戶") S.form.kind="invest"; drawFormChips(); cardPreview(); buzz(); }
@@ -718,7 +763,16 @@ function saveCard(){
   if(!bank) return toast("請填寫銀行名稱");
   if(last4 && !/^\d{4}$/.test(last4)) return toast("卡號後四位要剛好 4 個數字");
   if(looksLikeFullNumber(note) || looksLikeFullNumber(prod) || looksLikeFullNumber(bank))
-    return dialog("<b>好像填了完整卡號</b>為了安全，請只記後四位，不要在備註裡寫完整卡號。", [{t:"知道了"}]);
+    return dialog("<b>備註裡好像有完整卡號</b>請把完整卡號填到「完整卡號」那一欄，它會加密保存；備註是一般文字，沒有加密。", [{t:"知道了"}]);
+  const num = $("f-num").value.replace(/\D/g,"");
+  if(num && (num.length<12 || num.length>19)) return toast("完整卡號要 12 到 19 位數字");
+  if(num && last4 && num.slice(-4)!==last4) $("f-last4").value=num.slice(-4);
+  if(num && !luhn(num) && !S.form.luhnOk) return dialog("<b>卡號好像打錯了</b>這個號碼沒有通過銀行卡的校驗，要再檢查一下嗎？",
+      [{t:"再檢查"},{t:"沒錯，儲存",f:()=>{ S.form.luhnOk=true; saveCard(); S.form.luhnOk=false; }}]);
+  return saveCard2(num);
+}
+function saveCard2(num){
+  const bank=$("f-bank").value.trim(); const last4=$("f-last4").value.trim(); const note=$("f-note").value.trim(); const prod=$("f-prod").value.trim();
   const bal=round2(parseFloat($("f-bal").value)||0), limit=round2(parseFloat($("f-limit").value)||0);
   const base = {bank, prod, last4, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value, note,
     bal, limit:S.form.kind==="credit"?limit:0, bill:S.form.kind==="credit"?+$("f-bill").value||0:0, due:S.form.kind==="credit"?+$("f-due").value||0:0};
@@ -729,8 +783,13 @@ function saveCard(){
   } else {
     const c=Object.assign({id:uid(), ts:Date.now()}, base); D.cards.push(c); S.open=c.id; S.type="all";
   }
-  save(); closeSheet("sh-card"); toast("已儲存"); buzz(15);
+  const cid=S.open;
+  if(!num && (S.form.numDel || S.form.numShown)) V.del(cid);
+  save(); closeSheet("sh-card"); buzz(15);
   if(S.view!=="cards") go("cards"); else render();
+  if(num) V.put(cid, num).then(ok=>{ toast(ok?"已儲存，完整卡號已加密":"完整卡號沒有存成功，可以再編輯一次"); render(); })
+                       .catch(e=>{ toast(e && e.message==="cancel" ? "卡片已儲存，完整卡號沒有保存" : "完整卡號沒有存成功"); render(); });
+  else toast("已儲存");
 }
 
 /* ================= record ================= */
@@ -757,6 +816,7 @@ function drawRec(){
   $("pick2").innerHTML = pickHtml("to");
   $("keys").innerHTML = ["1","2","3","⌫","4","5","6","C","7","8","9","完成",".","0","00"].map(k=>
     k==="完成"?`<button class="done" onclick="saveRecord()">完成</button>`:`<button onclick="key('${k}')">${k}</button>`).join("");
+  pickInView();
 }
 function pickHtml(field){
   return D.cards.map(c=>`<button class="${S.rec[field]===c.id?"on":""}" onclick="S.rec.${field}='${c.id}';drawRec();buzz(5)"><i style="background:${skinOf(c.skin).bg}"></i>${esc(cardShort(c))}</button>`).join("");
@@ -771,6 +831,7 @@ function key(k){
   S.rec.amt=a; $("amtBox").textContent=a||"0";
 }
 function applyRec(r, sign){
+  if(r.nobal) return; // imported old statements don't move the card balance unless asked
   const f = D.cards.find(c=>c.id===r.card), t = D.cards.find(c=>c.id===r.to), x = r.amt*sign;
   const add = (c, v) => { if(c) c.bal = round2((+c.bal||0) + v); };
   if(r.kind==="expense") add(f, f&&f.kind==="credit" ? x : -x);
@@ -861,18 +922,22 @@ function drawSettings(){
       <div class="fr"><button class="lnk" onclick="doExport()">匯出備份（分享或複製）</button></div>
       <div class="fr"><button class="lnk" onclick="$('impText').value='';openSheet('sh-imp')">匯入備份</button></div>
     </div>
-    <p class="hint" style="margin:8px 4px 0">資料只存在這支手機上。換手機或刪除 App 前，記得先匯出備份。</p>
+    <p class="hint" style="margin:8px 4px 0">資料只存在這支手機上。換手機或刪除 App 前，記得先匯出備份。備份裡沒有完整卡號，換手機後要重新填。</p>
+    <div class="subk">銀行賬單</div>
+    <div class="fg"><div class="fr"><button class="lnk" onclick="startImport()">匯入銀行賬單（CSV / Excel）</button></div></div>
+    <p class="hint" style="margin:8px 4px 0">支援銀行 App 或網銀匯出的 CSV、Excel（xls、xlsx），也支援支付寶和微信的賬單檔案。檔案只在手機上讀取。</p>
     <div class="subk">其他</div>
     <div class="fg">
       <div class="fr"><button class="lnk" onclick="loadDemo()">載入範例資料</button></div>
       <div class="fr"><button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
     </div>
-    <div class="safe">🔒<span>卡包記賬只存銀行名稱、卡名、卡號後四位、餘額和你寫的備註，不存完整卡號、密碼或 CVV，也不連網。</span></div>
-    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.0 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+    <div class="safe">🔒<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.1 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
 }
 function setSecure(on){ D.set.secure=on; save(); try{ A && A.setSecure(on); }catch(e){} drawSettings(); toast(on?"已開啟防截圖":"已關閉防截圖"); }
 function doExport(){
-  const txt = JSON.stringify({app:"kabao", v:1, at:new Date().toISOString(), data:D});
+  // Full card numbers are not part of D (they live in the Keystore), so the backup never holds them.
+  const txt = JSON.stringify({app:"kabao", v:1, at:new Date().toISOString(), note:"不含完整卡號", data:D});
   try{ if(A && A.share){ A.share(txt, "卡包記賬備份 "+today()); return; } }catch(e){}
   try{ navigator.clipboard.writeText(txt).then(()=>toast("備份已複製"),()=>fallbackCopy(txt)); }catch(e){ fallbackCopy(txt); }
 }
@@ -882,12 +947,13 @@ function doImport(){
   const d = o && o.data ? o.data : o;
   if(!d || !Array.isArray(d.cards)) return toast("這不是有效的備份文字");
   confirmBox(`<b>匯入 ${d.cards.length} 張卡、${(d.recs||[]).length} 筆賬？</b>現在的資料會被取代。`, "匯入", ()=>{
-    D={cards:d.cards, recs:d.recs||[], set:Object.assign(blank().set, d.set||{})}; save(); closeSheet("sh-imp"); closeSheet("sh-set"); S.open=null; render(); toast("匯入完成");
+    const keep=new Set(d.cards.map(c=>c.id)); D.cards.forEach(c=>{ if(!keep.has(c.id)) V.del(c.id); });
+    D={cards:d.cards.map(c=>{ const x=Object.assign({},c); delete x.num; delete x.number; return x; }), recs:d.recs||[], set:Object.assign(blank().set, d.set||{})}; save(); closeSheet("sh-imp"); closeSheet("sh-set"); S.open=null; render(); toast("匯入完成");
   });
 }
 function wipeAll(){
   confirmBox("<b>清除全部資料？</b>所有卡片和賬單都會被刪除，不能復原。", "清除", ()=>{
-    confirmBox("<b>再確認一次</b>真的要清除嗎？", "全部清除", ()=>{ D=blank(); save(); closeSheet("sh-set"); S.open=null; render(); toast("已清除"); });
+    confirmBox("<b>再確認一次</b>真的要清除嗎？", "全部清除", ()=>{ D=blank(); V.clear(); save(); closeSheet("sh-set"); S.open=null; render(); toast("已清除"); });
   });
 }
 function loadDemo(){
@@ -917,12 +983,347 @@ function loadDemo(){
       {kind:"expense",amt:268,cat:"人情",card:cards[6].id,date:d(10),note:"朋友生日"},
       {kind:"transfer",amt:5000,cat:"還款",card:cards[3].id,to:cards[5].id,date:d(8),note:""},
     ].map((r,i)=>Object.assign({id:uid()+i,ts:Date.now()+i,to:"",note:""},r));
-    D={cards, recs, set:D.set}; save(); closeSheet("sh-set"); S.open=null; S.ringSel=0; render(); toast("已載入範例，可隨時在設定清除");
+    D.cards.forEach(c=>V.del(c.id)); D={cards, recs, set:D.set}; save(); closeSheet("sh-set"); S.open=null; S.ringSel=0; render(); toast("已載入範例，可隨時在設定清除");
   };
   if(D.cards.length) confirmBox("<b>載入範例資料？</b>現在的卡片和賬單會被範例取代。","載入",go2); else go2();
 }
 
+/* ---- full card numbers ----
+   Android: the APK keeps them in the Android Keystore (CardVault.java) and asks for
+   fingerprint / screen lock before handing one back.
+   iPhone / browser: AES-GCM in the browser. The key comes from a passkey (Face ID) through the
+   WebAuthn PRF extension where Safari supports it, otherwise from an app password the user sets.
+   The key is never stored; only the encrypted numbers are, apart from the page's other data,
+   so the backup export never holds them. */
+const WV_KEY = "kabao.vault";
+const WV = {
+  load(){ try{ return JSON.parse(localStorage.getItem(WV_KEY)) || {items:{}}; }catch(e){ return {items:{}}; } },
+  save(v){ localStorage.setItem(WV_KEY, JSON.stringify(v)); },
+  key:null, keyAt:0,
+};
+const enc = new TextEncoder(), dec = new TextDecoder();
+const toB64 = buf => u8ToB64(new Uint8Array(buf)), fromB64 = s => b64ToU8(s);
+async function aesFromBytes(bytes){
+  const base = await crypto.subtle.importKey("raw", bytes, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"HKDF", hash:"SHA-256", salt:enc.encode("kabao-card-numbers"), info:enc.encode("v1")}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function aesFromPin(pin, salt){
+  const base = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", hash:"SHA-256", salt, iterations:310000}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function wvEnc(key, text){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, enc.encode(text)); return {iv:toB64(iv), ct:toB64(ct)}; }
+async function wvDec(key, o){ return dec.decode(await crypto.subtle.decrypt({name:"AES-GCM", iv:fromB64(o.iv)}, key, fromB64(o.ct))); }
+const RP = () => location.hostname;
+async function prfGet(cfg){
+  const cred = await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rpId:RP(), userVerification:"required", timeout:60000,
+    allowCredentials:[{type:"public-key", id:fromB64(cfg.credId)}], extensions:{prf:{eval:{first:fromB64(cfg.salt)}}}}});
+  const r = cred.getClientExtensionResults(); const first = r && r.prf && r.prf.results && r.prf.results.first;
+  if(!first) throw new Error("noprf");
+  return aesFromBytes(new Uint8Array(first));
+}
+function ask(html, btns){ return new Promise((res,rej)=>dialog(html, btns.map(b=>({t:b.t, red:b.red, f:()=>b.f(res,rej)})))); }
+async function wvSetup(){
+  const canPasskey = !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext && location.protocol==="https:");
+  const way = await ask(`<b>保護完整卡號</b>${canPasskey?"建議用 Face ID：每次查看卡號都要先通過 Face ID。手機不支援的話，可以改設一組 App 密碼。":"請設一組 App 密碼，查看完整卡號時要輸入。"}`,
+    canPasskey ? [{t:"用密碼",f:r=>r("pin")},{t:"用 Face ID",f:r=>r("prf")}] : [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"設定密碼",f:r=>r("pin")}]);
+  if(way==="prf"){
+    try{
+      const salt = crypto.getRandomValues(new Uint8Array(32));
+      const cred = await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rp:{name:"卡包記賬", id:RP()},
+        user:{id:crypto.getRandomValues(new Uint8Array(16)), name:"卡包記賬", displayName:"卡包記賬"}, pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+        authenticatorSelection:{residentKey:"preferred", userVerification:"required"}, timeout:60000, extensions:{prf:{eval:{first:salt}}}}});
+      const r = cred.getClientExtensionResults();
+      if(!(r && r.prf && (r.prf.enabled || r.prf.results))) throw new Error("noprf");
+      const cfg = {mode:"prf", credId:toB64(cred.rawId), salt:toB64(salt)};
+      let key;
+      if(r.prf.results && r.prf.results.first) key = await aesFromBytes(new Uint8Array(r.prf.results.first));
+      else key = await ask("<b>再驗證一次 Face ID</b>完成卡號保護設定。", [{t:"取消",f:(r2,j)=>j(new Error("cancel"))},{t:"驗證",f:(r2,j)=>prfGet(cfg).then(r2,j)}]);
+      const v=WV.load(); v.cfg=cfg; WV.save(v); return key;
+    }catch(e){
+      if(e && e.message==="cancel") throw e;
+      await ask("<b>這支手機不能用 Face ID 保護</b>改用一組 App 密碼來保護卡號。", [{t:"好",f:r=>r()}]);
+    }
+  }
+  const pin = await ask(`<b>設定 App 密碼</b>至少 6 位。忘記密碼就看不到已存的完整卡號（其他資料不受影響）。
+    <div class="fg" style="margin-top:10px"><div class="fr"><input type="password" id="pin1" inputmode="numeric" autocomplete="off" style="text-align:left" placeholder="輸入密碼"></div>
+    <div class="fr"><input type="password" id="pin2" inputmode="numeric" autocomplete="off" style="text-align:left" placeholder="再輸入一次"></div></div>`,
+    [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"設定",f:(r,j)=>{ const a=$("pin1").value,b=$("pin2").value; if(a.length<6||a!==b){ toast(a.length<6?"密碼至少 6 位":"兩次輸入不一樣"); j(new Error("cancel")); } else r(a); }}]);
+  const salt = crypto.getRandomValues(new Uint8Array(16)); const key = await aesFromPin(pin, salt);
+  const v=WV.load(); v.cfg={mode:"pin", salt:toB64(salt), check:await wvEnc(key,"kabao")}; WV.save(v); return key;
+}
+async function wvKey(){
+  if(WV.key && Date.now()-WV.keyAt < 120000) return WV.key;
+  const v=WV.load(); let key;
+  if(!v.cfg) key = await wvSetup();
+  else if(v.cfg.mode==="prf"){
+    try{ key = await prfGet(v.cfg); }
+    catch(e){ key = await ask("<b>用 Face ID 解鎖</b>查看或修改完整卡號前要先驗證。", [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"驗證",f:(r,j)=>prfGet(v.cfg).then(r,j)}]); }
+  } else {
+    const pin = await ask(`<b>輸入 App 密碼</b><div class="fg" style="margin-top:10px"><div class="fr"><input type="password" id="pin0" inputmode="numeric" autocomplete="off" style="text-align:left" placeholder="密碼"></div></div>`,
+      [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"確定",f:r=>r($("pin0").value)}]);
+    key = await aesFromPin(pin, fromB64(v.cfg.salt));
+    try{ if(await wvDec(key, v.cfg.check)!=="kabao") throw 0; }catch(e){ throw new Error("密碼不對"); }
+  }
+  WV.key=key; WV.keyAt=Date.now(); return key;
+}
+const V = {
+  app(){ try{ return !!(A && A.vaultAvailable && A.vaultAvailable()); }catch(e){ return false; } },
+  ok(){ return V.app() || !!(window.crypto && crypto.subtle && window.isSecureContext); },
+  async put(id,d){
+    if(V.app()){ try{ return !!A.vaultPut(id,d); }catch(e){ return false; } }
+    const key=await wvKey(); const v=WV.load(); v.items[id]=await wvEnc(key,d); WV.save(v); return true;
+  },
+  has(id){ if(V.app()){ try{ return !!A.vaultHas(id); }catch(e){ return false; } } return !!(WV.load().items||{})[id]; },
+  del(id){ if(V.app()){ try{ A.vaultRemove(id); }catch(e){} return; } const v=WV.load(); if(v.items) delete v.items[id]; WV.save(v); },
+  clear(){ if(V.app()){ try{ A.vaultClear(); }catch(e){} return; } localStorage.removeItem(WV_KEY); WV.key=null; },
+};
+const revealWait = {};
+function reveal(id, cb){
+  if(!V.ok()) return toast("這個裝置不能查看完整卡號");
+  if(V.app()){ revealWait[id]=cb; A.reveal(id); return; }
+  wvKey().then(k=>wvDec(k, WV.load().items[id])).then(cb).catch(e=>{ if(!e || e.message!=="cancel") toast(e && /密碼/.test(e.message) ? e.message : "沒有通過驗證"); });
+}
+window.onReveal = function(id, num, st){
+  const cb=revealWait[id]; delete revealWait[id];
+  if(st==="nolock") return dialog("<b>先開啟螢幕鎖</b>為了保護卡號，要先在手機「設定」裡開啟指紋或螢幕鎖，才能查看完整卡號。",[{t:"知道了"}]);
+  if(st==="missing") return toast("找不到這張卡的完整卡號");
+  if(st!=="ok" || !num) return toast("沒有通過驗證");
+  cb && cb(num);
+};
+function copySecret(n){
+  if(A && A.copySecret){ try{ A.copySecret(n); toast("已複製，60 秒後自動清除"); }catch(e){} return; }
+  navigator.clipboard && navigator.clipboard.writeText(n).then(()=>{ toast("已複製"); setTimeout(()=>{ navigator.clipboard.writeText("").catch(()=>{}); },60000); }, ()=>toast("複製失敗"));
+}
+
+/* ================= bank statement import (UI) ================= */
+const IMP = {rows:[], files:[], card:"", flip:false, upd:false, info:""};
+function loadScript(src){ return new Promise((res,rej)=>{ if(document.querySelector(`script[data-src="${src}"]`)) return res();
+  const e=document.createElement("script"); e.src=src; e.dataset.src=src; e.onload=res; e.onerror=()=>rej(new Error("載入失敗："+src)); document.head.appendChild(e); }); }
+function b64ToU8(b){ const s=atob(b); const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+function u8ToB64(u){ let s=""; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+function progress(msg){ $("billBody").innerHTML=`<div class="empty" style="padding:60px 20px"><div class="ic">⏳</div><p>${esc(msg)}</p></div>`; }
+
+function startImport(cardId){
+  if(!D.cards.length){ toast("先新增一張卡吧"); return openCardForm(); }
+  IMP.want = cardId || S.open || "";
+  IMP.files=[]; IMP.expect=0;
+  if(A && A.pickFile){ A.pickFile(); return; }
+  $("fileIn").value=""; $("fileIn").setAttribute("multiple",""); $("fileIn").click();
+}
+/* Android hands each picked file over here, one call per file */
+window.onFilePicked = function(name, b64, st, idx, total){
+  if(st==="cancel") return;
+  if(st==="toobig") { toast(`「${name}」超過 10MB，請分開匯出`); }
+  else if(st!=="ok") { toast(`「${name||"檔案"}」讀不出來`); }
+  else IMP.files.push({name, u8:b64ToU8(b64)});
+  IMP.expect = +total || 1;
+  IMP.got = (IMP.got||0) + 1;
+  if(IMP.got >= IMP.expect){ IMP.got=0; if(IMP.files.length) processFiles(IMP.files); }
+};
+function readLocalFile(inp){
+  const fs=[...inp.files]; if(!fs.length) return;
+  Promise.all(fs.map(f=>f.arrayBuffer().then(b=>({name:f.name, u8:new Uint8Array(b)})))).then(processFiles);
+}
+
+async function processFiles(files){
+  openSheet("sh-bill"); progress("正在讀取檔案…");
+  const rows=[], notes=[]; let text="", credit=false;
+  for(let fi=0; fi<files.length; fi++){
+    const f=files[fi], kind=BI.sniff(f.name, f.u8), tag=files.length>1?`（${fi+1}/${files.length}）`:"";
+    try{
+      let got=[];
+      if(kind==="sheet" || kind==="text"){
+        progress("正在讀取表格"+tag+"…");
+        let tables=[];
+        if(kind==="text"){ const t=BI.decodeText(f.u8); text+=t+"\n"; tables=[BI.parseHTMLTable(t) || BI.parseCSV(t)]; }
+        else { await loadScript("xlsx.full.min.js");
+          const wb=XLSX.read(f.u8,{type:"array", cellDates:true, codepage:936});
+          tables=wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1, raw:true, defval:""}));
+          tables.forEach(t=>{ text+=t.slice(0,15).map(r=>r.join(" ")).join("\n")+"\n"; }); }
+        credit = credit || BI.looksLikeCreditBill(text);
+        for(const t of tables){ const r=BI.tableToRows(t,{positiveIsExpense:credit}); if(r && r.rows.length){ got=got.concat(r.rows); } }
+        if(!got.length) notes.push(`「${f.name}」裡沒有找到交易明細（要有日期和金額欄）`);
+      } else if(kind==="pdf"){
+        got = await readPdf(f, tag, t=>{ text+=t+"\n"; });
+        credit = credit || BI.looksLikeCreditBill(text);
+        if(!got.length) notes.push(`「${f.name}」裡沒有找到交易明細`);
+      } else if(kind==="image"){
+        got = await readImage(f, tag, t=>{ text+=t+"\n"; });
+        if(!got.length) notes.push(`「${f.name}」沒有辨識出賬單`);
+      }
+      got.forEach(r=>{ r.src=f.name; });
+      rows.push(...got);
+    }catch(e){
+      if(e && e.message==="cancel") { closeSheet("sh-bill"); return; }
+      notes.push(`「${f.name}」讀取失敗：${e && e.message || e}`);
+    }
+  }
+  // the same entry from two overlapping screenshots counts once
+  const seen=new Set(), uniq=[];
+  rows.forEach(r=>{ const k=r.date+"|"+r.amt+"|"+r.kind+"|"+r.desc; if(r.fromShot && seen.has(k)) return; seen.add(k); uniq.push(r); });
+  uniq.forEach(r=>{ r.cat = BI.guessCat(r.desc, r.kind); r.on=true; r.id=uid(); });
+  uniq.sort((a,b)=>b.date.localeCompare(a.date));
+  const l4=BI.findLast4(text);
+  const byL4 = l4 && D.cards.find(c=>c.last4===l4);
+  IMP.rows=uniq; IMP.flip=false; IMP.upd=false; IMP.notes=notes;
+  IMP.card = (byL4 && byL4.id) || IMP.want || lastCard() || D.cards[0].id;
+  IMP.l4 = l4; IMP.matched = !!byL4;
+  refreshDups(); drawBill();
+}
+function refreshDups(){ BI.markDups(IMP.rows, D.recs, IMP.card); IMP.rows.forEach(r=>{ if(r.dup && !r.touched) r.on=false; else if(!r.touched) r.on=true; }); }
+function drawBill(){
+  const R=IMP.rows, on=R.filter(r=>r.on), dups=R.filter(r=>r.dup).length;
+  const inc=on.filter(r=>r.kind==="income").reduce((a,r)=>a+r.amt,0), exp=on.filter(r=>r.kind==="expense").reduce((a,r)=>a+r.amt,0);
+  const c=D.cards.find(x=>x.id===IMP.card);
+  const notes=(IMP.notes||[]).map(n=>`<div class="hint" style="color:#C2410C;margin-top:6px">${esc(n)}</div>`).join("");
+  if(!R.length){ $("billBody").innerHTML=`<div class="empty"><div class="ic">🧾</div><p>沒有找到可以匯入的賬單。<br>可以試試銀行 App 匯出的 Excel、CSV 或 PDF，或賬單頁面的截圖。</p>${notes}</div>`; return; }
+  const list = R.slice(0,500).map((r,i)=>`<div class="imp-row ${r.on?"on":""} ${r.dup?"dup":""}">
+      <span class="ck" onclick="IMP.rows[${i}].on=!IMP.rows[${i}].on;IMP.rows[${i}].touched=true;drawBill();buzz(4)">${r.on?"✓":""}</span>
+      <div class="mid" onclick="editBillRow(${i})"><div class="t1">${catIcon(r.kind,r.cat)} ${esc(r.desc||r.cat)}</div>
+        <div class="t2">${r.date} · ${esc(r.cat)}${r.dup?" · <b>可能已經記過</b>":""}</div></div>
+      <div class="amt" onclick="editBillRow(${i})">${r.kind==="income"?`<span class="in">${money(r.amt,{sign:true,show:true})}</span>`:money(-r.amt,{show:true})}</div></div>`).join("");
+  $("billBody").innerHTML = `
+    <div class="sec" style="margin:4px 0 0"><div style="font-size:15px;font-weight:700">找到 ${R.length} 筆，已勾選 ${on.length} 筆</div>
+      <div class="hint" style="margin-top:4px">收入 ${plain(inc)} · 支出 ${plain(exp)}${dups?` · ${dups} 筆可能已經記過，沒有勾選`:""}</div>
+      ${IMP.l4?`<div class="hint" style="margin-top:4px">賬單裡的卡號尾號：${esc(IMP.l4)}${IMP.matched?"，已自動選好這張卡":"，卡包裡沒有這張卡"}</div>`:""}${notes}</div>
+    <div class="subk">記到哪張卡</div>
+    <div class="fg"><div class="cardpick">${D.cards.map(x=>`<button class="${x.id===IMP.card?"on":""}" onclick="IMP.card='${x.id}';refreshDups();drawBill()"><i style="background:${skinOf(x.skin).bg}"></i>${esc(cardShort(x))}</button>`).join("")}</div></div>
+    <div class="fg">
+      <div class="fr"><span class="lnk">收入和支出顛倒了</span><button class="toggle ${IMP.flip?"on":""}" onclick="flipBill()"></button></div>
+      <div class="fr"><span class="lnk">同時更新「${esc(c?cardShort(c):"")}」的餘額</span><button class="toggle ${IMP.upd?"on":""}" onclick="IMP.upd=!IMP.upd;drawBill()"></button></div>
+    </div>
+    <p class="hint" style="margin:6px 4px 0">${IMP.upd?"匯入後卡片餘額會跟著這些賬單加減。":"預設不改餘額：舊賬單通常已經算在你填的餘額裡了。"} 點一筆可以修改。</p>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="sbtn" onclick="IMP.rows.forEach(r=>{r.on=true;r.touched=true});drawBill()">全選</button><button class="sbtn" onclick="IMP.rows.forEach(r=>{r.on=false;r.touched=true});drawBill()">全不選</button></div>
+    <div class="sec" style="margin:10px 0 0;padding:2px 14px">${list}</div>
+    ${R.length>500?`<p class="hint" style="margin-top:8px">只顯示前 500 筆，其餘 ${R.length-500} 筆也會照勾選狀態匯入。</p>`:""}
+    <div style="height:30px"></div>`;
+  pickInView();
+}
+function pickInView(){ setTimeout(()=>document.querySelectorAll(".sheet.on .cardpick .on").forEach(e=>{ const p=e.parentElement; p.scrollLeft = e.offsetLeft - (p.clientWidth-e.offsetWidth)/2; }),0); }
+function flipBill(){ IMP.flip=!IMP.flip; IMP.rows.forEach(r=>{ r.kind = r.kind==="income"?"expense":"income"; r.cat=BI.guessCat(r.desc,r.kind); }); refreshDups(); drawBill(); }
+function editBillRow(i){
+  const r=IMP.rows[i]; if(!r) return;
+  const cats=(r.kind==="income"?ICATS:ECATS).map(c=>`<option ${c[0]===r.cat?"selected":""}>${c[0]}</option>`).join("");
+  dialog(`<b>修改這筆</b>
+    <div class="fg" style="text-align:left;margin-top:8px">
+      <div class="fr"><label>日期</label><input type="date" id="be-date" value="${r.date}"></div>
+      <div class="fr"><label>金額</label><input id="be-amt" inputmode="decimal" value="${r.amt}"></div>
+      <div class="fr"><label>收支</label><select id="be-kind"><option value="expense" ${r.kind==="expense"?"selected":""}>支出</option><option value="income" ${r.kind==="income"?"selected":""}>收入</option></select></div>
+      <div class="fr"><label>分類</label><select id="be-cat">${cats}</select></div>
+      <div class="fr"><label>說明</label><input id="be-desc" value="${esc(r.desc)}"></div>
+    </div>`, [{t:"刪除這筆",red:true,f:()=>{ IMP.rows.splice(i,1); drawBill(); }},{t:"好",f:()=>{
+      const a=round2(parseFloat($("be-amt").value)); const d=$("be-date").value;
+      if(a>0) r.amt=a; if(d) r.date=d;
+      const k=$("be-kind").value; if(k!==r.kind){ r.kind=k; r.cat=BI.guessCat(r.desc,k); } else r.cat=$("be-cat").value;
+      r.desc=$("be-desc").value.trim(); r.touched=true; r.on=true; refreshDups(); r.on=true; drawBill(); }}]);
+}
+function saveBill(){
+  const on=IMP.rows.filter(r=>r.on);
+  if(!on.length) return toast("沒有勾選任何一筆");
+  const card=IMP.card, now=Date.now();
+  on.forEach((r,i)=>{ const rec={id:uid()+i, ts:now+i, kind:r.kind, amt:r.amt, cat:r.cat, card, to:"", date:r.date, note:r.desc, src:"import", nobal:!IMP.upd};
+    applyRec(rec,1); D.recs.push(rec); });
+  save(); closeSheet("sh-bill"); toast(`已匯入 ${on.length} 筆`); buzz(15);
+  S.month=on.map(r=>r.date).sort().pop().slice(0,7); S.lcard=card; go("ledger");
+}
+
+/* ---------- PDF (pdf.js, on the phone; password asked here, never saved) ---------- */
+function askPassword(name, again){
+  return new Promise((res,rej)=>{
+    dialog(`<b>${again?"密碼不對，再試一次":"這個 PDF 有密碼"}</b>「${esc(name)}」<br><span class="hint">銀行賬單的密碼通常是身分證後 6 位或生日。密碼只用來打開這份檔案，不會儲存。</span>
+      <div class="fg" style="margin-top:10px"><div class="fr"><input type="password" id="pdfpw" autocomplete="off" style="text-align:left" placeholder="輸入密碼"></div></div>`,
+      [{t:"取消",f:()=>rej(new Error("cancel"))},{t:"打開",f:()=>res($("pdfpw").value)}]);
+    setTimeout(()=>{ const e=$("pdfpw"); e && e.focus(); },100);
+  });
+}
+async function readPdf(f, tag, addText){
+  progress("正在打開 PDF"+tag+"…");
+  await loadScript("pdf/pdf.min.js"); await loadScript("pdf/pdf.worker.min.js");
+  const lib=window.pdfjsLib;
+  let pw=undefined, doc=null, tries=0;
+  while(!doc){
+    try{ doc = await lib.getDocument({data:f.u8.slice(), password:pw, cMapUrl:"pdf/cmaps/", cMapPacked:true, CMapReaderFactory: A ? AssetCMapFactory : undefined, isEvalSupported:false, useSystemFonts:true}).promise; }
+    catch(e){ if(e && e.name==="PasswordException"){ pw = await askPassword(f.name, tries++>0); progress("正在打開 PDF"+tag+"…"); } else throw e; }
+  }
+  let rows=[], scanned=[];
+  for(let p=1;p<=doc.numPages;p++){
+    progress(`正在讀取 PDF 第 ${p}/${doc.numPages} 頁${tag}…`);
+    const page=await doc.getPage(p); const vp=page.getViewport({scale:1});
+    const tc=await page.getTextContent();
+    const items=tc.items.filter(it=>it.str && it.str.trim()).map(it=>({t:it.str, x:it.transform[4], y:vp.height-it.transform[5], w:it.width, h:Math.abs(it.transform[3])||10}));
+    if(items.length<5){ scanned.push(page); continue; }
+    const lines=BI.groupLines(items); addText(lines.map(l=>l.text).join("\n"));
+    rows=rows.concat(BI.linesToRows(lines,{positiveIsExpense:BI.looksLikeCreditBill(lines.map(l=>l.text).join(" "))}));
+  }
+  // pages that are pictures (scanned statements): read them like screenshots
+  for(let i=0;i<scanned.length;i++){
+    progress(`正在辨識掃描頁 ${i+1}/${scanned.length}${tag}…`);
+    const page=scanned[i], vp=page.getViewport({scale:2});
+    const cv=document.createElement("canvas"); cv.width=vp.width; cv.height=vp.height;
+    await page.render({canvasContext:cv.getContext("2d"), viewport:vp}).promise;
+    const lines=await ocrCanvas(cv, m=>progress(m+tag)); addText(lines.map(l=>l.t).join("\n"));
+    rows=rows.concat(rowsFromOcr(lines, cv.height));
+  }
+  return rows;
+}
+/* cMaps (for Chinese fonts) come out of the APK through the bridge, since the page can't fetch file:// */
+class AssetCMapFactory{
+  constructor(o){ this.baseUrl=o && o.baseUrl; this.isCompressed=o && o.isCompressed; }
+  async fetch({name}){ const b=A.readAsset("pdf/cmaps/"+name+".bcmap"); if(!b) throw new Error("cmap "+name);
+    return {cMapData:b64ToU8(b), compressionType:1}; }
+}
+
+/* ---------- screenshots ---------- */
+function rowsFromOcr(lines, h){
+  const a = BI.parseShot(lines, today(), h);
+  const b = BI.linesToRows(BI.groupLines(lines.map(l=>({t:l.t, x:l.x, y:l.y+l.h/2, w:l.w, h:l.h}))), {});
+  const best = b.length > a.length ? b : a;
+  best.forEach(r=>r.fromShot=true);
+  return best;
+}
+async function readImage(f, tag, addText){
+  progress("正在辨識截圖"+tag+"…");
+  const blob=new Blob([f.u8]); const url=URL.createObjectURL(blob);
+  const im=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error("圖片打不開（HEIC 請先轉成 JPG 或改用截圖）")); i.src=url; });
+  let W=im.naturalWidth, H=im.naturalHeight; const k = W>1440 ? 1440/W : 1; W=Math.round(W*k); H=Math.round(H*k);
+  // very long screenshots are read in overlapping pieces
+  const PIECE=2600, OVER=220; let all=[];
+  for(let y0=0; y0<H; y0+=PIECE-OVER){
+    const h=Math.min(PIECE, H-y0);
+    const cv=document.createElement("canvas"); cv.width=W; cv.height=h;
+    cv.getContext("2d").drawImage(im, 0, y0/k, W/k, h/k, 0, 0, W, h);
+    const lines=await ocrCanvas(cv, m=>progress(m+tag));
+    lines.forEach(l=>{ l.y+=y0; if(!all.some(o=>o.t===l.t && Math.abs(o.y-l.y)<20 && Math.abs(o.x-l.x)<20)) all.push(l); });
+    if(y0+h>=H) break;
+  }
+  URL.revokeObjectURL(url);
+  addText(all.map(l=>l.t).join("\n"));
+  return rowsFromOcr(all, H);
+}
+/* Android: ML Kit on the phone. iPhone / browser: Tesseract with the model shipped next to the page. */
+const ocrWait={};
+window.__ocrDone=(id,json,err)=>{ const c=ocrWait[id]; delete ocrWait[id]; if(c) c(json?JSON.parse(json):null, err); };
+let tessWorker=null;
+async function ocrCanvas(cv, say){
+  if(A && A.ocr){
+    const b64=cv.toDataURL("image/jpeg",.92).split(",")[1], id=uid();
+    return await new Promise((res,rej)=>{ const t=setTimeout(()=>{ delete ocrWait[id]; rej(new Error("辨識逾時")); },90000);
+      ocrWait[id]=(lines,err)=>{ clearTimeout(t); lines?res(lines):rej(new Error(err||"辨識失敗")); }; A.ocr(id,b64); });
+  }
+  if(!window.Tesseract){ say("正在準備辨識（第一次較慢）…"); await loadScript("tess/tesseract.min.js"); }
+  if(!tessWorker){
+    say("正在載入中文辨識模型…");
+    const base=new URL("tess/", location.href).href;
+    tessWorker = await Tesseract.createWorker(["chi_sim","eng"], 1, {workerPath:base+"worker.min.js", corePath:base, langPath:base+"lang", gzip:true,
+      logger:m=>{ if(m.status==="recognizing text") say("正在辨識… "+Math.round(m.progress*100)+"%"); }});
+    await tessWorker.setParameters({tessedit_pageseg_mode:"6", preserve_interword_spaces:"1"});
+  }
+  const {data}=await tessWorker.recognize(cv);
+  return (data.lines||[]).map(l=>({t:l.text.replace(/\s+/g," ").trim(), x:l.bbox.x0, y:l.bbox.y0, w:l.bbox.x1-l.bbox.x0, h:l.bbox.y1-l.bbox.y0}));
+}
+
 /* ================= boot ================= */
+if(!A && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 try{ if(D.set.secure && A) A.setSecure(true); }catch(e){}
 let scT; $("v-cards").addEventListener("scroll",()=>{ if(!STK.on) return; STK.scrolling=true; requestAnimationFrame(pile); clearTimeout(scT); scT=setTimeout(()=>{STK.scrolling=false;},120); }, {passive:true});
 let rz; window.addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(S.view==="cards") renderCards(); },150); });
