@@ -249,6 +249,24 @@ input,select,textarea{font:inherit;color:inherit}
 .numrow .n{flex:1;font-size:17px;font-weight:700;letter-spacing:1.5px}
 .sbtn{padding:7px 12px;border-radius:10px;background:#F2F2F7;font-size:13px;font-weight:700}
 .sbtn.pri{background:#111;color:#fff}
+.ov{position:fixed;inset:0;z-index:35;background:radial-gradient(120% 90% at 50% 30%,#F7F7FA,#DADAE0);display:none;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.ov.on{display:block;animation:fade .25s ease}
+.ov .stage{position:absolute;inset:0;touch-action:none}
+.ov .plane{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform}
+.ov .wtile{position:absolute;transition:transform .2s}
+.ov .wtile .bc{box-shadow:0 10px 26px rgba(0,0,0,.25)}
+.ov .wtile.pick{transform:scale(1.08)}
+.ov .ftile{position:absolute;left:50%;top:0;will-change:transform,opacity;transform-origin:50% 50%}
+.ov .ftile .bc{transition:box-shadow .2s}
+.ov .flabel{position:absolute;left:16px;top:calc(18px + env(safe-area-inset-top));text-align:left;pointer-events:none;z-index:1100;max-width:60%}
+.ov .flabel b{display:block;font-size:16px}
+.ov .flabel span{display:block;font-size:13px;color:var(--sub);margin-top:3px}
+.ov .otools{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));display:flex;gap:10px;z-index:1200}
+.ov .ob{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.ov .ob svg{width:21px;height:21px;stroke:#222;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ov .oclose{position:absolute;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));margin-left:-28px;width:56px;height:56px;z-index:1200}
+.ovon .fab,.ovon .tabs{display:none}
+.bc .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:rgba(20,20,22,.88);color:#fff;padding:12px 18px;border-radius:14px;
   font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:80%;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -283,6 +301,8 @@ input,select,textarea{font:inherit;color:inherit}
 <section class="view" id="v-cards">
   <div class="hd"><h1>卡包</h1>
     <div class="acts">
+      <button class="ib" onclick="openView('flow')" aria-label="卡片展示"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2.5"/><path d="M6 6h12M8 3.5h8"/></svg></button>
+      <button class="ib" onclick="openView('wall')" aria-label="卡片牆"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="4" width="8" height="6" rx="1.5"/><rect x="3" y="14" width="8" height="6" rx="1.5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/></svg></button>
       <button class="ib" onclick="toggleListMode()" aria-label="切換顯示" id="modeBtn"></button>
       <button class="ib" onclick="addChooser()" aria-label="新增"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
@@ -340,6 +360,8 @@ input,select,textarea{font:inherit;color:inherit}
       <div class="fr credit-only"><label>信用額度</label><input id="f-limit" inputmode="decimal" placeholder="0.00"></div>
       <div class="fr credit-only"><label>賬單日</label><select id="f-bill"></select></div>
       <div class="fr credit-only"><label>還款日</label><select id="f-due"></select></div>
+      <div class="fr card-only"><label>卡面照片</label><span style="flex:1"></span><span id="photoBtns" style="display:flex;gap:6px"></span></div>
+      <div class="hint card-only" style="padding:0 14px 10px">可以拍自己的卡當卡面。拍之前請遮住卡號；照片會加密存在這支手機，不會放進備份。</div>
       <div class="fr card-only"><label>卡組織</label><select id="f-net" onchange="cardPreview()">
         <option value="">不顯示</option><option>UnionPay</option><option>VISA</option><option>Mastercard</option><option>AMEX</option><option>JCB</option></select></div>
     </div>
@@ -388,6 +410,7 @@ input,select,textarea{font:inherit;color:inherit}
   <div class="sh"><button onclick="closeSheet('sh-bill')">取消</button><h2>匯入賬單</h2><button class="ok" onclick="saveBill()">匯入</button></div>
   <div class="sb" id="billBody"></div>
 </div>
+<input type="file" id="photoIn" accept="image/*" style="display:none" onchange="readPhotoFile(this)">
 <input type="file" id="fileIn" accept=".csv,.txt,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="readLocalFile(this)">
 
 <div class="sheet" id="sh-imp">
@@ -397,6 +420,13 @@ input,select,textarea{font:inherit;color:inherit}
     <p class="hint" style="margin-top:6px">把之前匯出的備份文字貼在下面，按「匯入」。現在的資料會被備份裡的內容取代。</p>
     <div class="fg"><div class="fr"><textarea id="impText" style="height:220px;text-align:left" placeholder="貼上備份文字"></textarea></div></div>
   </div>
+</div>
+
+<div class="ov" id="ov">
+  <div class="stage" id="ovStage"></div>
+  <div class="otools"><button class="ob" id="ovSwitch" onclick="switchView()" aria-label="切換顯示"></button>
+    <button class="ob" onclick="viewFilter()" aria-label="篩選"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+  <button class="ob oclose" onclick="closeView()" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
 <div class="dlgmask" id="dlgmask" onclick="closeDialog()"></div>
@@ -541,7 +571,7 @@ function tileInner(c){
   return defIcon(c);
 }
 function tileHtml(c, sm){ const sk=skinOf(c.skin); return `<span class="tile${sm?" sm":""}${sk.light?" lt":""}" style="background:${sk.bg}">${tileInner(c)}</span>`; }
-function thumb(c){ return isCard(c) ? `<div class="mini" style="background:${skinOf(c.skin).bg}"></div>` : tileHtml(c); }
+function thumb(c){ return isCard(c) ? (PHOTOS[c.id] ? `<div class="mini" style="background:center/cover url('${PHOTOS[c.id]}')"></div>` : `<div class="mini" style="background:${skinOf(c.skin).bg}"></div>`) : tileHtml(c); }
 function chipMark(c){ return isCard(c) ? `<i style="background:${skinOf(c.skin).bg}"></i>` : tileHtml(c, true); }
 const SKINS = [
   {id:"red",    bg:"linear-gradient(135deg,#C8102E,#8E0A1F)"},
@@ -773,7 +803,7 @@ function faceHtml(c, extraStyle=""){
       <div class="tail">${c.last4?"•••• "+esc(c.last4):""}</div></div>
     <div class="chip"></div><div class="nfc"><svg viewBox="0 0 24 24"><path d="M8.5 7a7 7 0 0 1 0 10M12 4.5a11 11 0 0 1 0 15M5 9.5a3.5 3.5 0 0 1 0 5"/></svg></div>
     <div class="no num">•••• •••• •••• ${esc(c.last4||"····")}</div>
-    <div class="foot"><span class="kind">${kindOf(c.kind).name}</span>${net}</div></div>`;
+    <div class="foot"><span class="kind">${kindOf(c.kind).name}</span>${net}</div>${(c.photoUrl||PHOTOS[c.id])?`<img class="photo" alt="" src="${c.photoUrl||PHOTOS[c.id]}">`:""}</div>`;
 }
 function rowHtml(c){
   const k=kindOf(c.kind);
@@ -909,7 +939,7 @@ function delCard(id){
   const c=D.cards.find(x=>x.id===id); if(!c) return;
   const n=D.recs.filter(r=>r.card===id||r.to===id).length;
   confirmBox(`<b>刪除「${esc(cardTitle(c))}」？</b>${n?`這張卡的 ${n} 筆賬單也會一起刪除。`:""}刪除後不能復原。`, "刪除", ()=>{
-    D.cards=D.cards.filter(x=>x.id!==id); D.recs=D.recs.filter(r=>r.card!==id&&r.to!==id); V.del(id); S.open=null; save(); render(); toast("已刪除");
+    D.cards=D.cards.filter(x=>x.id!==id); D.recs=D.recs.filter(r=>r.card!==id&&r.to!==id); V.del(id); PH.del(id); S.open=null; save(); render(); toast("已刪除");
   });
 }
 
@@ -938,7 +968,7 @@ function openCardForm(id, mode, mode2){
   document.querySelectorAll(".acct-only").forEach(e=>e.style.display=am?"":"none");
   const vok=V.ok() && !am, has = c && vok && V.has(c.id);
   document.querySelectorAll(".vault-only").forEach(e=>e.style.display=vok?"":"none");
-  $("f-num").value=""; S.form.numDel=false; S.form.numShown=false;
+  $("f-num").value=""; S.form.numDel=false; S.form.numShown=false; S.form.photo=undefined; drawPhotoRow();
   if(vok){ $("f-numsaved").style.display = has?"":"none"; $("f-num").parentElement.style.display = has?"none":""; }
   drawFormChips(); cardPreview(); openSheet("sh-card");
 }
@@ -964,7 +994,8 @@ function cardPreview(){
     const pv={bank:$("f-bank").value.trim(), badge:S.form.badge, icon:S.form.icon, kind:S.form.kind, skin:S.form.skin};
     $("cardPreview").innerHTML = `<div class="acctcard ${sk.light?"light":""}" style="background:${sk.bg}"><span class="tile">${tileInner(pv)}</span><span class="k">${k.name}</span>
       <div class="n">${esc($("f-bank").value.trim()||"賬戶名稱")}</div><div class="s">${esc($("f-prod").value.trim())}</div></div>`; return; }
-  $("cardPreview").innerHTML = faceHtml({bank:$("f-bank").value.trim(), prod:$("f-prod").value.trim(), last4:$("f-last4").value, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value});
+  const ph = S.form.photo===null ? "" : (S.form.photo || (S.form.editId && PHOTOS[S.form.editId]) || "");
+  $("cardPreview").innerHTML = faceHtml({photoUrl:ph, bank:$("f-bank").value.trim(), prod:$("f-prod").value.trim(), last4:$("f-last4").value, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value});
 }
 /* 12+ plain lowercase words (a wallet recovery phrase) or a long random key */
 function looksLikeSecret(s){ s=String(s||""); const w=s.toLowerCase().match(/\b[a-z]{3,8}\b/g)||[];
@@ -1000,6 +1031,11 @@ function saveCard2(num){
   }
   const cid=S.open;
   if(!num && (S.form.numDel || S.form.numShown)) V.del(cid);
+  if(S.form.mode!=="acct" && S.form.photo!==undefined){
+    const card=D.cards.find(x=>x.id===cid);
+    if(S.form.photo===null){ PH.del(cid); card.hasPhoto=false; }
+    else { PHOTOS[cid]=S.form.photo; card.hasPhoto=true; PH.put(cid, S.form.photo).then(ok=>{ if(!ok){ card.hasPhoto=false; delete PHOTOS[cid]; save(); toast("照片沒有存成功"); render(); } }); }
+  }
   save(); closeSheet("sh-card"); buzz(15);
   if(S.form.mode==="acct"){ S.open=null; if(S.view==="home") render(); else { S.type=S.form.kind; go("cards"); } }
   else if(S.view!=="cards") go("cards"); else render();
@@ -1116,6 +1152,7 @@ function openSheet(id){ $(id).classList.add("on"); $("mask").classList.add("on")
 function closeSheet(id){ $(id).classList.remove("on"); const i=openStack.indexOf(id); if(i>=0) openStack.splice(i,1); if(!openStack.length) $("mask").classList.remove("on"); }
 function closeTop(){ if(openStack.length) closeSheet(openStack[openStack.length-1]); }
 window.onAndroidBack = function(){
+  if(OV.mode && !$("dlg").classList.contains("on")){ closeView(); return true; }
   if($("dlg").classList.contains("on")){ closeDialog(); return true; }
   if(openStack.length){ closeTop(); return true; }
   if(S.view==="cards" && S.open){ S.open=null; renderCards(); return true; }
@@ -1148,7 +1185,7 @@ function drawSettings(){
       <div class="fr"><button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
     </div>
     <div class="safe">🔒<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
-    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.3 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.4 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
 }
 function setSecure(on){ D.set.secure=on; save(); try{ A && A.setSecure(on); }catch(e){} drawSettings(); toast(on?"已開啟防截圖":"已關閉防截圖"); }
 function doExport(){
@@ -1169,7 +1206,7 @@ function doImport(){
 }
 function wipeAll(){
   confirmBox("<b>清除全部資料？</b>所有卡片和賬單都會被刪除，不能復原。", "清除", ()=>{
-    confirmBox("<b>再確認一次</b>真的要清除嗎？", "全部清除", ()=>{ D=blank(); V.clear(); save(); closeSheet("sh-set"); S.open=null; render(); toast("已清除"); });
+    confirmBox("<b>再確認一次</b>真的要清除嗎？", "全部清除", ()=>{ D=blank(); V.clear(); PH.clear(); save(); closeSheet("sh-set"); S.open=null; render(); toast("已清除"); });
   });
 }
 function loadDemo(){
@@ -1328,6 +1365,7 @@ function startImport(cardId){
 }
 /* Android hands each picked file over here, one call per file */
 window.onFilePicked = function(name, b64, st, idx, total){
+  if(IMP.purpose==="photo"){ if(st==="ok" && +idx===0) makePhoto(b64ToU8(b64)); else if(st!=="ok" && st!=="cancel") toast("圖片讀不出來"); if(+idx>=+total-1 || st==="cancel") IMP.purpose=""; return; }
   if(st==="cancel") return;
   if(st==="toobig") { toast(`「${name}」超過 10MB，請分開匯出`); }
   else if(st!=="ok") { toast(`「${name||"檔案"}」讀不出來`); }
@@ -1538,7 +1576,167 @@ async function ocrCanvas(cv, say){
   return (data.lines||[]).map(l=>({t:l.text.replace(/\s+/g," ").trim(), x:l.bbox.x0, y:l.bbox.y0, w:l.bbox.x1-l.bbox.x0, h:l.bbox.y1-l.bbox.y0}));
 }
 
+/* ================= full-screen card views: card wall + card flow ================= */
+const OV = {mode:null, filter:"all", raf:0};
+function ovCards(){ return D.cards.filter(c=>isCard(c) && (OV.filter==="all" || c.kind===OV.filter)); }
+function openView(mode){
+  if(!D.cards.some(isCard)) return toast("先新增一張銀行卡吧");
+  OV.mode=mode; $("ov").classList.add("on"); document.body.classList.add("ovon"); buzz(8);
+  mode==="wall" ? buildWall() : buildFlow();
+}
+function closeView(){ cancelAnimationFrame(OV.raf); $("ov").classList.remove("on"); document.body.classList.remove("ovon"); OV.mode=null; $("ovStage").innerHTML=""; }
+function switchView(){ cancelAnimationFrame(OV.raf); openView(OV.mode==="wall"?"flow":"wall"); }
+function viewFilter(){
+  const set=f=>{ OV.filter=f; OV.mode==="wall"?buildWall():buildFlow(); };
+  dialog("<b>顯示哪些卡</b>", [{t:"全部",f:()=>set("all")},{t:"儲蓄卡",f:()=>set("debit")},{t:"信用卡",f:()=>set("credit")}]);
+}
+function ovOpenCard(id){ closeView(); openCard(id); }
+function ovIcons(){
+  $("ovSwitch").innerHTML = OV.mode==="wall"
+    ? '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2.5"/><path d="M6 6h12M8 3.5h8"/></svg>'
+    : '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="4" width="8" height="6" rx="1.5"/><rect x="3" y="14" width="8" height="6" rx="1.5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/></svg>';
+}
+/* drag helper: calls move(dx,dy) while dragging, end(vx,vy) on release, tap(target) for a short touch */
+function dragOn(el, h){
+  let sx=0, sy=0, lx=0, ly=0, lt=0, vx=0, vy=0, down=false, moved=false, tgt=null;
+  el.onpointerdown = e=>{ down=true; moved=false; tgt=e.target; sx=lx=e.clientX; sy=ly=e.clientY; lt=performance.now(); vx=vy=0; cancelAnimationFrame(OV.raf); el.setPointerCapture(e.pointerId); h.start && h.start(); };
+  el.onpointermove = e=>{ if(!down) return; const t=performance.now(), dx=e.clientX-lx, dy=e.clientY-ly;
+    if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>8) moved=true;
+    const dt=Math.max(1,t-lt); vx=.8*(dx/dt)+.2*vx; vy=.8*(dy/dt)+.2*vy; lx=e.clientX; ly=e.clientY; lt=t; h.move(dx,dy); };
+  el.onpointerup = el.onpointercancel = e=>{ if(!down) return; down=false; if(!moved && h.tap) h.tap(tgt); else h.end(vx,vy); };
+  el.onwheel = e=>{ e.preventDefault(); h.move(-e.deltaX, -e.deltaY); clearTimeout(el._w); el._w=setTimeout(()=>h.end(0,0),120); };
+}
+
+/* ---- card wall: a tilted plane of cards you drag around ---- */
+function buildWall(){
+  ovIcons();
+  const cards=ovCards(); const st=$("ovStage");
+  if(!cards.length){ st.innerHTML=`<div class="empty" style="padding-top:40vh">沒有符合的卡</div>`; return; }
+  const W=Math.min(window.innerWidth*.5, 260), H=W/1.586, G=W*.12, COLS=5, ROWS=Math.max(8, Math.ceil(30/COLS));
+  let html=`<div class="plane" id="plane">`, n=0;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const card=cards[n++ % cards.length];
+    const x=c*(W+G)+(r%2?(W+G)/2:0), y=r*(H+G);
+    html+=`<div class="wtile" data-id="${card.id}" style="width:${W}px;height:${H}px;left:${x}px;top:${y}px"><div style="width:340px;transform:scale(${W/340});transform-origin:0 0">${faceHtml(card,"position:relative")}</div></div>`;
+  }
+  st.innerHTML=html+`</div>`;
+  const pw=COLS*(W+G)+W, ph=ROWS*(H+G);
+  const p=$("plane"); p.style.width=pw+"px"; p.style.height=ph+"px";
+  let x=-(pw-window.innerWidth)/2, y=-(ph-window.innerHeight)/2;
+  const lim=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const minX=-(pw-window.innerWidth*.6), maxX=window.innerWidth*.1, minY=-(ph-window.innerHeight*.6), maxY=window.innerHeight*.1;
+  const put=()=>{ p.style.transform=`translate(${x}px,${y}px) rotate(-14deg)`; };
+  put();
+  dragOn(st, {
+    move:(dx,dy)=>{ x=lim(x+dx,minX-80,maxX+80); y=lim(y+dy,minY-80,maxY+80); put(); },
+    end:(vx,vy)=>{ let ax=vx*16, ay=vy*16;
+      const step=()=>{ ax*=.94; ay*=.94; x+=ax; y+=ay;
+        if(x<minX) x+= (minX-x)*.2; if(x>maxX) x-= (x-maxX)*.2; if(y<minY) y+=(minY-y)*.2; if(y>maxY) y-=(y-maxY)*.2;
+        put(); if(Math.abs(ax)+Math.abs(ay)>.3 || x<minX-1||x>maxX+1||y<minY-1||y>maxY+1) OV.raf=requestAnimationFrame(step); };
+      OV.raf=requestAnimationFrame(step); },
+    tap:t=>{ const w=t.closest && t.closest(".wtile"); if(w){ w.classList.add("pick"); buzz(10); setTimeout(()=>ovOpenCard(w.dataset.id),180); } },
+  });
+}
+
+/* ---- card flow: a vertical stack, the middle card big in front ---- */
+function buildFlow(){
+  ovIcons();
+  const cards=ovCards(); const st=$("ovStage");
+  if(!cards.length){ st.innerHTML=`<div class="empty" style="padding-top:40vh">沒有符合的卡</div>`; return; }
+  const W=Math.min(window.innerWidth*.84, 420), H=W/1.586;
+  st.innerHTML = cards.map((c,i)=>`<div class="ftile" data-i="${i}" style="width:${W}px;margin-left:${-W/2}px;margin-top:${-H/2}px">${faceHtml(c,"position:relative")}</div>`).join("")
+    + `<div class="flabel" id="flabel"></div>`;
+  const els=[...st.querySelectorAll(".ftile")];
+  let pos=Math.min(OV.flowPos||0, cards.length-1), last=-1;
+  const cy=window.innerHeight*.43;
+  const layout=()=>{
+    els.forEach((el,i)=>{
+      const d=i-pos, a=Math.abs(d), s=Math.sign(d);
+      const off = a<1 ? a*H*.64 : H*.64 + (Math.min(a,4.5)-1)*H*(d>0?.16:.2);
+      const y = s*off, sc = a<1 ? 1-a*.1 : Math.max(.6, .9-(a-1)*.07);
+      const op = a>3.6 ? Math.max(0, 1-(a-3.6)*1.5) : 1;
+      el.style.transform=`translate3d(0,${cy+y}px,0) scale(${sc})`;
+      el.style.opacity=op; el.style.zIndex=1000-Math.round(a*10);
+      el.firstElementChild.style.boxShadow = a<.5 ? "0 18px 40px rgba(0,0,0,.35)" : "0 4px 12px rgba(0,0,0,.18)";
+      el.style.filter = a<.6 ? "none" : `brightness(${Math.max(.82, 1-a*.05)})`;
+    });
+    const k=Math.round(pos);
+    if(k!==last){ last=k; if(cards[k]){ const c=cards[k];
+      $("flabel").innerHTML=`<b>${esc(cardTitle(c))}</b><span>${esc(kindOf(c.kind).name)}${c.last4?" · "+esc(c.last4):""} · ${money(c.kind==="credit"?-c.bal:c.bal)}</span>`; } buzz(4); }
+    OV.flowPos=pos;
+  };
+  const clamp=v=>Math.max(-.4, Math.min(cards.length-.6, v));
+  const snap=(target)=>{ target=Math.max(0,Math.min(cards.length-1,Math.round(target)));
+    const step=()=>{ pos+= (target-pos)*.18; if(Math.abs(target-pos)<.002){ pos=target; layout(); return; } layout(); OV.raf=requestAnimationFrame(step); };
+    OV.raf=requestAnimationFrame(step); };
+  layout();
+  dragOn(st, {
+    move:(dx,dy)=>{ pos=clamp(pos - dy/(H*.55)); layout(); },
+    end:(vx,vy)=>snap(pos - vy*260/(H*.55)),
+    tap:t=>{ const f=t.closest && t.closest(".ftile"); if(!f) return; const i=+f.dataset.i;
+      if(Math.abs(i-pos)<.5){ buzz(10); ovOpenCard(cards[i].id); } else snap(i); },
+  });
+}
+
+/* ---- your own card photo as the card face ----
+   Android: encrypted by the Keystore (bridge). iPhone / browser: AES-GCM in IndexedDB with a key the
+   browser keeps as non-extractable. Never in localStorage or the backup export. */
+const PHOTOS = {};
+const PH = {
+  idb: null,
+  db(){ if(this.idb) return this.idb; this.idb = new Promise((res,rej)=>{ const r=indexedDB.open("kabao",1);
+    r.onupgradeneeded=()=>{ r.result.createObjectStore("photos"); r.result.createObjectStore("keys"); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); return this.idb; },
+  async tx(store, mode, fn){ const db=await this.db(); return new Promise((res,rej)=>{ const t=db.transaction(store,mode); const q=fn(t.objectStore(store)); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>rej(t.error); }); },
+  async key(){ let k=await this.tx("keys","readonly",s=>s.get("photo")); if(k) return k;
+    k=await crypto.subtle.generateKey({name:"AES-GCM",length:256}, false, ["encrypt","decrypt"]); await this.tx("keys","readwrite",s=>s.put(k,"photo")); return k; },
+  async put(id, dataUrl){
+    if(A && A.photoPut){ try{ return !!A.photoPut(id, dataUrl); }catch(e){ return false; } }
+    const k=await this.key(), iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv}, k, new TextEncoder().encode(dataUrl));
+    await this.tx("photos","readwrite",s=>s.put({iv, ct}, id)); return true;
+  },
+  async get(id){
+    if(A && A.photoGet){ try{ return A.photoGet(id) || ""; }catch(e){ return ""; } }
+    const o=await this.tx("photos","readonly",s=>s.get(id)); if(!o) return "";
+    const k=await this.key(); return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:o.iv}, k, o.ct));
+  },
+  async del(id){ delete PHOTOS[id]; if(A && A.photoDel){ try{ A.photoDel(id); }catch(e){} return; } try{ await this.tx("photos","readwrite",s=>s.delete(id)); }catch(e){} },
+  async clear(){ Object.keys(PHOTOS).forEach(k=>delete PHOTOS[k]); if(A) return; try{ await this.tx("photos","readwrite",s=>s.clear()); }catch(e){} },
+};
+async function loadPhotos(){
+  const L=D.cards.filter(c=>c.hasPhoto && !PHOTOS[c.id]); if(!L.length) return;
+  for(const c of L){ try{ const u=await PH.get(c.id); if(u) PHOTOS[c.id]=u; }catch(e){} }
+  render();
+}
+function pickPhoto(){
+  IMP.purpose="photo"; IMP.files=[]; IMP.got=0;
+  if(A && A.pickFile){ A.pickFile(); return; }
+  $("photoIn").value=""; $("photoIn").click();
+}
+function readPhotoFile(inp){ const f=inp.files[0]; if(!f) return; f.arrayBuffer().then(b=>makePhoto(new Uint8Array(b))); }
+async function makePhoto(u8){
+  IMP.purpose="";
+  try{
+    const url=URL.createObjectURL(new Blob([u8]));
+    const im=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error("圖片打不開")); i.src=url; });
+    // crop the middle to a card's shape and make it small enough to keep
+    let w=im.naturalWidth, h=im.naturalHeight, R=1.586, sx=0, sy=0, sw=w, sh=h;
+    if(w/h > R){ sw=h*R; sx=(w-sw)/2; } else { sh=w/R; sy=(h-sh)/2; }
+    const cv=document.createElement("canvas"); cv.width=900; cv.height=Math.round(900/R);
+    cv.getContext("2d").drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    S.form.photo = cv.toDataURL("image/jpeg", .85); drawPhotoRow(); cardPreview(); buzz(8);
+  }catch(e){ toast(e.message || "圖片打不開"); }
+}
+function drawPhotoRow(){
+  const has = S.form.photo || (S.form.photo!==null && S.form.editId && PHOTOS[S.form.editId]);
+  $("photoBtns").innerHTML = has
+    ? `<button class="sbtn" onclick="pickPhoto()">換一張</button><button class="sbtn" style="color:var(--red)" onclick="S.form.photo=null;drawPhotoRow();cardPreview()">移除</button>`
+    : `<button class="sbtn" onclick="pickPhoto()">選擇照片</button>`;
+}
+
 /* ================= boot ================= */
+setTimeout(loadPhotos, 50);
 if(!A && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 try{ if(D.set.secure && A) A.setSecure(true); }catch(e){}
 let scT; $("v-cards").addEventListener("scroll",()=>{ if(!STK.on) return; STK.scrolling=true; requestAnimationFrame(pile); clearTimeout(scT); scT=setTimeout(()=>{STK.scrolling=false;},120); }, {passive:true});

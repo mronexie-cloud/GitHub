@@ -1,6 +1,6 @@
 // 卡包記賬 (iPhone version): keeps the page and its readers on the phone so it opens without internet.
 // Nothing the user types is ever sent anywhere; this only caches the app's own files.
-const CACHE = "kabao-v1.3";
+const CACHE = "kabao-v1.4";
 const SHELL = ["./", "index.html", "billimport.js", "manifest.webmanifest", "icon.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
