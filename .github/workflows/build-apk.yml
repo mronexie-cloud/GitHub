@@ -28,6 +28,8 @@ on:
       - "downloader-server/**"
       - "render.yaml"
       - ".github/workflows/crosspay.yml"
+      - "kabao/**"
+      - ".github/workflows/kabao.yml"
   workflow_dispatch:
 
 permissions:

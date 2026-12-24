@@ -11,6 +11,7 @@
 | 订阅卡包（自动续费管理、续费提醒、月度账单） | `subs/` | [subs.apk](https://github.com/mronexie-cloud/GitHub/releases/download/subs/subs.apk) |
 | PDF编辑器（改原文、批注、签名、合并页面） | `pdfeditor/` | [pdfeditor.apk](https://github.com/mronexie-cloud/GitHub/releases/download/pdfeditor/pdfeditor.apk) |
 | 账号卡包（邮箱/手机号绑定了哪些 App） | `wallet/` | [wallet.apk](https://github.com/mronexie-cloud/GitHub/releases/download/wallet/wallet.apk) |
+| 卡包記賬（銀行卡卡包 + 記賬，只存卡號後四位） | `kabao/` | [kabao.apk](https://github.com/mronexie-cloud/GitHub/releases/download/kabao/kabao.apk) |
 | 二人麻将（联网） | `mahjong/` | [mahjong.apk](https://github.com/mronexie-cloud/GitHub/releases/latest/download/mahjong.apk) |
 | 死亡倒计时（每年发 Gmail 提醒） | `deathclock/` | [deathclock.apk](https://github.com/mronexie-cloud/GitHub/releases/download/deathclock/deathclock.apk) |
 | 环球收款（跨境收款演示版） | `crosspay/` | [crosspay.apk](https://github.com/mronexie-cloud/GitHub/releases/download/crosspay/crosspay.apk) |
