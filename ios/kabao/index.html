@@ -29,6 +29,10 @@ input,select,textarea{font:inherit;color:inherit}
 .view{position:absolute;inset:0 0 var(--tabh) 0;overflow-y:auto;overflow-x:hidden;padding:env(safe-area-inset-top) 0 24px;
   -webkit-overflow-scrolling:touch;display:none}
 .view.on{display:block;animation:fade .25s ease}
+.view.on.fromR{animation:inR .32s cubic-bezier(.2,.8,.2,1)}
+.view.on.fromL{animation:inL .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes inR{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:none}}
+@keyframes inL{from{opacity:0;transform:translate3d(-28px,0,0)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .hd{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 8px}
 .hd h1{font-size:30px;font-weight:800;letter-spacing:.5px}
@@ -42,7 +46,7 @@ input,select,textarea{font:inherit;color:inherit}
 
 /* ===== tab bar ===== */
 .tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
-  display:flex;background:rgba(249,249,251,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:.5px solid rgba(0,0,0,.1);z-index:20}
+  display:flex;background:rgba(249,249,251,.97);border-top:.5px solid rgba(0,0,0,.1);z-index:20}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#8E8E93}
 .tabs svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tabs button.on{color:#111}
@@ -94,7 +98,7 @@ input,select,textarea{font:inherit;color:inherit}
 .segwrap{padding:10px 16px 0}
 .stack{position:relative;margin:14px 16px 0;transition:height .45s cubic-bezier(.2,.8,.2,1)}
 .stack{perspective:1200px}
-.bc{position:absolute;left:0;right:0;top:0;transform-origin:50% 0;aspect-ratio:1.586;border-radius:16px;overflow:hidden;color:#fff;
+.bc{position:absolute;left:0;right:0;top:0;transform-origin:50% 0;aspect-ratio:1.586;border-radius:16px;overflow:hidden;color:#fff;backface-visibility:hidden;contain:layout style;
   box-shadow:0 -1px 0 rgba(255,255,255,.25) inset,0 6px 18px rgba(0,0,0,.22);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;
   will-change:transform;padding:16px 18px}
 .bc::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 85% -10%,rgba(255,255,255,.35),transparent 55%),
@@ -114,6 +118,21 @@ input,select,textarea{font:inherit;color:inherit}
 .bc .kind{font-size:12px;opacity:.85;letter-spacing:1px}
 .bc .net{font-size:14px;font-weight:800;font-style:italic;letter-spacing:.5px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.18)}
 .bc.light{color:#222}
+.bc::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .18s;pointer-events:none;will-change:opacity}
+.bc.press::after{opacity:.08;transition:opacity .05s}
+.bc .sheen{position:absolute;left:0;top:-50%;width:34%;height:200%;pointer-events:none;z-index:3;display:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.1) 30%,rgba(255,255,255,.34) 50%,rgba(255,255,255,.1) 70%,transparent);
+  transform:translate3d(-130%,0,0) rotate(18deg)}
+.bc.fx .sheen{display:block}
+.bc.fx .sheen{will-change:transform}
+.bc .back{position:absolute;inset:0;z-index:4;opacity:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(160deg,#3a3a40,#1c1c20)}
+.bc .back b{position:absolute;left:0;right:0;top:16%;height:19%;background:#0d0d0f}
+.bc .back s{position:absolute;right:8%;top:47%;width:52%;height:14%;border-radius:3px;
+  background:repeating-linear-gradient(135deg,#eee 0 6px,#d9d9de 6px 12px)}
+.bc.tilting{transition:none!important}
+#stack .bc.opened{touch-action:none}
+.ov .stage{perspective:1500px}
 .bc.light .nfc svg{stroke:#444}
 .bc.light .net{background:rgba(0,0,0,.08)}
 .tile{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;font-size:22px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
@@ -192,6 +211,8 @@ input,select,textarea{font:inherit;color:inherit}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-height:94%;background:var(--bg);border-radius:22px 22px 0 0;z-index:41;
   transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
 .sheet.on{transform:none}
+.sheet.dragging{transition:none}
+.mask.dragging{transition:none}
 .sheet .grab{width:38px;height:5px;border-radius:3px;background:#C7C7CC;margin:8px auto 2px;flex:none}
 .sheet .sh{display:flex;justify-content:space-between;align-items:center;padding:6px 18px 10px;flex:none}
 .sheet .sh h2{font-size:19px;font-weight:800}
@@ -250,19 +271,26 @@ input,select,textarea{font:inherit;color:inherit}
 .sbtn{padding:7px 12px;border-radius:10px;background:#F2F2F7;font-size:13px;font-weight:700}
 .sbtn.pri{background:#111;color:#fff}
 .ov{position:fixed;inset:0;z-index:35;background:radial-gradient(120% 90% at 50% 30%,#F7F7FA,#DADAE0);display:none;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-.ov.on{display:block;animation:fade .25s ease}
+.ov.on{display:block;animation:ovIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes ovIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
 .ov .stage{position:absolute;inset:0;touch-action:none}
-.ov .plane{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform}
-.ov .wtile{position:absolute;transition:transform .2s}
-.ov .wtile .bc{box-shadow:0 10px 26px rgba(0,0,0,.25)}
-.ov .wtile.pick{transform:scale(1.08)}
-.ov .ftile{position:absolute;left:50%;top:0;will-change:transform,opacity;transform-origin:50% 50%}
-.ov .ftile .bc{transition:box-shadow .2s}
+.ov .plane{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform;opacity:0;transition:opacity .35s ease}
+.ov .plane.in{opacity:1}
+.ov .wtile{position:absolute;left:0;top:0;contain:layout style;backface-visibility:hidden}
+.ov .wface{width:340px;transform-origin:0 0;transition:transform .22s cubic-bezier(.2,.9,.3,1.2)}
+.ov .wtile .bc{box-shadow:0 8px 18px rgba(0,0,0,.2)}
+.ov .wtile.press .bc,.ov .wtile.pick .bc{filter:brightness(.96)}
+.ov .wtile.press{opacity:.92}
+.ov .ftile{position:absolute;left:50%;top:0;will-change:transform,opacity;transform-origin:50% 50%;contain:layout style;backface-visibility:hidden}
+.ov .ftile .bc{box-shadow:0 12px 28px rgba(0,0,0,.24)}
+.ov .ftile .shade{position:absolute;inset:0;border-radius:16px;background:#000;opacity:0;pointer-events:none;will-change:opacity}
+.ov .ftile.pick{animation:pick .18s ease forwards}
+@keyframes pick{to{filter:brightness(1.04)}}
 .ov .flabel{position:absolute;left:16px;top:calc(18px + env(safe-area-inset-top));text-align:left;pointer-events:none;z-index:1100;max-width:60%}
 .ov .flabel b{display:block;font-size:16px}
 .ov .flabel span{display:block;font-size:13px;color:var(--sub);margin-top:3px}
 .ov .otools{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));display:flex;gap:10px;z-index:1200}
-.ov .ob{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.ov .ob{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.94);display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .ov .ob svg{width:21px;height:21px;stroke:#222;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ov .oclose{position:absolute;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));margin-left:-28px;width:56px;height:56px;z-index:1200}
 .ovon .fab,.ovon .tabs{display:none}
@@ -677,8 +705,11 @@ function monthStats(ym, cardId){
 }
 
 /* ================= navigation ================= */
+const TAB_ORDER=["home","cards","ledger"];
 function go(v){
-  S.view=v; document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on", e.id==="v-"+v));
+  const dir = TAB_ORDER.indexOf(v) - TAB_ORDER.indexOf(S.view);
+  S.view=v; document.querySelectorAll(".view").forEach(e=>{ const on=e.id==="v-"+v; e.classList.toggle("on", on);
+    e.classList.toggle("fromR", on && dir>0); e.classList.toggle("fromL", on && dir<0); });
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
   if(v!=="cards") S.open=null;
   render(); buzz(6);
@@ -803,7 +834,7 @@ function faceHtml(c, extraStyle=""){
       <div class="tail">${c.last4?"•••• "+esc(c.last4):""}</div></div>
     <div class="chip"></div><div class="nfc"><svg viewBox="0 0 24 24"><path d="M8.5 7a7 7 0 0 1 0 10M12 4.5a11 11 0 0 1 0 15M5 9.5a3.5 3.5 0 0 1 0 5"/></svg></div>
     <div class="no num">•••• •••• •••• ${esc(c.last4||"····")}</div>
-    <div class="foot"><span class="kind">${kindOf(c.kind).name}</span>${net}</div>${(c.photoUrl||PHOTOS[c.id])?`<img class="photo" alt="" src="${c.photoUrl||PHOTOS[c.id]}">`:""}</div>`;
+    <div class="foot"><span class="kind">${kindOf(c.kind).name}</span>${net}</div>${(c.photoUrl||PHOTOS[c.id])?`<img class="photo" alt="" src="${c.photoUrl||PHOTOS[c.id]}">`:""}<i class="sheen"></i><i class="back"><b></b><s></s></i></div>`;
 }
 function rowHtml(c){
   const k=kindOf(c.kind);
@@ -843,7 +874,48 @@ function renderCards(){
   html += `<div class="detail" id="detail"></div></div><div id="acctBelow" style="margin-top:18px">${acctSec}</div><div style="height:90px"></div>`;
   body.innerHTML = html;
   layoutStack(cardsL, W, H, STEP);
-  body.querySelectorAll(".bc").forEach(el=>el.onclick=()=>{ const id=el.dataset.id; S.open = S.open===id?null:id; buzz(8); layoutStack(cardsL,W,H,STEP); });
+  body.querySelectorAll(".bc").forEach(el=>el.onclick=()=>{ if(el._tilted){ el._tilted=false; return; }
+    const id=el.dataset.id; S.open = S.open===id?null:id; if(S.open) S.flip=true; buzz(8); layoutStack(cardsL,W,H,STEP); });
+}
+/* ---- card effects ---- */
+const FX = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+/* the card turns over once when it opens: front, a glimpse of the back, front again, then a shine runs across */
+function flipCard(el, from){
+  if(!FX || !el.animate) return;
+  const f = from && from.startsWith("translate3d") ? from : "translate3d(0,36px,0) rotateX(0deg) scale(.96)";
+  const to = "translate3d(0,0px,0) rotateX(0deg) scale(1)";
+  const opt = {duration:720, easing:"cubic-bezier(.25,.8,.25,1)"};
+  el.style.backfaceVisibility="visible"; el.classList.add("tilting","fx");
+  const an = el.animate([{transform:f+" rotateY(0deg)"},{transform:to+" rotateY(360deg)"}], opt);
+  const back = el.querySelector(".back");
+  if(back) back.animate([{opacity:0},{opacity:0,offset:.249},{opacity:1,offset:.25},{opacity:1,offset:.749},{opacity:0,offset:.75},{opacity:0}], opt);
+  an.onfinish = an.oncancel = ()=>{ el.style.backfaceVisibility=""; el.classList.remove("tilting"); shine(el); };
+}
+function shine(el){
+  const sh = el.querySelector(".sheen"); if(!sh || !sh.animate || !FX) return;
+  el.classList.add("fx");
+  sh.animate([{transform:"translate3d(-130%,0,0) rotate(18deg)"},{transform:"translate3d(330%,0,0) rotate(18deg)"}], {duration:900, easing:"cubic-bezier(.4,0,.2,1)"}).onfinish=()=>el.classList.remove("fx");
+}
+/* the card leans toward your finger and the shine follows it; it springs back when you let go */
+function tiltOn(el, base){
+  el._base = base || "";
+  if(el._tiltReady || !FX) return; el._tiltReady = true;
+  const sh = el.querySelector(".sheen");
+  let on=false, sx=0, sy=0, pend=false, nx=0, ny=0;
+  const put=()=>{ pend=false; if(!on) return;
+    el.style.transform = `${el._base} rotateX(${(-ny*9).toFixed(2)}deg) rotateY(${(nx*11).toFixed(2)}deg)`;
+    if(sh) sh.style.transform = `translate3d(${(100 - nx*120).toFixed(1)}%,${(ny*-6).toFixed(1)}%,0) rotate(18deg)`; };
+  el.addEventListener("pointerdown", e=>{ if(el._base===undefined || !el.classList.contains("opened") && !el.closest(".preview")) return;
+    on=true; el._tilted=false; sx=e.clientX; sy=e.clientY; el.classList.add("tilting","fx"); try{ el.setPointerCapture(e.pointerId); }catch(_){} });
+  el.addEventListener("pointermove", e=>{ if(!on) return; const r=el.getBoundingClientRect();
+    nx=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width)*2-1)); ny=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height)*2-1));
+    if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>10) el._tilted=true;
+    if(!pend){ pend=true; requestAnimationFrame(put); } });
+  const up=()=>{ if(!on) return; on=false; el.classList.remove("tilting");
+    el.style.transition="transform .55s cubic-bezier(.2,1.4,.4,1)"; el.style.transform=el._base||"";
+    if(sh){ sh.style.transition="transform .55s ease"; sh.style.transform=""; }
+    setTimeout(()=>{ el.style.transition=""; if(sh) sh.style.transition=""; el.classList.remove("fx"); },560); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
 }
 function layoutStack(list, W, H, STEP){
   const st=$("stack"); if(!st) return;
@@ -853,7 +925,7 @@ function layoutStack(list, W, H, STEP){
   if(openIdx<0){
     S.open=null;
     STK = {els, STEP, H, on:true, last:-1}; const ab=$("acctBelow"); if(ab) ab.style.display="";
-    els.forEach((el,i)=>{ el.style.opacity=1; });
+    els.forEach((el,i)=>{ el.style.opacity=1; el.classList.remove("opened"); el._tf=""; });
     pile();
     st.style.height = ((list.length-1)*STEP + H) + "px";
     det.classList.remove("on"); det.innerHTML="";
@@ -867,8 +939,10 @@ function layoutStack(list, W, H, STEP){
   const dh = det.offsetHeight || 340;
   let j=0;
   els.forEach((el,i)=>{
-    if(i===openIdx){ el.style.transform="translateY(0)"; el.style.opacity=1; }
-    else { el.style.transform=`translateY(${H+dh+24+Math.min(j,5)*10}px) scale(${1-Math.min(j,5)*0.02})`; el.style.opacity = j<6?1:0; j++; }
+    if(i===openIdx){ const from=el._tf; el.style.transform="translateY(0)"; el._tf=""; el.style.opacity=1; el.classList.add("opened"); tiltOn(el,"translateY(0)");
+      if(S.flip){ S.flip=false; flipCard(el, from); } }
+    else { el.classList.remove("opened"); el._tf="";
+      el.style.transform=`translateY(${H+dh+24+Math.min(j,5)*10}px) scale(${1-Math.min(j,5)*0.02})`; el.style.opacity = j<6?1:0; j++; }
   });
   st.style.height = (H+dh+24+Math.min(j,6)*10 + (j?H*.35:0)) + "px";
   setTimeout(()=>{ const v=$("v-cards"); v.scrollTo({top:Math.max(0, st.offsetTop-70), behavior:"smooth"}); }, 60);
@@ -884,8 +958,8 @@ function pile(){
     const y=i*STK.STEP; let ty=y, sc=1, rx=0;
     if(y<top){ const over=Math.min(1,(top-y)/(STK.H*1.2)); ty=top - over*8; sc=1-over*.06; rx=over*12; piled++; }
     else if(y<top+STK.STEP*2.5){ const k=1-(y-top)/(STK.STEP*2.5); rx=k*4; }
-    el.style.transform=`translateY(${ty}px) rotateX(${rx}deg) scale(${sc})`;
-    el.style.transition = STK.scrolling ? "none" : "";
+    const tf=`translate3d(0,${ty.toFixed(1)}px,0) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+    if(el._tf!==tf){ el.style.transform=tf; el._tf=tf; }
   });
   if(STK.last>=0 && piled>STK.last) buzz(4);
   STK.last=piled;
@@ -913,7 +987,7 @@ function detailHtml(c){
     <div class="btns"><button class="btn pri" onclick="openRecord('${c.id}')">記一筆</button><button class="btn" onclick="openCardForm('${c.id}')">編輯</button></div>
     <div class="btns"><button class="btn" onclick="startImport('${c.id}')">匯入銀行賬單</button><button class="btn danger" onclick="delCard('${c.id}')">刪除這張卡</button></div>`;
 }
-function openCard(id){ const c=D.cards.find(x=>x.id===id); if(c && !isCard(c)) return openAcct(id); S.open=id; S.list=false; S.type="all"; S.q=""; $("q").value=""; go("cards"); }
+function openCard(id){ const c=D.cards.find(x=>x.id===id); if(c && !isCard(c)) return openAcct(id); S.open=id; S.flip=true; S.list=false; S.type="all"; S.q=""; $("q").value=""; go("cards"); }
 function openAcct(id){
   const c=D.cards.find(x=>x.id===id); if(!c) return; const sk=skinOf(c.skin), m=monthStats(ymNow(), c.id);
   const recs=D.recs.filter(r=>r.card===c.id||r.to===c.id).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,8);
@@ -996,6 +1070,7 @@ function cardPreview(){
       <div class="n">${esc($("f-bank").value.trim()||"賬戶名稱")}</div><div class="s">${esc($("f-prod").value.trim())}</div></div>`; return; }
   const ph = S.form.photo===null ? "" : (S.form.photo || (S.form.editId && PHOTOS[S.form.editId]) || "");
   $("cardPreview").innerHTML = faceHtml({photoUrl:ph, bank:$("f-bank").value.trim(), prod:$("f-prod").value.trim(), last4:$("f-last4").value, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value});
+  const pc=$("cardPreview").querySelector(".bc"); if(pc){ pc.style.touchAction="none"; tiltOn(pc,""); }
 }
 /* 12+ plain lowercase words (a wallet recovery phrase) or a long random key */
 function looksLikeSecret(s){ s=String(s||""); const w=s.toLowerCase().match(/\b[a-z]{3,8}\b/g)||[];
@@ -1185,7 +1260,7 @@ function drawSettings(){
       <div class="fr"><button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
     </div>
     <div class="safe">🔒<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
-    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.4 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.5 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
 }
 function setSecure(on){ D.set.secure=on; save(); try{ A && A.setSecure(on); }catch(e){} drawSettings(); toast(on?"已開啟防截圖":"已關閉防截圖"); }
 function doExport(){
@@ -1596,16 +1671,29 @@ function ovIcons(){
     ? '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2.5"/><path d="M6 6h12M8 3.5h8"/></svg>'
     : '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="4" width="8" height="6" rx="1.5"/><rect x="3" y="14" width="8" height="6" rx="1.5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/></svg>';
 }
-/* drag helper: calls move(dx,dy) while dragging, end(vx,vy) on release, tap(target) for a short touch */
+/* drag helper with frame-synced moves: move(dx,dy) at most once per frame, end(vx,vy) in px/ms
+   from the last ~90 ms of movement, tap(target) for a short touch, start() on touch down */
 function dragOn(el, h){
-  let sx=0, sy=0, lx=0, ly=0, lt=0, vx=0, vy=0, down=false, moved=false, tgt=null;
-  el.onpointerdown = e=>{ down=true; moved=false; tgt=e.target; sx=lx=e.clientX; sy=ly=e.clientY; lt=performance.now(); vx=vy=0; cancelAnimationFrame(OV.raf); el.setPointerCapture(e.pointerId); h.start && h.start(); };
-  el.onpointermove = e=>{ if(!down) return; const t=performance.now(), dx=e.clientX-lx, dy=e.clientY-ly;
-    if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>8) moved=true;
-    const dt=Math.max(1,t-lt); vx=.8*(dx/dt)+.2*vx; vy=.8*(dy/dt)+.2*vy; lx=e.clientX; ly=e.clientY; lt=t; h.move(dx,dy); };
-  el.onpointerup = el.onpointercancel = e=>{ if(!down) return; down=false; if(!moved && h.tap) h.tap(tgt); else h.end(vx,vy); };
-  el.onwheel = e=>{ e.preventDefault(); h.move(-e.deltaX, -e.deltaY); clearTimeout(el._w); el._w=setTimeout(()=>h.end(0,0),120); };
+  let sx=0, sy=0, lx=0, ly=0, down=false, moved=false, tgt=null, ax=0, ay=0, pend=false, samples=[];
+  const flush=()=>{ pend=false; if(ax||ay){ const x=ax, y=ay; ax=ay=0; h.move(x,y); } };
+  el.onpointerdown = e=>{ if(e.button>0) return; down=true; moved=false; tgt=e.target; sx=lx=e.clientX; sy=ly=e.clientY; samples=[{t:performance.now(),x:lx,y:ly}];
+    cancelAnimationFrame(OV.raf); try{ el.setPointerCapture(e.pointerId); }catch(_){} h.start && h.start(tgt); };
+  el.onpointermove = e=>{ if(!down) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for(const ev of (evs.length?evs:[e])){ ax+=ev.clientX-lx; ay+=ev.clientY-ly; lx=ev.clientX; ly=ev.clientY; samples.push({t:performance.now(),x:lx,y:ly}); }
+    if(samples.length>12) samples.splice(0, samples.length-12);
+    if(!moved && Math.abs(lx-sx)+Math.abs(ly-sy)>8){ moved=true; h.drag && h.drag(); }
+    if(moved && !pend){ pend=true; requestAnimationFrame(flush); } };
+  el.onpointerup = el.onpointercancel = e=>{ if(!down) return; down=false; flush(); h.up && h.up();
+    if(!moved){ h.tap ? h.tap(tgt) : h.end(0,0); return; }
+    const now=performance.now(), recent=samples.filter(s=>now-s.t<90); let vx=0, vy=0;
+    if(recent.length>=2){ const a=recent[0], b=recent[recent.length-1], dt=Math.max(8,b.t-a.t); vx=(b.x-a.x)/dt; vy=(b.y-a.y)/dt; }
+    h.end(vx,vy); };
+  el.onwheel = e=>{ e.preventDefault(); h.move(-e.deltaX, -e.deltaY); clearTimeout(el._w); el._w=setTimeout(()=>h.end(0,0),140); };
 }
+/* runs step(dt) every frame until it returns false; dt in ms, capped so a slow frame doesn't jump */
+function animate(step){ cancelAnimationFrame(OV.raf); let last=performance.now();
+  const f=now=>{ const dt=Math.min(32, now-last); last=now; if(step(dt)!==false) OV.raf=requestAnimationFrame(f); }; OV.raf=requestAnimationFrame(f); }
 
 /* ---- card wall: a tilted plane of cards you drag around ---- */
 function buildWall(){
@@ -1617,24 +1705,36 @@ function buildWall(){
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
     const card=cards[n++ % cards.length];
     const x=c*(W+G)+(r%2?(W+G)/2:0), y=r*(H+G);
-    html+=`<div class="wtile" data-id="${card.id}" style="width:${W}px;height:${H}px;left:${x}px;top:${y}px"><div style="width:340px;transform:scale(${W/340});transform-origin:0 0">${faceHtml(card,"position:relative")}</div></div>`;
+    html+=`<div class="wtile" data-id="${card.id}" style="width:${W}px;height:${H}px;transform:translate3d(${x}px,${y}px,0)"><div class="wface" style="transform:scale(${W/340})">${faceHtml(card,"position:relative")}</div></div>`;
   }
   st.innerHTML=html+`</div>`;
-  const pw=COLS*(W+G)+W, ph=ROWS*(H+G);
+  const pw=COLS*(W+G)+W, ph=ROWS*(H+G), vw=window.innerWidth, vh=window.innerHeight;
   const p=$("plane"); p.style.width=pw+"px"; p.style.height=ph+"px";
-  let x=-(pw-window.innerWidth)/2, y=-(ph-window.innerHeight)/2;
-  const lim=(v,min,max)=>Math.max(min,Math.min(max,v));
-  const minX=-(pw-window.innerWidth*.6), maxX=window.innerWidth*.1, minY=-(ph-window.innerHeight*.6), maxY=window.innerHeight*.1;
-  const put=()=>{ p.style.transform=`translate(${x}px,${y}px) rotate(-14deg)`; };
-  put();
+  let x=-(pw-vw)/2, y=-(ph-vh)/2, vx=0, vy=0;
+  const minX=-(pw-vw*.6), maxX=vw*.1, minY=-(ph-vh*.6), maxY=vh*.1;
+  // past the edge the plane follows the finger less and less (rubber band)
+  const rub=(v,min,max)=>v<min ? min-(min-v)*.35 : v>max ? max+(v-max)*.35 : v;
+  const put=()=>{ p.style.transform=`translate3d(${x}px,${y}px,0) rotate(-14deg)`; };
+  put(); requestAnimationFrame(()=>p.classList.add("in"));
+  let pressed=null;
   dragOn(st, {
-    move:(dx,dy)=>{ x=lim(x+dx,minX-80,maxX+80); y=lim(y+dy,minY-80,maxY+80); put(); },
-    end:(vx,vy)=>{ let ax=vx*16, ay=vy*16;
-      const step=()=>{ ax*=.94; ay*=.94; x+=ax; y+=ay;
-        if(x<minX) x+= (minX-x)*.2; if(x>maxX) x-= (x-maxX)*.2; if(y<minY) y+=(minY-y)*.2; if(y>maxY) y-=(y-maxY)*.2;
-        put(); if(Math.abs(ax)+Math.abs(ay)>.3 || x<minX-1||x>maxX+1||y<minY-1||y>maxY+1) OV.raf=requestAnimationFrame(step); };
-      OV.raf=requestAnimationFrame(step); },
-    tap:t=>{ const w=t.closest && t.closest(".wtile"); if(w){ w.classList.add("pick"); buzz(10); setTimeout(()=>ovOpenCard(w.dataset.id),180); } },
+    start:t=>{ const w=t.closest&&t.closest(".wtile"); if(w){ pressed=w; w.classList.add("press"); } },
+    drag:()=>{ if(pressed){ pressed.classList.remove("press"); pressed=null; } },
+    up:()=>{ if(pressed) pressed.classList.remove("press"); },
+    move:(dx,dy)=>{ const fx = (x<minX||x>maxX)?.35:1, fy=(y<minY||y>maxY)?.35:1; x+=dx*fx; y+=dy*fy; put(); },
+    end:(vxi,vyi)=>{ vx=vxi; vy=vyi;
+      animate(dt=>{
+        const decay=Math.pow(.995, dt);            // momentum fades smoothly, same on fast and slow phones
+        vx*=decay; vy*=decay; x+=vx*dt; y+=vy*dt;
+        // spring back when past an edge
+        const k=.012*dt;
+        if(x<minX){ x+=(minX-x)*Math.min(1,k*1.5); vx*=.85; } else if(x>maxX){ x-=(x-maxX)*Math.min(1,k*1.5); vx*=.85; }
+        if(y<minY){ y+=(minY-y)*Math.min(1,k*1.5); vy*=.85; } else if(y>maxY){ y-=(y-maxY)*Math.min(1,k*1.5); vy*=.85; }
+        put();
+        const out = x<minX-.5||x>maxX+.5||y<minY-.5||y>maxY+.5;
+        return Math.abs(vx)+Math.abs(vy)>.01 || out;
+      }); },
+    tap:t=>{ const w=t.closest && t.closest(".wtile"); if(w){ w.classList.add("pick"); buzz(10); setTimeout(()=>ovOpenCard(w.dataset.id),200); } },
   });
 }
 
@@ -1644,37 +1744,57 @@ function buildFlow(){
   const cards=ovCards(); const st=$("ovStage");
   if(!cards.length){ st.innerHTML=`<div class="empty" style="padding-top:40vh">沒有符合的卡</div>`; return; }
   const W=Math.min(window.innerWidth*.84, 420), H=W/1.586;
-  st.innerHTML = cards.map((c,i)=>`<div class="ftile" data-i="${i}" style="width:${W}px;margin-left:${-W/2}px;margin-top:${-H/2}px">${faceHtml(c,"position:relative")}</div>`).join("")
+  st.innerHTML = cards.map((c,i)=>`<div class="ftile" data-i="${i}" style="width:${W}px;margin-left:${-W/2}px;margin-top:${-H/2}px">${faceHtml(c,"position:relative")}<i class="shade"></i></div>`).join("")
     + `<div class="flabel" id="flabel"></div>`;
-  const els=[...st.querySelectorAll(".ftile")];
-  let pos=Math.min(OV.flowPos||0, cards.length-1), last=-1;
-  const cy=window.innerHeight*.43;
+  const els=[...st.querySelectorAll(".ftile")], shades=els.map(e=>e.querySelector(".shade")), lastZ=els.map(()=>-1);
+  const sheens=els.map(e=>e.querySelector(".sheen")), faces=els.map(e=>e.querySelector(".bc"));
+  let pos=Math.min(OV.flowPos||0, cards.length-1), vel=0, last=-1, dragV=0, dragging=false, lastT=0;
+  const cy=window.innerHeight*.43, n=cards.length;
   const layout=()=>{
-    els.forEach((el,i)=>{
-      const d=i-pos, a=Math.abs(d), s=Math.sign(d);
-      const off = a<1 ? a*H*.64 : H*.64 + (Math.min(a,4.5)-1)*H*(d>0?.16:.2);
-      const y = s*off, sc = a<1 ? 1-a*.1 : Math.max(.6, .9-(a-1)*.07);
-      const op = a>3.6 ? Math.max(0, 1-(a-3.6)*1.5) : 1;
-      el.style.transform=`translate3d(0,${cy+y}px,0) scale(${sc})`;
-      el.style.opacity=op; el.style.zIndex=1000-Math.round(a*10);
-      el.firstElementChild.style.boxShadow = a<.5 ? "0 18px 40px rgba(0,0,0,.35)" : "0 4px 12px rgba(0,0,0,.18)";
-      el.style.filter = a<.6 ? "none" : `brightness(${Math.max(.82, 1-a*.05)})`;
-    });
-    const k=Math.round(pos);
-    if(k!==last){ last=k; if(cards[k]){ const c=cards[k];
-      $("flabel").innerHTML=`<b>${esc(cardTitle(c))}</b><span>${esc(kindOf(c.kind).name)}${c.last4?" · "+esc(c.last4):""} · ${money(c.kind==="credit"?-c.bal:c.bal)}</span>`; } buzz(4); }
+    // cards lean back and forth with how fast the stack is moving
+    const lean = FX ? Math.max(-10, Math.min(10, (dragging?dragV:vel)*1100)) : 0;
+    for(let i=0;i<n;i++){
+      const d=i-pos, a=Math.abs(d), s=d<0?-1:1;
+      if(a>6){ els[i].style.visibility="hidden"; continue; } els[i].style.visibility="";
+      // smooth curve: big gaps next to the middle card, tight packing further away
+      const off = H*(.64*Math.min(a,1) + (a>1 ? (1-Math.exp(-(a-1)*.9))*(d>0?.5:.62) : 0));
+      const sc = 1 - .1*Math.min(a,1) - (a>1 ? (1-Math.exp(-(a-1)*.7))*.22 : 0);
+      els[i].style.transform=`translate3d(0,${cy+s*off}px,0) rotateX(${lean.toFixed(2)}deg) scale(${sc})`;
+      if(a<1.2){ if(!sheens[i]._on){ faces[i].classList.add("fx"); sheens[i]._on=1; }
+        sheens[i].style.transform=`translate3d(${(100 + d*170 - lean*8).toFixed(1)}%,0,0) rotate(18deg)`; }
+      else if(sheens[i]._on){ faces[i].classList.remove("fx"); sheens[i].style.transform=""; sheens[i]._on=0; }
+      els[i].style.opacity = a>3.6 ? Math.max(0, 1-(a-3.6)*1.2) : 1;
+      shades[i].style.opacity = Math.min(.38, a*.14);
+      const z=1000-Math.round(a*10); if(z!==lastZ[i]){ els[i].style.zIndex=z; lastZ[i]=z; }
+    }
+    const k=Math.max(0,Math.min(n-1,Math.round(pos)));
+    if(k!==last){ last=k; const c=cards[k];
+      $("flabel").innerHTML=`<b>${esc(cardTitle(c))}</b><span>${esc(kindOf(c.kind).name)}${c.last4?" · "+esc(c.last4):""} · ${money(c.kind==="credit"?-c.bal:c.bal)}</span>`; buzz(4); }
     OV.flowPos=pos;
   };
-  const clamp=v=>Math.max(-.4, Math.min(cards.length-.6, v));
-  const snap=(target)=>{ target=Math.max(0,Math.min(cards.length-1,Math.round(target)));
-    const step=()=>{ pos+= (target-pos)*.18; if(Math.abs(target-pos)<.002){ pos=target; layout(); return; } layout(); OV.raf=requestAnimationFrame(step); };
-    OV.raf=requestAnimationFrame(step); };
-  layout();
+  const unit=H*.55;
+  // critically damped spring to the nearest card (or a chosen one)
+  const settle=(target)=>{
+    animate(dt=>{
+      if(target==null){ target=Math.round(pos + vel*240/unit); }
+      target=Math.max(0,Math.min(n-1,target));
+      const k=.00022, c=2*Math.sqrt(k);
+      const acc = -k*(pos-target) - c*vel;
+      vel += acc*dt; pos += vel*dt; layout();
+      if(Math.abs(pos-target)<.0008 && Math.abs(vel)<.00005){ pos=target; vel=0; layout(); return false; }
+    });
+  };
+  layout(); requestAnimationFrame(()=>st.classList.add("in"));
   dragOn(st, {
-    move:(dx,dy)=>{ pos=clamp(pos - dy/(H*.55)); layout(); },
-    end:(vx,vy)=>snap(pos - vy*260/(H*.55)),
+    start:()=>{ dragging=true; dragV=0; lastT=performance.now(); },
+    up:()=>{ dragging=false; },
+    move:(dx,dy)=>{ const now=performance.now(); dragV = .6*dragV + .4*(-dy/unit)/Math.max(8,now-lastT); lastT=now;
+      let np=pos - dy/unit;
+      if(np<0 || np>n-1){ np = pos - dy/unit*.35; } // resist past the ends
+      pos=np; layout(); },
+    end:(vx,vy)=>{ dragging=false; vel = -vy/unit; settle(null); },
     tap:t=>{ const f=t.closest && t.closest(".ftile"); if(!f) return; const i=+f.dataset.i;
-      if(Math.abs(i-pos)<.5){ buzz(10); ovOpenCard(cards[i].id); } else snap(i); },
+      if(Math.abs(i-pos)<.5){ buzz(10); f.classList.add("pick"); setTimeout(()=>ovOpenCard(cards[i].id),180); } else { vel=0; settle(i); } },
   });
 }
 
@@ -1739,7 +1859,27 @@ function drawPhotoRow(){
 setTimeout(loadPhotos, 50);
 if(!A && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 try{ if(D.set.secure && A) A.setSecure(true); }catch(e){}
-let scT; $("v-cards").addEventListener("scroll",()=>{ if(!STK.on) return; STK.scrolling=true; requestAnimationFrame(pile); clearTimeout(scT); scT=setTimeout(()=>{STK.scrolling=false;},120); }, {passive:true});
+let scT, scPend=false;
+$("v-cards").addEventListener("scroll",()=>{ if(!STK.on) return;
+  if(!STK.scrolling){ STK.scrolling=true; (STK.els||[]).forEach(el=>el.style.transition="none"); }
+  if(!scPend){ scPend=true; requestAnimationFrame(()=>{ scPend=false; pile(); }); }
+  clearTimeout(scT); scT=setTimeout(()=>{ STK.scrolling=false; (STK.els||[]).forEach(el=>el.style.transition=""); },140); }, {passive:true});
+/* press feedback on cards: a light darkening while a finger is on a card */
+document.addEventListener("pointerdown",e=>{ const c=e.target.closest&&e.target.closest("#stack .bc, .preview .bc"); if(!c) return;
+  c.classList.add("press"); const off=()=>{ c.classList.remove("press"); document.removeEventListener("pointerup",off); document.removeEventListener("pointercancel",off); };
+  document.addEventListener("pointerup",off); document.addEventListener("pointercancel",off); setTimeout(off,600); }, {passive:true});
+document.getElementById("v-cards").addEventListener("scroll",()=>document.querySelectorAll(".bc.press").forEach(c=>c.classList.remove("press")),{passive:true});
+/* pull a sheet down by its top bar to close it; it follows the finger and springs back if not pulled far */
+document.querySelectorAll(".sheet").forEach(sh=>{
+  const bar=[sh.querySelector(".grab"), sh.querySelector(".sh")].filter(Boolean);
+  let y0=0, dy=0, t0=0, on=false;
+  const down=e=>{ if(e.target.closest("button,input,select,textarea")) return; on=true; y0=e.clientY; dy=0; t0=performance.now(); sh.classList.add("dragging"); $("mask").classList.add("dragging"); try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} };
+  const move=e=>{ if(!on) return; dy=Math.max(0, e.clientY-y0); if(dy<0) dy=0; sh.style.transform=`translate3d(0,${dy}px,0)`; $("mask").style.opacity=Math.max(0,1-dy/(sh.offsetHeight||400)); };
+  const up=()=>{ if(!on) return; on=false; sh.classList.remove("dragging"); $("mask").classList.remove("dragging");
+    const v=dy/Math.max(1,performance.now()-t0); sh.style.transform=""; $("mask").style.opacity="";
+    if(dy>Math.min(140,(sh.offsetHeight||400)*.3) || (v>.6 && dy>30)){ closeSheet(sh.id); buzz(6); } };
+  bar.forEach(b=>{ b.style.touchAction="none"; b.addEventListener("pointerdown",down); b.addEventListener("pointermove",move); b.addEventListener("pointerup",up); b.addEventListener("pointercancel",up); });
+});
 let rz; window.addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(S.view==="cards") renderCards(); },150); });
 render();
 // Screenshot hook for the build check only (file opened with #shot-<view>): never used in the app.
