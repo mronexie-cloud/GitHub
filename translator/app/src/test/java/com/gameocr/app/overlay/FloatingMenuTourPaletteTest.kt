@@ -5,7 +5,7 @@ import org.junit.Test
 
 class FloatingMenuTourPaletteTest {
     @Test
-    fun colors_useExpectedZincTokens_tableDriven() {
+    fun colors_useExpectedApricotTokens_tableDriven() {
         data class Case(
             val name: String,
             val nightMode: Boolean,
@@ -17,24 +17,24 @@ class FloatingMenuTourPaletteTest {
                 name = "light",
                 nightMode = false,
                 expected = FloatingMenuTourColors(
-                    surface = 0xFFFAFAFA.toInt(),
-                    text = 0xFF18181B.toInt(),
-                    secondaryText = 0xFF52525B.toInt(),
-                    accent = 0xFF3F3F46.toInt(),
+                    surface = 0xFFFFFFFF.toInt(),
+                    text = 0xFF2F2B28.toInt(),
+                    secondaryText = 0xFF7D756D.toInt(),
+                    accent = 0xFFF26B1D.toInt(),
                     actionText = 0xFFFFFFFF.toInt(),
-                    border = 0xFFD4D4D8.toInt(),
+                    border = 0xFFEDE3D7.toInt(),
                 ),
             ),
             Case(
                 name = "dark",
                 nightMode = true,
                 expected = FloatingMenuTourColors(
-                    surface = 0xFF18181B.toInt(),
-                    text = 0xFFFAFAFA.toInt(),
-                    secondaryText = 0xFFA1A1AA.toInt(),
-                    accent = 0xFFD4D4D8.toInt(),
-                    actionText = 0xFF18181B.toInt(),
-                    border = 0xFF52525B.toInt(),
+                    surface = 0xFF2A2420.toInt(),
+                    text = 0xFFF6EEE5.toInt(),
+                    secondaryText = 0xFFA99D90.toInt(),
+                    accent = 0xFFF26B1D.toInt(),
+                    actionText = 0xFFFFFFFF.toInt(),
+                    border = 0xFF3A322C.toInt(),
                 ),
             ),
         )

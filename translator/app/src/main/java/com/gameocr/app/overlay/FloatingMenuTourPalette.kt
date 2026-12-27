@@ -12,21 +12,21 @@ internal data class FloatingMenuTourColors(
 internal object FloatingMenuTourPalette {
     fun colors(nightMode: Boolean): FloatingMenuTourColors = if (nightMode) {
         FloatingMenuTourColors(
-            surface = 0xFF18181B.toInt(), // zinc-900
-            text = 0xFFFAFAFA.toInt(), // zinc-50
-            secondaryText = 0xFFA1A1AA.toInt(), // zinc-400
-            accent = 0xFFD4D4D8.toInt(), // zinc-300
-            actionText = 0xFF18181B.toInt(), // zinc-900
-            border = 0xFF52525B.toInt(), // zinc-600
+            surface = 0xFF2A2420.toInt(), // card
+            text = 0xFFF6EEE5.toInt(), // ink
+            secondaryText = 0xFFA99D90.toInt(), // secondary
+            accent = 0xFFF26B1D.toInt(), // tangerine
+            actionText = 0xFFFFFFFF.toInt(),
+            border = 0xFF3A322C.toInt(), // hairline
         )
     } else {
         FloatingMenuTourColors(
-            surface = 0xFFFAFAFA.toInt(), // zinc-50
-            text = 0xFF18181B.toInt(), // zinc-900
-            secondaryText = 0xFF52525B.toInt(), // zinc-600
-            accent = 0xFF3F3F46.toInt(), // zinc-700
+            surface = 0xFFFFFFFF.toInt(), // card
+            text = 0xFF2F2B28.toInt(), // ink
+            secondaryText = 0xFF7D756D.toInt(), // secondary
+            accent = 0xFFF26B1D.toInt(), // tangerine
             actionText = 0xFFFFFFFF.toInt(),
-            border = 0xFFD4D4D8.toInt(), // zinc-300
+            border = 0xFFEDE3D7.toInt(), // hairline
         )
     }
 }

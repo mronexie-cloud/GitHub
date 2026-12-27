@@ -8,6 +8,9 @@ import android.graphics.RectF
 import android.view.View
 import android.widget.FrameLayout
 import kotlin.math.sqrt
+import android.graphics.Shader
+import android.graphics.RadialGradient
+import android.graphics.LinearGradient
 
 /**
  * 悬浮球容器：自己在 [dispatchDraw] 前画"球本体 + 液态吸附尾巴"的 path 作为背景，子 view
@@ -46,7 +49,7 @@ internal class LiquidFloatingContainer(context: Context) : FrameLayout(context) 
             }
         }
 
-    var fillColor: Int = 0xCC1E88E5.toInt()
+    var fillColor: Int = 0xE6F26B1D.toInt()
         set(value) {
             if (field != value) {
                 field = value
@@ -81,6 +84,26 @@ internal class LiquidFloatingContainer(context: Context) : FrameLayout(context) 
         style = Paint.Style.STROKE
         color = strokeColor
     }
+    /** The floating button is the app's orb: pink to coral to amber, with a soft light at the upper left. */
+    private val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var orbKey = 0f to 0f
+
+    private fun updateOrb(cx: Float, cy: Float) {
+        val key = cx to (cy * 4096f + ballRadius)
+        if (orbKey == key) return
+        orbKey = key
+        val r = ballRadius
+        fillPaint.shader = LinearGradient(
+            cx - r * 0.7f, cy - r * 0.7f, cx + r * 0.7f, cy + r * 0.7f,
+            intArrayOf(0xF2FF6FB0.toInt(), 0xF2FF5A4E.toInt(), 0xF2FFB02A.toInt()),
+            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP,
+        )
+        lightPaint.shader = RadialGradient(
+            cx - r * 0.32f, cy - r * 0.4f, r * 0.6f,
+            0x99FFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP,
+        )
+    }
+
     private val fillPath = Path()
     private val strokePath = Path()
     private val ballRect = RectF()
@@ -132,6 +155,7 @@ internal class LiquidFloatingContainer(context: Context) : FrameLayout(context) 
         if (ballRadius > 0f) {
             val cx = visualCx()
             val cy = height / 2f
+            updateOrb(cx, cy)
             when (side) {
                 DockSide.NONE -> drawCircle(canvas, cx, cy)
                 DockSide.LEFT -> drawLiquid(canvas, cx, cy, edgeX = 0f, leftSide = true)
@@ -143,6 +167,7 @@ internal class LiquidFloatingContainer(context: Context) : FrameLayout(context) 
 
     private fun drawCircle(canvas: Canvas, cx: Float, cy: Float) {
         canvas.drawCircle(cx, cy, ballRadius, fillPaint)
+        canvas.drawCircle(cx - ballRadius * 0.32f, cy - ballRadius * 0.4f, ballRadius * 0.6f, lightPaint)
         if (strokeWidthPx > 0f) {
             canvas.drawCircle(cx, cy, ballRadius - strokeWidthPx / 2f, strokePaint)
         }
@@ -220,6 +245,7 @@ internal class LiquidFloatingContainer(context: Context) : FrameLayout(context) 
 
         // 球本体
         canvas.drawCircle(cx, cy, r, fillPaint)
+        canvas.drawCircle(cx - r * 0.32f, cy - r * 0.4f, r * 0.6f, lightPaint)
         if (strokeWidthPx > 0f) {
             canvas.drawCircle(cx, cy, r - strokeWidthPx / 2f, strokePaint)
 

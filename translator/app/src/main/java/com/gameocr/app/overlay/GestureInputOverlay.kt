@@ -57,10 +57,10 @@ class GestureInputOverlay(context: Context) {
             ThemeMode.DARK -> true
             else -> context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         }
-        val surface = if (dark) 0xFF0F172A.toInt() else 0xFFFFFFFF.toInt()
-        val foreground = if (dark) 0xFFF8FAFC.toInt() else 0xFF0F172A.toInt()
-        val muted = if (dark) 0xFF94A3B8.toInt() else 0xFF475569.toInt()
-        val border = if (dark) 0xFF1E293B.toInt() else 0xFFE2E8F0.toInt()
+        val surface = if (dark) 0xFF2A2420.toInt() else 0xFFFFFFFF.toInt()
+        val foreground = if (dark) 0xFFF6EEE5.toInt() else 0xFF2F2B28.toInt()
+        val muted = if (dark) 0xFFA99D90.toInt() else 0xFF7D756D.toInt()
+        val border = if (dark) 0xFF3A322C.toInt() else 0xFFEDE3D7.toInt()
         cancelCallback = onCancel
         val container = object : FrameLayout(context) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -73,7 +73,7 @@ class GestureInputOverlay(context: Context) {
         }.apply {
             isFocusable = true
             isFocusableInTouchMode = true
-            setBackgroundColor(if (dark) 0x55020617 else 0x170F172A)
+            setBackgroundColor(if (dark) 0x661D1916 else 0x1F7A3A14)
         }
         trail = GestureTrailView(context, { result -> dismiss(); onResult(result) }, ::cancel) { gesture ->
             if (gesture == null) setPrompt(R.string.gesture_draw_title, R.string.gesture_draw_hint)
@@ -96,7 +96,7 @@ class GestureInputOverlay(context: Context) {
             isClickable = true
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = GradientDrawable().apply {
-                setColor(surface); cornerRadius = dp(12).toFloat(); setStroke(dp(1), border)
+                setColor(surface); cornerRadius = dp(22).toFloat(); setStroke(dp(1), border)
             }
         }
         val copy = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }

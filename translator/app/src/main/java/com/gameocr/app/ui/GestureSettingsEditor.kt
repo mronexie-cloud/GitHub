@@ -106,7 +106,7 @@ internal fun GestureSettingsEditor(
                                 borderColor = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                             ) {
                                 Box(Modifier.fillMaxWidth().height(176.dp)
-                                    .background(MaterialTheme.colorScheme.background, RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.background, RoundedCornerShape(14.dp))
                                     .alpha(if (enabled) 1f else 0.4f),
                                     contentAlignment = Alignment.Center) {
                                     GestureWakeIllustration(method, sensitivity, edgeRight, action,
@@ -228,11 +228,11 @@ private fun GestureIllustration(gesture: PresetGesture) {
         val opacity = if (phase < .76f) 1f else (1f - (phase - .76f) / .16f).coerceIn(0f, 1f)
         measure.getPosTan(distance, point, null)
         trail.reset(); measure.getSegment((distance - measure.length * .38f).coerceAtLeast(0f), distance, trail, true)
-        paint.color = 0xFF38A4F5.toInt(); paint.alpha = (opacity * 102).toInt(); paint.strokeWidth = 5f; paint.strokeCap = Paint.Cap.ROUND
+        paint.color = 0xFFFF9A5A.toInt(); paint.alpha = (opacity * 102).toInt(); paint.strokeWidth = 5f; paint.strokeCap = Paint.Cap.ROUND
         canvas.drawPath(trail, paint)
         paint.style = Paint.Style.FILL; paint.color = surface
         canvas.drawCircle(origin[0], origin[1], 2.5f, paint)
-        paint.style = Paint.Style.STROKE; paint.color = 0xFF259AF0.toInt(); paint.strokeWidth = 1.2f
+        paint.style = Paint.Style.STROKE; paint.color = 0xFFF26B1D.toInt(); paint.strokeWidth = 1.2f
         canvas.drawCircle(origin[0], origin[1], 2.5f, paint)
         paint.style = Paint.Style.FILL; paint.alpha = (opacity * 31).toInt()
         canvas.drawCircle(point[0], point[1], if (phase < .14f) 7 + phase * 25 else 10f, paint)
@@ -241,7 +241,7 @@ private fun GestureIllustration(gesture: PresetGesture) {
         paint.style = Paint.Style.STROKE; paint.color = surface; paint.alpha = (opacity * 255).toInt(); paint.strokeWidth = 1.3f
         canvas.drawCircle(point[0], point[1], 5.4f, paint)
         if (phase > .69f && phase < .88f) {
-            paint.color = 0xFF259AF0.toInt(); paint.alpha = ((1f - (phase - .69f) / .19f) * 102).toInt(); paint.strokeWidth = 1f
+            paint.color = 0xFFF26B1D.toInt(); paint.alpha = ((1f - (phase - .69f) / .19f) * 102).toInt(); paint.strokeWidth = 1f
             canvas.drawCircle(point[0], point[1], 6 + (phase - .69f) * 70, paint)
         }
         canvas.restoreToCount(save)

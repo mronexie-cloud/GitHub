@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.gameocr.app.ui.theme.apricotShadow
+import androidx.compose.foundation.shape.CircleShape
 
 /** What sits at the end of a home list row. */
 internal sealed interface HomeRowTrailing {
@@ -60,7 +62,7 @@ internal sealed interface HomeRowTrailing {
 
 /**
  * Shared row for the home sections: 36 dp icon tile, title, one-line status, trailing chip or chevron.
- * Min height 56 dp, padding 8 dp, corner 12 dp.
+ * Min height 60 dp, padding 8 dp, corner 16 dp.
  */
 @Composable
 internal fun HomeListRow(
@@ -74,7 +76,7 @@ internal fun HomeListRow(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     highlighted: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(16.dp)
     val clickable = onClick != null && trailing !is HomeRowTrailing.Done && trailing != HomeRowTrailing.Busy
     Row(
         modifier = modifier
@@ -88,7 +90,7 @@ internal fun HomeListRow(
                     Modifier
                 }
             )
-            .heightIn(min = 56.dp)
+            .heightIn(min = 60.dp)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -130,11 +132,11 @@ internal fun HomeListRow(
 internal fun HomeIconTile(icon: ImageVector, background: Color? = null) {
     Box(
         Modifier
-            .size(36.dp)
-            .background(background ?: MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(10.dp)),
+            .size(38.dp)
+            .background(background ?: MaterialTheme.colorScheme.primaryContainer, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(19.dp))
     }
 }
 
@@ -142,7 +144,7 @@ internal fun HomeIconTile(icon: ImageVector, background: Color? = null) {
 internal fun HomeDoneChip(label: String) {
     Row(
         modifier = Modifier
-            .background(HomeStatusColors.okContainer(), RoundedCornerShape(12.dp))
+            .background(HomeStatusColors.okContainer(), CircleShape)
             .heightIn(min = 24.dp)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -164,8 +166,11 @@ internal fun HomeSectionCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
-        modifier = modifier.padding(horizontal = horizontalInset).fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+            .padding(horizontal = horizontalInset)
+            .apricotShadow(MaterialTheme.shapes.large)
+            .fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -198,7 +203,7 @@ internal fun HomeCardHeader(
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null && prominent) {
             Box(
-                Modifier.size(44.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
+                Modifier.size(44.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp))
@@ -207,7 +212,7 @@ internal fun HomeCardHeader(
             HomeIconTile(icon)
         }
         Column(Modifier.weight(1f).padding(start = if (icon != null) 12.dp else 0.dp, end = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleLarge)
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,

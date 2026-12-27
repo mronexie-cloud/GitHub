@@ -113,7 +113,7 @@ internal fun CaptureMethodRow(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
@@ -258,7 +258,7 @@ private fun CaptureMethodOption(
                             stringResource(R.string.main_capture_recommended),
                             modifier = Modifier
                                 .padding(start = 8.dp)
-                                .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

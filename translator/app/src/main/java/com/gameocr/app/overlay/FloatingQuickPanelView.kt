@@ -18,14 +18,14 @@ import androidx.compose.ui.graphics.toArgb
 import com.gameocr.app.R
 import com.gameocr.app.data.ThemeModePrefs
 import com.gameocr.app.ui.theme.ThemeMode
-import com.gameocr.app.ui.theme.SlateDark
-import com.gameocr.app.ui.theme.SlateLight
+import com.gameocr.app.ui.theme.ApricotDark
+import com.gameocr.app.ui.theme.ApricotLight
 
 /** Six labeled modes using the app's surfaces and existing menu callbacks. */
 internal object FloatingQuickPanelView {
-    val panelColor = SlateLight.surface.toArgb()
-    val actionColor = SlateLight.surfaceVariant.toArgb()
-    val selectedColor = 0xFF403F46.toInt()
+    val panelColor = ApricotLight.surface.toArgb()
+    val actionColor = ApricotLight.surfaceVariant.toArgb()
+    val selectedColor = 0xFFF26B1D.toInt()
 
     fun create(
         context: Context,
@@ -41,13 +41,13 @@ internal object FloatingQuickPanelView {
             ThemeMode.DARK -> true
             else -> context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         }
-        val colors = if (dark) SlateDark else SlateLight
+        val colors = if (dark) ApricotDark else ApricotLight
         val panelColor = colors.surface.toArgb()
         val actionColor = colors.surfaceVariant.toArgb()
-        val selectedColor = if (dark) colors.primary.toArgb() else this.selectedColor
+        val selectedColor = this.selectedColor
         val textColor = colors.onSurface.toArgb()
         val secondaryColor = colors.onSurfaceVariant.toArgb()
-        val selectedForeground = if (dark) this.selectedColor else colors.onPrimary.toArgb()
+        val selectedForeground = colors.onPrimary.toArgb()
         fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
         fun surface(color: Int, radius: Int) = GradientDrawable().apply {
             setColor(color)
@@ -65,7 +65,7 @@ internal object FloatingQuickPanelView {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         fun LinearLayout.bind(item: MenuItem, color: Int) {
-            background = RippleDrawable(ColorStateList.valueOf((textColor and 0x00FFFFFF) or 0x1F000000), surface(color, 12), null)
+            background = RippleDrawable(ColorStateList.valueOf((textColor and 0x00FFFFFF) or 0x1F000000), surface(color, 16), null)
             isClickable = true
             isFocusable = true
             contentDescription = context.getString(item.labelRes)
@@ -151,7 +151,7 @@ internal object FloatingQuickPanelView {
         return ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
             isClickable = true
-            background = surface(panelColor, 20)
+            background = surface(panelColor, 24)
             clipToOutline = true
             elevation = dp(8).toFloat()
             addView(content, FrameLayout.LayoutParams(-1, -2))

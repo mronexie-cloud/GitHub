@@ -37,17 +37,16 @@ import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
+import com.gameocr.app.ui.theme.ApricotCenterTopAppBar as CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.gameocr.app.ui.theme.ApricotScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -101,6 +100,11 @@ import com.gameocr.app.ui.TranslatorModelPicker
 import com.gameocr.app.ui.ModelDownloadProgressLine
 import com.gameocr.app.download.ModelDownloadWorker
 import androidx.work.WorkInfo
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import com.gameocr.app.ui.theme.ApricotOrb
+import com.gameocr.app.ui.theme.HORIZON_FULL
+import androidx.compose.material3.ButtonDefaults
 
 private sealed interface MlKitDownloadState {
     data object Checking : MlKitDownloadState
@@ -397,9 +401,10 @@ fun OnboardingScreen(
     }
 
     Scaffold(
+        horizon = HORIZON_FULL,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.onboarding_title)) },
+                title = { Text(stringResource(R.string.onboarding_title), style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
                     if (stepIndex > 0) {
                         IconButton(onClick = ::goBack) {
@@ -494,12 +499,7 @@ private fun OnboardingProgressRail(
             modifier = Modifier.padding(horizontal = 28.dp, vertical = 40.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Icon(
-                Icons.Default.Language,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            ApricotOrb(size = 72.dp)
             Text(
                 stringResource(R.string.onboarding_rail_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -531,7 +531,10 @@ private fun OnboardingProgressBar(current: Int, total: Int) {
         )
         LinearProgressIndicator(
             progress = { (current + 1).toFloat() / total.coerceAtLeast(1) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+            trackColor = MaterialTheme.colorScheme.outlineVariant,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
         )
     }
 }
@@ -643,7 +646,8 @@ private fun OnboardingPageSurface(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                tonalElevation = 2.dp,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp),
@@ -698,7 +702,6 @@ private fun OnboardingPageSurface(
                         OnboardingStep.TTS -> TtsPage(draft, onDraftChange)
                         OnboardingStep.SUMMARY -> SummaryPage(draft, localLlmSupported)
                     }
-                    HorizontalDivider()
                     Button(
                         onClick = onNext,
                         enabled = canContinue(
@@ -710,7 +713,7 @@ private fun OnboardingPageSurface(
                         ) && !saving,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .height(54.dp),
                     ) {
                         if (saving) {
                             CircularProgressIndicator(
@@ -740,10 +743,13 @@ private fun OnboardingPageSurface(
 
 @Composable
 private fun WelcomePage() {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        ApricotOrb(size = 180.dp)
+    }
     Box(
         modifier = Modifier
-            .size(64.dp)
-            .clip(RoundedCornerShape(16.dp)),
+            .size(48.dp)
+            .clip(RoundedCornerShape(14.dp)),
     ) {
         Image(
             painter = painterResource(R.drawable.ic_launcher_background),
@@ -758,8 +764,7 @@ private fun WelcomePage() {
     }
     Text(
         text = stringResource(R.string.onboarding_welcome_title),
-        style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.headlineLarge,
     )
     Text(
         text = stringResource(R.string.onboarding_welcome_body),
@@ -768,7 +773,7 @@ private fun WelcomePage() {
     )
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
         border = BorderStroke(
             width = 1.dp,
@@ -1520,7 +1525,7 @@ private fun ModelRecommendationRow(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
@@ -1542,7 +1547,7 @@ private fun ModelRecommendationRow(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(title, fontWeight = FontWeight.SemiBold)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(
                     detail,
                     style = MaterialTheme.typography.bodyMedium,
@@ -1570,12 +1575,20 @@ private fun ModelRecommendationRow(
 
 @Composable
 private fun PageHeading(icon: ImageVector, title: String, body: String) {
-    Icon(
-        icon,
-        contentDescription = null,
-        modifier = Modifier.size(38.dp),
-        tint = MaterialTheme.colorScheme.primary,
-    )
+    Box(
+        modifier = Modifier
+            .size(52.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(26.dp),
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+    }
     Text(
         title,
         style = MaterialTheme.typography.headlineSmall,
@@ -1599,7 +1612,7 @@ private fun ChoiceCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         border = if (selected) {
             BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
         } else {
@@ -1618,12 +1631,22 @@ private fun ChoiceCard(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
                 if (selected) {
                     Icon(
                         Icons.Default.Check,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onPrimary,
                     )
                 }
             }
@@ -1631,7 +1654,7 @@ private fun ChoiceCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(title, fontWeight = FontWeight.SemiBold)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(
                     description,
                     style = MaterialTheme.typography.bodyMedium,
@@ -1653,6 +1676,12 @@ private fun ChoiceChip(
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.height(48.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surface,
+            contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.onSurface,
+        ),
         border = BorderStroke(
             if (selected) 2.dp else 1.dp,
             if (selected) MaterialTheme.colorScheme.primary

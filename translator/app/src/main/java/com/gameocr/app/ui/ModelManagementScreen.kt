@@ -50,14 +50,14 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
+import com.gameocr.app.ui.theme.ApricotScaffold as Scaffold
+import com.gameocr.app.ui.theme.ApricotTabRow as SecondaryTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.gameocr.app.ui.theme.ApricotTopAppBar as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -399,7 +399,7 @@ private fun LoadedModelBanner(entry: LocalModelEntry, busy: Boolean, onRelease: 
         LocalModelMemoryPolicy.estimate(entry, config).conservativeTotalBytes
     }
     val size = Formatter.formatFileSize(context, bytes)
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primary,
+    Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -462,7 +462,7 @@ private fun ManagedModelCard(
     val context = LocalContext.current
     val size = Formatter.formatFileSize(context, entry.sizeBytes)
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
             else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -475,7 +475,7 @@ private fun ManagedModelCard(
                     Text(modelManagerDisplayName(entry), modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                         Text(size, style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                     }
@@ -492,7 +492,7 @@ private fun ManagedModelCard(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     when {
-                        entry.installed && selected -> Surface(shape = RoundedCornerShape(6.dp),
+                        entry.installed && selected -> Surface(shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             modifier = Modifier.align(Alignment.CenterVertically)) {
                             Text(stringResource(R.string.model_in_use), style = MaterialTheme.typography.labelMedium,
@@ -751,7 +751,7 @@ private fun ModelDetailScreen(
                                     Text(stringResource(R.string.model_official_template), style = MaterialTheme.typography.titleSmall)
                                 }
                                 template?.let {
-                                    Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                                         Text(it, Modifier.fillMaxWidth().padding(12.dp),
                                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -798,7 +798,7 @@ private fun ModelDetailScreen(
                                         OutlinedButton(enabled = !busy, onClick = {
                                             val current = draft.prompt.trimEnd()
                                             draft = draft.copy(prompt = if (current.isEmpty()) variable else current + "\n" + variable)
-                                        }, modifier = Modifier.height(36.dp), shape = RoundedCornerShape(8.dp),
+                                        }, modifier = Modifier.height(36.dp), shape = RoundedCornerShape(14.dp),
                                             contentPadding = PaddingValues(horizontal = 10.dp)) {
                                             Text(stringResource(R.string.model_insert_variable, stringResource(label)),
                                                 style = MaterialTheme.typography.labelMedium)
@@ -827,7 +827,7 @@ private fun ModelDetailScreen(
                                 ManagedLocalModelRequestPolicy.withInstructions(
                                     GenericLocalPromptPolicy.build(sample, requestSettings), requestSettings, sample)
                             }
-                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(stringResource(R.string.model_prompt_preview, sample, Languages.nameOf(context, settings.targetLang)),
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -839,7 +839,7 @@ private fun ModelDetailScreen(
                     }
                     ModelDetailTab.GENERATION -> {
                         if (locked) item(key = "locked") {
-                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -856,7 +856,7 @@ private fun ModelDetailScreen(
                                 }
                             }
                         } else if (entry.specialized) item(key = "unlocked") {
-                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                                 Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -926,7 +926,7 @@ private fun ModelDetailScreen(
                                     val total = estimate.conservativeTotalBytes.coerceAtLeast(1L).toFloat()
                                     val weights = (estimate.weightsBytes / total).coerceIn(0f, 1f)
                                     val kv = (estimate.kvBytes / total).coerceIn(0f, 1f - weights)
-                                    Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
+                                    Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp))
                                         .background(MaterialTheme.colorScheme.surfaceVariant)) {
                                         if (weights > 0f) Box(Modifier.weight(weights).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
                                         if (kv > 0f) Box(Modifier.weight(kv).fillMaxHeight().background(MaterialTheme.colorScheme.outline))

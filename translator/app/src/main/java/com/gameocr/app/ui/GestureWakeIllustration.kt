@@ -100,7 +100,7 @@ internal fun GestureWakeIllustration(
             }
             paint.alpha = 255
             if (method == GestureWakePreview.EDGE) {
-                paint.color = 0x66259AF0
+                paint.color = 0x66F26B1D
                 val x = if (right) 65f else 8f
                 canvas.drawRoundRect(x, 39f, x + 3, 69f, 1.5f, 1.5f, paint)
             }
@@ -113,7 +113,7 @@ internal fun GestureWakeIllustration(
                 canvas.drawRoundRect(8f, 11f, 68f, 99f, 6f, 6f, paint)
                 paint.color = surface; paint.alpha = (capturing*255).toInt()
                 canvas.drawRoundRect(12f,16f,64f,26f,3f,3f,paint)
-                paint.style = Paint.Style.STROKE; paint.color = 0xFFB4B0FA.toInt(); paint.strokeWidth = 3f; paint.strokeCap = Paint.Cap.ROUND
+                paint.style = Paint.Style.STROKE; paint.color = 0xFFFF9A5A.toInt(); paint.strokeWidth = 3f; paint.strokeCap = Paint.Cap.ROUND
                 trail.reset(); trail.moveTo(28f, 43f); trail.lineTo(28f, 70f); trail.quadTo(28f,75f,33f,75f); trail.lineTo(48f,75f)
                 canvas.drawPath(trail,paint); paint.style = Paint.Style.FILL; paint.alpha = 255
             }
@@ -121,7 +121,7 @@ internal fun GestureWakeIllustration(
                 val progress = ((phase-.14f)/.28f).coerceIn(0f,1f)
                 val x = if (method == GestureWakePreview.TAP) 60.5f+(1-progress)*12 else if (right) 69-progress*28 else 7+progress*28
                 val y = if (method == GestureWakePreview.TAP) 68.5f+(1-progress)*16 else 50f
-                paint.color = 0xFF259AF0.toInt(); paint.alpha = 30
+                paint.color = 0xFFF26B1D.toInt(); paint.alpha = 30
                 canvas.drawCircle(x,y,9f,paint); paint.alpha = 255
                 canvas.drawCircle(x,y,4.5f,paint)
             }
@@ -132,7 +132,7 @@ internal fun GestureWakeIllustration(
             GestureAction.NONE -> R.string.gesture_unbound_title
             else -> R.string.gesture_wake_executed
         }),
-            fontSize = 10.sp, color = androidx.compose.ui.graphics.Color(0xFF259AF0),
+            fontSize = 10.sp, color = androidx.compose.ui.graphics.Color(0xFFF26B1D),
             modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = ready })
     }
 }

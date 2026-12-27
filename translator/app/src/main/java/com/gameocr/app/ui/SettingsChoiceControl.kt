@@ -16,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -56,7 +55,7 @@ internal fun SettingsChoiceRow(
     val indicator = remember { SettingsChoiceIndicator() }
     Box(
         modifier = modifier.height(IntrinsicSize.Min).selectableGroup()
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(22.dp))
             .onGloballyPositioned { indicator.container = it },
     ) {
         indicator.bounds?.let { bounds ->
@@ -70,8 +69,7 @@ internal fun SettingsChoiceRow(
                 Box(Modifier.absoluteOffset { position }
                     .size(with(density) { size.width.toDp() }, with(density) { size.height.toDp() })
                     .alpha(if (indicator.enabled) 1f else 0.38f)
-                    .shadow(1.dp, RoundedCornerShape(9.dp))
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(9.dp)))
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50)))
             }
         }
         CompositionLocalProvider(LocalChoiceIndicator provides indicator) {
@@ -98,7 +96,7 @@ internal fun RowScope.SettingsChoiceButton(
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     SideEffect { if (selected) indicator?.select(coordinates, enabled) }
     Box(
-        modifier = modifier.weight(weight).fillMaxHeight().heightIn(min = 36.dp)
+        modifier = modifier.weight(weight).fillMaxHeight().heightIn(min = 40.dp)
             .alpha(if (enabled) 1f else 0.38f)
             .onGloballyPositioned {
                 coordinates = it
@@ -111,7 +109,7 @@ internal fun RowScope.SettingsChoiceButton(
         Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(
                 fontWeight = if (selected) FontWeight.W700 else FontWeight.Normal,
-                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )) { label() }
         }
