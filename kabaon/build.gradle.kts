@@ -14,7 +14,11 @@ android {
         targetSdk = 34
         versionCode = 3
         versionName = "2.0-試用3"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
+
+    // the bill readers (CSV, Excel, PDF) are shared with the web version
+    sourceSets["main"].assets.srcDirs("src/main/assets", "../kabao/src/main/assets")
 
     signingConfigs {
         getByName("debug") {
@@ -29,4 +33,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    // on-device Chinese + Latin text recognition for statement screenshots (model inside the APK, works offline)
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 }

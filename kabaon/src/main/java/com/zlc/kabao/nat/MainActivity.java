@@ -174,13 +174,14 @@ public class MainActivity extends Activity {
 
     private void addChooser() {
         Sheet sh = new Sheet(this, "新增");
-        String[][] items = {{"記一筆", "支出、收入、轉賬或還款"}, {"新增銀行卡", "儲蓄卡或信用卡"}, {"新增其他賬戶", "電子錢包、理財投資、加密貨幣"}};
+        String[][] items = {{"記一筆", "支出、收入、轉賬或還款"}, {"新增銀行卡", "儲蓄卡或信用卡"}, {"新增其他賬戶", "電子錢包、理財投資、加密貨幣"}, {"匯入銀行賬單", "CSV、Excel、PDF 或截圖"}};
         for (int i = 0; i < items.length; i++) {
             final int k = i;
             LinearLayout r = Ui.listRow(this, null, items[i][0], items[i][1], "›", Ui.sub, null, 0);
             r.setBackground(Ui.panel(Ui.glass, 16, true)); r.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
             r.setOnClickListener(v -> { sh.close();
                 if (k == 0) { if (Store.cards.isEmpty()) { toast("先新增一張卡吧"); new CardForm(this, null, false).show(); } else new RecordSheet(this, null, null).show(); }
+                else if (k == 3) importBill(null);
                 else new CardForm(this, null, k == 2).show(); });
             sh.body.addView(r, Ui.lpm(-1, -2, 0, 0, 0, 10));
         }
@@ -224,6 +225,17 @@ public class MainActivity extends Activity {
     private void authEnd(boolean ok) { java.util.function.Consumer<Boolean> d = authDone; authDone = null; if (d != null) d.accept(ok); }
 
     private java.util.function.Consumer<Uri> fileDone;
+    private java.util.function.Consumer<List<Uri>> filesDone;
+    private static final int REQ_OPEN_MANY = 44;
+    FrameLayout hostForEngine() { return root; }
+    void openFiles(String[] mimes, java.util.function.Consumer<List<Uri>> done) {
+        filesDone = done;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*");
+        if (mimes != null) i.putExtra(Intent.EXTRA_MIME_TYPES, mimes);
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        startActivityForResult(i, REQ_OPEN_MANY);
+    }
+    void importBill(String cardId) { new BillSheet(this, cardId).start(); }
     void openFile(String[] mimes, java.util.function.Consumer<Uri> done) {
         fileDone = done;
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*");
@@ -239,6 +251,16 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_AUTH) { authEnd(res == RESULT_OK); return; }
+        if (req == REQ_OPEN_MANY) {
+            java.util.function.Consumer<List<Uri>> d = filesDone; filesDone = null;
+            List<Uri> L = new ArrayList<>();
+            if (res == RESULT_OK && data != null) {
+                if (data.getClipData() != null) for (int k = 0; k < data.getClipData().getItemCount(); k++) L.add(data.getClipData().getItemAt(k).getUri());
+                else if (data.getData() != null) L.add(data.getData());
+            }
+            if (d != null && !L.isEmpty()) d.accept(L);
+            return;
+        }
         if (req == REQ_OPEN || req == REQ_SAVE) { java.util.function.Consumer<Uri> d = fileDone; fileDone = null; if (d != null && res == RESULT_OK && data != null && data.getData() != null) d.accept(data.getData()); }
     }
 
@@ -342,6 +364,7 @@ public class MainActivity extends Activity {
         // actions
         LinearLayout acts = Ui.row(this);
         acts.addView(actBtn("記一筆", v -> openRecord(null, c.id)), Ui.lpw(1));
+        acts.addView(actBtn("匯入賬單", v -> importBill(c.id)), new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(Ui.dp(10), 0, 0, 0); }});
         acts.addView(actBtn("編輯", v -> new CardForm(this, c, false).show()), new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(Ui.dp(10), 0, 0, 0); }});
         col.addView(acts, Ui.lpm(-1, -2, 0, 0, 0, 12));
         if (c.isCard() && vault.has(c.id)) {

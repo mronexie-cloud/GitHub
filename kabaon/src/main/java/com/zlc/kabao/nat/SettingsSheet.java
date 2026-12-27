@@ -42,6 +42,8 @@ final class SettingsSheet {
         b.addView(item("匯出備份（分享或複製）", v -> exportShare()));
         b.addView(item("匯入備份檔案", v -> a.openFile(new String[]{"application/json", "text/plain", "application/octet-stream"}, this::importUri)));
         hint("資料只存在這支手機上。換手機或刪除 App 前，記得先匯出備份。備份裡沒有完整卡號，換手機後要重新填。");
+        group("銀行賬單");
+        sh.body.addView(item("匯入銀行賬單（CSV、Excel、PDF、截圖）", v -> { sh.close(); a.importBill(null); }));
         group("其他");
         b.addView(item("載入範例資料", v -> a.confirm("載入範例資料？", "現在的卡片和賬單會被範例取代。", "載入", () -> { Store.demo(); Store.save(); Faces.clear(); sh.close(); a.refreshPages(); a.toast("已載入範例"); })));
         TextView wipe = item("清除全部資料", v -> a.confirm("清除全部資料？", "所有卡片和賬單都會被刪除，不能復原。", "清除", () ->
