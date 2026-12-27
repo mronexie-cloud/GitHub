@@ -117,7 +117,7 @@ public class MainActivity extends Activity {
     private static final int TAB_H = 56;
     private void buildTabBar() {
         tabBar = new FrameLayout(this);
-        tabBar.setBackgroundColor(Ui.dark ? 0xF51F3F7A : 0xF2FFFFFF);
+        tabBar.setBackgroundColor(Ui.dark ? 0xFF1F3F7A : 0xFFFFFFFF);   // solid, so nothing reads through
         View hair = new View(this); hair.setBackgroundColor(Ui.dark ? 0x1FFFFFFF : 0x1F12305F);
         tabBar.addView(hair, new FrameLayout.LayoutParams(-1, Math.max(1, Ui.dp(1)), Gravity.TOP));
         LinearLayout row = Ui.row(this); row.setGravity(Gravity.TOP); row.setPadding(Ui.dp(6), Ui.dp(7), Ui.dp(6), 0);
@@ -135,7 +135,7 @@ public class MainActivity extends Activity {
             tabIc[i] = b; tabLb[i] = t;
             final int k = i;
             cell.setOnClickListener(v -> { if (k == 0) go(0); else if (k == 1) go(1); else if (k == 2) addChooser(); else if (k == 3) go(2); else openSettings(); });
-            Ui.press(cell);
+            Ui.press(cell); if (Build.VERSION.SDK_INT >= 26) cell.setDefaultFocusHighlightEnabled(false);
             row.addView(cell, new LinearLayout.LayoutParams(0, -1, 1));
         }
         tabBar.addView(row, new FrameLayout.LayoutParams(-1, Ui.dp(TAB_H), Gravity.TOP));

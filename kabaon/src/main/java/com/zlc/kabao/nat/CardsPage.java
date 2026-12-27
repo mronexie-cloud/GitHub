@@ -110,7 +110,7 @@ final class CardsPage {
         }
         if (!cards.isEmpty()) {
             final int w = a.getResources().getDisplayMetrics().widthPixels - Ui.dp(32);
-            final int h = Math.round(w / 1.586f), peek = Ui.dp(62);
+            final int h = Math.round(w / 1.586f), peek = Ui.dp(70);
             FrameLayout stack = new FrameLayout(a);
             final ImageView[] iv = new ImageView[cards.size()];
             for (int i = 0; i < cards.size(); i++) {
