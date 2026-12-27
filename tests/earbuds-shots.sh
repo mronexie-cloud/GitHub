@@ -25,7 +25,9 @@ for T in light dark; do
   shot app-$T
   adb shell am start -n $PKG/.VoiceCommandActivity; sleep 1; shot app-voice-$T; sleep 9
 done
-adb shell am force-stop $PKG; sleep 4; adb shell am start -W -n $PKG/.MainActivity; sleep 10; shot app-darkstart
+# a fresh emulator updates Play services in its first minutes, which closes every app that uses it
+adb shell am force-stop $PKG; sleep 60; adb shell am start -W -n $PKG/.MainActivity; sleep 10; shot app-darkstart
+adb shell am start -n $PKG/.MainActivity; sleep 3
 tap "翻译"; sleep 2; shot app-translate
 tap "视频同传.*"; sleep 2; adb shell input swipe 540 1700 540 500 300; sleep 2; shot app-moviesheet
 tap "开始"; sleep 4; shot app-consent
