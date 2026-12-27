@@ -25,6 +25,8 @@ import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.view.View;
+import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -60,6 +62,20 @@ public class MainActivity extends Activity {
     private String pendingRevealId;
     private final Handler main = new Handler(Looper.getMainLooper());
     private TextRecognizer recognizer;
+
+    private void applyBars(boolean dark) {
+        Window w = getWindow();
+        int top = dark ? 0xFF161E26 : 0xFFDCE5EB, bottom = dark ? 0xFF0B0B0D : 0xFFF6F6F4;
+        w.setStatusBarColor(top);
+        w.setNavigationBarColor(bottom);
+        w.getDecorView().setBackgroundColor(bottom);
+        if (web != null) web.setBackgroundColor(bottom);
+        View d = w.getDecorView();
+        int f = d.getSystemUiVisibility();
+        int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= 26) light |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        d.setSystemUiVisibility(dark ? (f & ~light) : (f | light));
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -204,6 +220,12 @@ public class MainActivity extends Activity {
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
             });
+        }
+
+        /** Light or dark: match the status bar, navigation bar and window colour to the page. */
+        @JavascriptInterface
+        public void setTheme(boolean dark) {
+            runOnUiThread(() -> applyBars(dark));
         }
 
         @JavascriptInterface public boolean vaultAvailable() { return true; }
