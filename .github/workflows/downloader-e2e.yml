@@ -2,6 +2,7 @@ name: Downloader emulator test
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "downloader/**"
       - "tests/dl-emulator.sh"

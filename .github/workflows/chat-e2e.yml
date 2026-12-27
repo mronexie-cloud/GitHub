@@ -2,6 +2,7 @@ name: Online chat test
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "chat/**"
       - "tests/chat-e2e.js"

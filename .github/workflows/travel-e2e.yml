@@ -2,6 +2,7 @@ name: Travel guide emulator test
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "travel/**"
       - "tests/travel-emulator.sh"

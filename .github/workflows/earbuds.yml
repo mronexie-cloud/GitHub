@@ -4,6 +4,7 @@ name: Build earbuds APK
 # 发布到固定的 "earbuds" 下载链接（不用等合并到 main）。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "earbuds/**"
       - ".github/workflows/earbuds.yml"

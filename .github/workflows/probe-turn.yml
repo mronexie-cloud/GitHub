@@ -2,6 +2,7 @@ name: Probe call servers
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "tests/probe-turn.js"
       - ".github/workflows/probe.yml"

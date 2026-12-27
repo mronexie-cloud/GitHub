@@ -4,6 +4,7 @@ name: Build translator APK
 # 它是独立的 Gradle 工程（translator/），和其他 App 分开编译、分开发布。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "translator/**"
       - ".github/workflows/translator.yml"

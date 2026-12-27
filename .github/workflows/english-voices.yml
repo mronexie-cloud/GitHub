@@ -4,6 +4,7 @@ name: Build english game voices
 # 打包成 zip 发布，再嵌进游戏页面，这样不依赖手机自带的语音引擎。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "english/voices.txt"
       - ".github/workflows/english-voices.yml"

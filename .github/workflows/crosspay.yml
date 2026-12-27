@@ -4,6 +4,7 @@ name: Build crosspay APK
 # 发布到固定的 "crosspay" 下载链接（不用等合并到 main）。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "crosspay/**"
       - "tests/crosspay-core.test.js"

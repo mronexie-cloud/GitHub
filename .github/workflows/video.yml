@@ -4,6 +4,7 @@ name: Build AI video APK
 # 发布到固定的 "video" 下载链接（不用等合并到 main）。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "video/**"
       - ".github/workflows/video.yml"

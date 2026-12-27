@@ -4,6 +4,7 @@ name: Build english game APK
 # 这样在合并到 main 之前也能直接下载安装。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "english/**"
       - ".github/workflows/english.yml"

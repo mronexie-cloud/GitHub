@@ -3,6 +3,7 @@ name: Build subs APK
 # 订阅卡包：编译 APK，发布到固定的 "subs" 下载链接（不用等合并到 main）。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "subs/**"
       - ".github/workflows/subs.yml"

@@ -2,6 +2,7 @@ name: Music player emulator test
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "music/**"
       - "tests/music-emulator.sh"

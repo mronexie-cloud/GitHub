@@ -4,6 +4,7 @@ name: Build trader game APKs
 # "trader" / "trader3d" 下载链接，合并到 main 之前也能直接下载安装。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "trader/**"
       - "trader3d/**"

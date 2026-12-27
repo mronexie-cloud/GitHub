@@ -2,6 +2,7 @@ name: Build APK
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths-ignore:
       - "tts/**"
       - "translator/**"

@@ -2,6 +2,7 @@ name: Travel data (photos and travel times)
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "travel-data/**"
       - ".github/workflows/travel-data.yml"

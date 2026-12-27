@@ -2,6 +2,7 @@ name: Online mahjong test
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "mahjong/**"
       - "tests/mj-e2e.js"

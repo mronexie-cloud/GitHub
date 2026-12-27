@@ -403,22 +403,72 @@ const VOICE={"s-afraid":"data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2
 const CLIP={};
 ALL.forEach(w=>{if(VOICE['w-'+w.en])CLIP[w.en]=VOICE['w-'+w.en];if(VOICE['s-'+w.en])CLIP[w.ex]=VOICE['s-'+w.en];});
 if(VOICE['t-test'])CLIP['Hello, welcome to Word Hero!']=VOICE['t-test'];
-let player=null;
-function playClip(src){
+// 发音：先用网页音频（WebAudio）直接解码内置录音播放，它不需要加载任何网址，
+// 在 Claude 应用、安卓 WebView 和 iPhone 里都能用；不行再换 <audio>，
+// 再不行用手机自带的朗读（APP 里的安卓 TTS 或浏览器的 speechSynthesis）。
+// 任何一步失败都会自动换下一种，不会再"按了没声音也没反应"。
+let AC=null,player=null,curSrc=null,sayId=0;const BUF={};
+try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+function getAC(){
   try{
-    player=player||new Audio();
-    player.pause();player.src=src;player.currentTime=0;
-    const p=player.play();if(p&&p.catch)p.catch(()=>{});
-    return true;
-  }catch(e){return false;}
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    if(AC.state!=='running'&&AC.resume)AC.resume().catch(()=>{});
+    return AC;
+  }catch(e){return null;}
+}
+function unlockAudio(){
+  const ac=getAC();
+  try{if(ac){const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0);}}catch(e){}
+  try{if('speechSynthesis' in window)speechSynthesis.getVoices();}catch(e){}
+}
+['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+function b64Buf(src){
+  const b=atob(src.slice(src.indexOf(',')+1)),u=new Uint8Array(b.length);
+  for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  return u.buffer;
+}
+function decodeClip(ac,t,src){
+  if(BUF[t])return Promise.resolve(BUF[t]);
+  return new Promise((res,rej)=>{
+    let done=false;const ok=b=>{if(!done){done=true;BUF[t]=b;res(b);}},bad=e=>{if(!done){done=true;rej(e);}};
+    try{const p=ac.decodeAudioData(b64Buf(src),ok,bad);if(p&&p.then)p.then(ok,bad);}catch(e){bad(e);}
+  });
+}
+function waitRunning(ac){
+  if(ac.state==='running')return Promise.resolve();
+  return new Promise((res,rej)=>{
+    const t=setTimeout(()=>ac.state==='running'?res():rej(new Error('audio locked')),700);
+    try{ac.resume().then(()=>{clearTimeout(t);ac.state==='running'?res():rej(new Error('audio locked'));},()=>{});}catch(e){}
+  });
+}
+function playWeb(t,src,id){
+  const ac=getAC();if(!ac)return Promise.reject(new Error('no webaudio'));
+  return Promise.all([decodeClip(ac,t,src),waitRunning(ac)]).then(([buf])=>{
+    if(id!==sayId)return;
+    const s=ac.createBufferSource();s.buffer=buf;s.connect(ac.destination);s.start(0);curSrc=s;
+  });
+}
+function playEl(src,id){
+  return new Promise((res,rej)=>{
+    try{
+      player=player||new Audio();
+      player.onerror=()=>rej(new Error('audio error'));
+      player.pause();player.src=src;player.currentTime=0;
+      const p=player.play();
+      if(p&&p.then)p.then(res,rej);else res();
+    }catch(e){rej(e);}
+  });
+}
+function stopSay(){
+  try{curSrc&&curSrc.stop();}catch(e){}curSrc=null;
+  try{player&&player.pause();}catch(e){}
+  try{'speechSynthesis' in window&&speechSynthesis.cancel();}catch(e){}
 }
 const nativeTTS=()=>!!(window.Android&&typeof Android.speak==='function');
 const hasTTS=Object.keys(CLIP).length>0||nativeTTS()||('speechSynthesis' in window);
 function enVoice(){try{const v=speechSynthesis.getVoices();return v.find(x=>/en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang));}catch(e){return null;}}
 if('speechSynthesis' in window){try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{};}catch(e){}}
-function say(t){
-  if(!t)return;
-  if(CLIP[t]&&playClip(CLIP[t]))return;
+function speakTTS(t){
   try{
     if(nativeTTS()){Android.speak(t);return;}
     if(!('speechSynthesis' in window))return;
@@ -427,14 +477,20 @@ function say(t){
     speechSynthesis.speak(u);
   }catch(e){}
 }
-
+function say(t){
+  if(!t)return;
+  const id=++sayId;stopSay();
+  const src=CLIP[t];
+  if(!src){speakTTS(t);return;}
+  playWeb(t,src,id)
+    .catch(()=>{if(id!==sayId)return;return playEl(src,id);})
+    .catch(()=>{if(id===sayId)speakTTS(t);});
+}
 // ---------- 音效 ----------
-let AC=null;
 function tone(seq){
   if(!S.set.sound)return;
   try{
-    AC=AC||new(window.AudioContext||window.webkitAudioContext)();
-    if(AC.state==='suspended')AC.resume();
+    if(!getAC())return;
     seq.forEach(([f,d,t0,type])=>{
       const o=AC.createOscillator(),g=AC.createGain(),st=AC.currentTime+(t0||0);
       o.type=type||'triangle';o.frequency.setValueAtTime(f,st);

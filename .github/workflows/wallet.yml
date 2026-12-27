@@ -3,6 +3,7 @@ name: Build wallet APK
 # 账号卡包：编译 APK，发布到固定的 "wallet" 下载链接（不用等合并到 main）。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "wallet/**"
       - ".github/workflows/wallet.yml"

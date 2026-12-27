@@ -4,6 +4,7 @@ name: Build deathclock APK
 # 再编译 APK，发布到固定的 "deathclock" 下载链接（不用等合并到 main）。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "deathclock/**"
       - ".github/workflows/deathclock.yml"

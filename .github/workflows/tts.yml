@@ -2,6 +2,7 @@ name: Build card voices
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "tts/**"
       - ".github/workflows/tts.yml"

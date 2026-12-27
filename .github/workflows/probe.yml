@@ -2,6 +2,7 @@ name: Probe file hosts
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "tests/probe-hosts.js"
       - ".github/workflows/probe.yml"

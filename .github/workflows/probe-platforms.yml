@@ -2,6 +2,7 @@ name: Probe video platforms
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "tests/probe-platforms.py"
       - ".github/workflows/probe-platforms.yml"

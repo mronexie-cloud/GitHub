@@ -2,6 +2,7 @@ name: Probe Douyin in a browser
 
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "tests/probe-douyin.py"
       - ".github/workflows/probe-douyin.yml"

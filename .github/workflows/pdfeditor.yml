@@ -3,6 +3,7 @@ name: Build pdfeditor APK
 # PDF编辑器：编译 APK，发布到固定的 "pdfeditor" 下载链接。
 on:
   push:
+    branches-ignore: ["ui/**"]
     paths:
       - "pdfeditor/**"
       - ".github/workflows/pdfeditor.yml"
