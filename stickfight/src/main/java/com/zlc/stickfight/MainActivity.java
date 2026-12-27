@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new WebViewClient());
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
-        web.setBackgroundColor(0xFF0B0A1C);
+        web.setBackgroundColor(0xFF0A0A0A);
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
         immersive();
