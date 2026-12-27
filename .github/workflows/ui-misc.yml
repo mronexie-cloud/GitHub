@@ -1,0 +1,45 @@
+name: UI redesign - misc apps (draft)
+
+# Builds the six redesigned apps and puts the APKs in a DRAFT release only (nothing public).
+on:
+  push:
+    branches: ["ui/misc"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-misc
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          mkdir -p out; : > failed.txt
+          for m in travel video crosspay deathclock thinking apkmanager; do
+            t=assembleDebug; v=debug
+            [ $m = apkmanager ] && { t=assembleRelease; v=release; }
+            ok=0
+            for i in 1 2; do ./gradlew :$m:$t --no-daemon 2>&1 | tail -60 && ls $m/build/outputs/apk/$v/$m-$v.apk && { ok=1; break; }; sleep 10; done
+            if [ $ok = 1 ]; then cp $m/build/outputs/apk/$v/$m-$v.apk out/$m.apk; else echo $m >> failed.txt; fi
+          done
+          ./gradlew :video:testDebugUnitTest :deathclock:testDebugUnitTest --no-daemon --continue 2>&1 | tail -40 || true
+          ls -l out; echo "failed:"; cat failed.txt
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ui-misc --yes || true
+          gh release create ui-misc out/*.apk --draft --target "$GITHUB_SHA" --title ui-misc
+          test ! -s failed.txt

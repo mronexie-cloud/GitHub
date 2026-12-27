@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(false);
         s.setSaveFormData(false);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
-        web.setBackgroundColor(dark() ? 0xFF0F171A : 0xFFF6F2EA);
+        web.setBackgroundColor(dark() ? 0xFF070B24 : 0xFFD5E4FB);
         web.setWebViewClient(new WebViewClient() {
             /** links to other sites (maps, Waze, ticket pages) open in their own apps */
             @Override
@@ -224,9 +224,9 @@ public class MainActivity extends Activity {
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         boolean d = dark();
-        web.setBackgroundColor(d ? 0xFF0F171A : 0xFFF6F2EA);
-        getWindow().setStatusBarColor(d ? 0xFF0F171A : 0xFFF6F2EA);
-        getWindow().setNavigationBarColor(d ? 0xFF162125 : 0xFFFFFFFF);
+        web.setBackgroundColor(d ? 0xFF070B24 : 0xFFD5E4FB);
+        getWindow().setStatusBarColor(d ? 0xFF070B24 : 0xFFD5E4FB);
+        getWindow().setNavigationBarColor(d ? 0xFF10163D : 0xFFF1F6FF);
         if (Build.VERSION.SDK_INT >= 23) {
             int f = getWindow().getDecorView().getSystemUiVisibility();
             f = d ? (f & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f | android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);

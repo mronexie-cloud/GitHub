@@ -6,6 +6,6 @@
         <item name="android:navigationBarColor">@color/bar</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
-    <color name="bg">#F6F2EA</color>
-    <color name="bar">#FFFFFF</color>
+    <color name="bg">#D5E4FB</color>
+    <color name="bar">#F1F6FF</color>
 </resources>
