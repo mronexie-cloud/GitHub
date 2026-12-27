@@ -33,7 +33,8 @@ jobs:
         run: |
           mkdir -p _site
           cp -r ios/. _site/
-          cp -r travel/src/main/assets _site/travel
+          # ios/travel holds a newer web copy when present; otherwise use the app's own assets
+          [ -d _site/travel ] || cp -r travel/src/main/assets _site/travel
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

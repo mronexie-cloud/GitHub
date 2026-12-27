@@ -6,44 +6,71 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="去广告管家">
-<meta name="theme-color" content="#0b1512">
+<meta name="theme-color" content="#1C1C1E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>去广告管家</title>
 <style>
-  :root { --bg:#0b1512; --card:#13221d; --line:#1f3a31; --text:#eafff7; --sub:#8fb3a6; --green:#19c48f; --red:#ff5d6c; --amber:#ffb547; }
+  /* 驾驶舱：上半是近黑仪表台和一个刻度盘，下半是面板；颜色只表示状态 */
+  :root { --deck:#1C1C1E; --panel:#2A2A2E; --line:#3F3F45; --ink:#fff; --sub:#B5B4C2; --faint:#8E8DA0;
+          --sheet:#fff; --s-ink:#111114; --s-sub:#6B6B73; --s-line:#E6E6EA; --well:#ECECF0; --violet:#6350E0;
+          --ok:#1DB954; --caution:#F5A623; --alert:#E5383B; }
+  @media (prefers-color-scheme:dark) { :root { --sheet:#2A2A2E; --s-ink:#fff; --s-sub:#B5B4C2; --s-line:#414147; --well:#3A3A3F; --violet:#AFA2FF; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 -apple-system, "PingFang SC", sans-serif;
-         padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 28px); }
-  .wrap { max-width:520px; margin:0 auto; }
-  header { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
-  header img { width:56px; height:56px; border-radius:14px; }
-  h1 { font-size:24px; margin:0; }
-  header small { color:var(--sub); }
-  .status { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px; text-align:center; margin-bottom:16px; }
-  .dot { width:88px; height:88px; border-radius:50%; margin:0 auto 12px; display:grid; place-items:center; font-size:40px; background:#1c2b26; transition:.3s; }
-  .dot.on { background:rgba(25,196,143,.18); box-shadow:0 0 0 10px rgba(25,196,143,.08); }
-  .dot.off { background:rgba(255,93,108,.15); }
-  #statusText { font-size:20px; font-weight:700; }
-  #statusSub { color:var(--sub); font-size:14px; margin-top:4px; }
-  .btn { display:block; width:100%; border:0; border-radius:16px; padding:17px; font-size:18px; font-weight:700; text-align:center; text-decoration:none; color:#04140e; background:var(--green); margin:12px 0 0; }
-  .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--line); font-weight:600; font-size:16px; padding:14px; }
-  .btn:active { transform:scale(.98); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-top:16px; }
-  .card h2 { font-size:17px; margin:0 0 10px; }
-  ol { margin:0; padding-left:22px; }
-  ol li { margin:8px 0; }
-  b.k { color:var(--green); }
-  .warn { background:rgba(255,181,71,.12); border:1px solid rgba(255,181,71,.35); color:#ffd89a; border-radius:14px; padding:12px 14px; font-size:14px; margin-bottom:14px; display:none; }
-  .note { color:var(--sub); font-size:13px; }
-  details summary { cursor:pointer; font-weight:600; }
-  .tabs { display:flex; gap:8px; margin-bottom:10px; }
-  .tabs button { flex:1; border:1px solid var(--line); background:transparent; color:var(--sub); border-radius:12px; padding:9px; font-size:15px; }
-  .tabs button.act { background:var(--green); color:#04140e; border-color:var(--green); font-weight:700; }
+  html { background:var(--sheet); }
+  body { margin:0; color:var(--ink); font:15.5px/1.6 -apple-system, "PingFang SC", "Noto Sans CJK SC", sans-serif; font-variant-numeric:tabular-nums; }
+  .stage { background:var(--deck); padding:calc(env(safe-area-inset-top) + 18px) 20px 56px; }
+  .in { max-width:520px; margin:0 auto; }
+  header { display:flex; align-items:center; gap:14px; }
+  header img { width:48px; height:48px; border-radius:13px; }
+  h1 { font-size:24px; line-height:1.25; margin:0; letter-spacing:-.01em; }
+  header small { display:block; color:var(--sub); font-size:12.5px; }
+  .status { text-align:center; padding-top:22px; }
+  /* 刻度盘：.on = 整圈白弧 + 绿点；.busy = 转动的一段；.off = 只剩刻度 */
+  .dot { position:relative; width:252px; height:252px; margin:0 auto 20px; display:grid; place-items:center; }
+  .dot::before { content:""; position:absolute; inset:0; border-radius:50%; background:repeating-conic-gradient(from -.4deg, #5a5a62 0 .8deg, transparent .8deg 6deg);
+    -webkit-mask:radial-gradient(closest-side, transparent calc(100% - 10px), #000 calc(100% - 9px)); mask:radial-gradient(closest-side, transparent calc(100% - 10px), #000 calc(100% - 9px)); }
+  .dot svg { position:absolute; inset:24px; width:204px; height:204px; overflow:visible; transform:rotate(-90deg); }
+  .dot circle { fill:none; }
+  .dot .d { stroke:var(--faint); stroke-width:1.6; stroke-dasharray:.1 6; stroke-linecap:round; }
+  .dot .h { stroke:var(--line); }
+  .dot .a { stroke:#fff; stroke-width:3; stroke-linecap:round; stroke-dasharray:0 641; opacity:0; transition:stroke-dasharray .8s cubic-bezier(.3,.8,.3,1), opacity .2s; }
+  .dot .p { fill:var(--ok); opacity:0; filter:drop-shadow(0 0 8px var(--ok)); }
+  .dot.on .a { stroke-dasharray:641 641; opacity:1; } .dot.on .p { opacity:1; transition:opacity .3s .7s; }
+  .dot.busy svg { animation:turn 1.1s linear infinite; } .dot.busy .a { stroke-dasharray:120 641; opacity:1; }
+  @keyframes turn { to { transform:rotate(270deg); } }
+  .dot div { position:relative; padding:0 34px; }
+  #statusText { font-size:25px; font-weight:700; line-height:1.3; letter-spacing:-.01em; }
+  .pill { display:inline-flex; align-items:center; gap:7px; height:26px; padding:0 12px; border-radius:13px; background:var(--panel); color:var(--sub); font-size:12.5px; font-weight:600; }
+  .pill::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .on ~ .pill { background:var(--ok); color:#111114; } .off ~ .pill { background:var(--caution); color:#111114; }
+  #statusSub { color:var(--sub); font-size:14.5px; margin:10px 0 20px; }
+  .btn { display:flex; align-items:center; justify-content:center; width:100%; min-height:54px; border:0; border-radius:27px; font:600 16.5px/1.3 inherit; font-family:inherit; font-size:16.5px; font-weight:600; text-decoration:none; color:#111114; background:#fff; margin:12px 0 0; transition:transform .15s; }
+  .btn.ghost { background:var(--panel); color:#fff; }
+  .btn:active { transform:scale(.97); }
+  .sheet { position:relative; background:var(--sheet); color:var(--s-ink); border-radius:28px 28px 0 0; margin-top:-28px; padding:26px 20px calc(env(safe-area-inset-bottom) + 40px); }
+  .sheet h2 { font-size:18px; margin:32px 0 10px; }
+  ol { margin:0; padding:0; list-style:none; counter-reset:n; }
+  ol li { counter-increment:n; position:relative; padding:1px 0 18px 40px; }
+  ol li::before { content:counter(n); position:absolute; left:0; top:0; width:25px; height:25px; border-radius:50%; border:1.5px solid var(--s-sub); display:grid; place-items:center; font-size:12.5px; font-weight:700; }
+  ol li:not(:last-child)::after { content:""; position:absolute; left:12px; top:31px; bottom:5px; width:1.5px; background:var(--s-line); }
+  ul { margin:0; padding:0; list-style:none; }
+  ul li { position:relative; padding:12px 0 12px 22px; border-top:.5px solid var(--s-line); }
+  ul li:first-child { border:0; }
+  ul li::before { content:""; position:absolute; left:2px; top:20px; width:8px; height:8px; border-radius:50%; background:var(--ok); }
+  b.k { font-weight:700; }
+  .warn { background:var(--caution); color:#111114; border-radius:16px; padding:12px 16px; font-size:14px; margin-top:16px; display:none; }
+  .note { color:var(--s-sub); font-size:14px; margin:4px 0 0; }
+  details { margin-top:16px; background:var(--well); border-radius:16px; padding:0 16px; }
+  details summary { cursor:pointer; font-weight:600; padding:14px 0; }
+  details .note { padding-bottom:16px; }
+  .tabs { display:flex; gap:4px; margin-bottom:22px; border-radius:27px; background:var(--sheet); box-shadow:0 0 0 .5px var(--s-line), 0 6px 20px rgba(17,17,20,.1); padding:5px; }
+  .tabs button { flex:1; border:0; background:transparent; color:var(--s-sub); border-radius:22px; min-height:44px; font:inherit; font-weight:600; }
+  .tabs button.act { background:var(--well); color:var(--violet); }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="stage"><div class="in">
   <header>
     <img src="apple-touch-icon.png" alt="">
     <div><h1>去广告管家</h1><small>iPhone 版 · 一键拦截广告和跟踪</small></div>
@@ -52,14 +79,15 @@
   <div class="warn" id="notSafari">请用 <b>Safari 浏览器</b> 打开这个页面。微信、Chrome 等里面打开没法安装描述文件。</div>
 
   <div class="status">
-    <div class="dot" id="dot">🛡️</div>
-    <div id="statusText">还没检测</div>
+    <div class="dot" id="dot"><svg viewBox="-102 -102 204 204" aria-hidden="true"><circle class="h" r="80"/><circle class="d" r="102"/><circle class="a" r="102"/><circle class="p" cx="102" r="6"/></svg><div id="statusText">还没检测</div></div>
+    <span class="pill" id="pill">待检测</span>
     <div id="statusSub">开启后点下面的“检测”按钮看看是否生效</div>
     <a class="btn" id="installBtn" href="adguard-dns.mobileconfig">一键开启去广告</a>
     <button class="btn ghost" id="checkBtn">检测去广告是否生效</button>
   </div>
+  </div></div>
 
-  <div class="card">
+  <div class="sheet"><div class="in">
     <div class="tabs">
       <button class="act" data-t="on">怎么开启</button>
       <button data-t="off">怎么关闭</button>
@@ -81,23 +109,19 @@
       </ol>
       <p class="note">某个 App 或网页打不开、登录不了时，可以先关掉试试。</p>
     </div>
-  </div>
-
-  <div class="card">
     <h2>它能做什么</h2>
-    <ol>
+    <ul>
       <li>挡掉 App 里和网页上大部分的广告、弹窗广告和跟踪器。</li>
       <li>Wi-Fi 和手机流量都生效，所有 App 都管用。</li>
       <li>不用后台运行，不费电，不收集你的数据。</li>
-    </ol>
-    <details style="margin-top:10px">
+    </ul>
+    <details>
       <summary>注意事项</summary>
       <p class="note">用的是 AdGuard 公共 DNS（dns.adguard-dns.com），免费。
       YouTube、抖音这类和内容一起播放的广告挡不掉，这是所有 DNS 去广告方法的通病。
       开着 VPN 时，VPN 的设置可能会让它暂时不起作用。</p>
     </details>
-  </div>
-</div>
+  </div></div>
 
 <script>
   // 不是 Safari 时提示
@@ -127,8 +151,8 @@
   }
   function setStatus(kind, text, sub) {
     var d = document.getElementById('dot');
-    d.className = 'dot ' + kind;
-    d.textContent = kind === 'on' ? '✅' : kind === 'off' ? '⚠️' : '⏳';
+    d.className = 'dot ' + (kind || 'busy');
+    document.getElementById('pill').textContent = kind === 'on' ? '运行中' : kind === 'off' ? '未保护' : '检测中';
     document.getElementById('statusText').textContent = text;
     document.getElementById('statusSub').textContent = sub;
     try { localStorage.setItem('adblock_last', kind); } catch (e) {}
