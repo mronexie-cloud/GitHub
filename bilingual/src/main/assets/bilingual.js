@@ -23,8 +23,8 @@
     s.id = 'bt-style';
     s.textContent = [
       '.bt-trans{display:block !important;margin:.35em 0 .15em !important;line-height:1.55;word-break:break-word;white-space:pre-wrap;}',
-      'html.bt-st-underline .bt-trans{text-decoration:underline dashed rgba(79,70,229,.75);text-underline-offset:4px;}',
-      'html.bt-st-bg .bt-trans{background:rgba(79,70,229,.10);border-radius:4px;padding:2px 5px;}',
+      'html.bt-st-underline .bt-trans{text-decoration:underline dashed rgba(242,107,29,.8);text-underline-offset:4px;}',
+      'html.bt-st-bg .bt-trans{background:rgba(242,107,29,.14);border-radius:4px;padding:2px 5px;}',
       'html.bt-st-soft .bt-trans{opacity:.72;}',
       'html.bt-only .bt-host{font-size:0 !important;}',
       'html.bt-only .bt-host > :not(.bt-trans){display:none !important;}',

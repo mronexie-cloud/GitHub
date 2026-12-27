@@ -32,3 +32,38 @@ adb shell am start -a android.intent.action.PROCESS_TEXT -t text/plain --es andr
 sleep 12
 adb exec-out screencap -p > $OUT/6-bing.png
 adb logcat -d | grep -E " BT " | head -20
+
+# 界面截图：手机尺寸下，每个页面浅色、深色各一张
+PKG=com.zlc.bilingual
+adb shell am force-stop $PKG
+adb shell wm size 1080x2280; adb shell wm density 440; sleep 3
+shot() { adb exec-out screencap -p > "$OUT/ui-$1.png"; }
+tap() { # 点屏幕上写着这几个字（或按钮说明）的地方
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull -q /sdcard/ui.xml $OUT/tap.xml >/dev/null 2>&1
+  local xy; xy=$(python3 - "$1" $OUT/tap.xml <<'PY'
+import re,sys
+hits=[m for m in re.findall(r'<node[^>]*>', open(sys.argv[2],encoding='utf-8').read()) if f'text="{sys.argv[1]}"' in m or f'content-desc="{sys.argv[1]}"' in m]
+if hits:
+    a,b,c,d=map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',hits[-1]).groups()); print((a+c)//2,(b+d)//2)
+PY
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy; else echo "UI: '$1' not found"; fi
+}
+for T in light dark; do
+  [ $T = dark ] && adb shell cmd uimode night yes || adb shell cmd uimode night no
+  sleep 2; adb shell am force-stop $PKG
+  adb shell am start -n $PKG/.MainActivity; sleep 8; shot home-$T
+  tap "文本翻译"; sleep 2; shot text-empty-$T
+  tap "输入或粘贴要翻译的文字"; adb shell input tap 540 700; sleep 2; adb shell input text "Good%smorning,%show%sare%syou%stoday?"; sleep 6; adb shell input keyevent 111; sleep 2; shot text-$T
+  tap "自动检测"; sleep 2; shot langs-$T; adb shell input keyevent 4; sleep 2
+  tap "设置"; sleep 2; shot settings-$T
+  adb shell input swipe 540 1500 540 300 300; sleep 2; shot settings2-$T
+  tap "网页翻译"; sleep 2
+  adb shell am start -a android.intent.action.VIEW -d "https://en.wikipedia.org/wiki/Malaysia" -n $PKG/.MainActivity; sleep 25; shot page-$T
+  tap "显示原文"; sleep 3; shot page-off-$T
+  adb shell am start -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT "'Good morning, how are you today?'" --ez android.intent.extra.PROCESS_TEXT_READONLY false -n $PKG/.QuickTranslateActivity; sleep 8; shot quick-$T
+  adb shell input keyevent 4; sleep 1
+done
+adb logcat -d | grep -E "FATAL EXCEPTION" -A12 | head -60
+adb shell cmd uimode night no; adb shell wm size reset; adb shell wm density reset
+rm -f $OUT/tap.xml

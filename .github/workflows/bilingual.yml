@@ -43,5 +43,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp bilingual/build/outputs/apk/release/bilingual-release.apk bilingual.apk
-          gh release delete bilingual --yes --cleanup-tag || true
-          gh release create bilingual "bilingual.apk#双语翻译（网页双语对照、划词翻译）.apk" --target "$GITHUB_SHA" --title "双语翻译 下载" --notes "点中文名称即可下载安装。由 GitHub Actions 自动编译。" --latest=false
+          gh release delete ui-bilingual --yes --cleanup-tag || true
+          gh release create ui-bilingual "bilingual.apk#双语翻译（新界面测试）.apk" --target "$GITHUB_SHA" --title "双语翻译 新界面测试" --notes "UI redesign test build" --prerelease --latest=false

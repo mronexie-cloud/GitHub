@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">双语翻译</string>
+    <color name="window_bg">#FBF6EF</color>
     <color name="ic_bg">#4F46E5</color>
     <color name="ic_fg">#FFFFFF</color>
     <color name="ic_fg2">#C7D2FE</color>
 
     <style name="Theme.Bilingual" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FBF8FF</item>
+        <item name="android:windowBackground">@color/window_bg</item>
+        <item name="android:colorAccent">#F26B1D</item>
     </style>
 
     <style name="Theme.Bilingual.Translucent" parent="android:Theme.Translucent.NoTitleBar">

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +21,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -34,17 +35,10 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Translate
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,12 +49,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.zlc.bilingual.AppSettings
@@ -85,6 +82,7 @@ private val SITES = listOf(
 
 @Composable
 fun BrowserScreen(b: BrowserState) {
+    val p = LocalPalette.current
     val focus = LocalFocusManager.current
     var editing by remember { mutableStateOf(false) }
     var addr by remember { mutableStateOf("") }
@@ -106,55 +104,40 @@ fun BrowserScreen(b: BrowserState) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = if (b.showHome) 20.dp else 12.dp, end = if (b.showHome) 20.dp else 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { b.showHome = true; focus.clearFocus() }) {
-                Icon(Icons.Outlined.Home, contentDescription = "首页")
+            if (!b.showHome) {
+                GlassButton(Icons.Outlined.Home, "首页", { b.showHome = true; focus.clearFocus() })
+                Spacer(Modifier.width(10.dp))
             }
-            TextField(
+            AddressPill(
                 value = addr,
-                onValueChange = { addr = it },
-                modifier = Modifier
-                    .weight(1f)
-                    .onFocusChanged { editing = it.isFocused },
-                singleLine = true,
-                placeholder = { Text("输入网址或搜索") },
-                leadingIcon = {
-                    Icon(
-                        if (b.url.startsWith("https://") && !b.showHome) Icons.Outlined.Lock else Icons.Outlined.Language,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                trailingIcon = {
-                    if (editing && addr.isNotEmpty()) {
-                        IconButton(onClick = { addr = "" }) { Icon(Icons.Filled.Close, contentDescription = "清除") }
-                    }
-                },
-                textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(24.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = {
+                onChange = { addr = it },
+                editing = editing,
+                onEditing = { editing = it },
+                secure = b.url.startsWith("https://") && !b.showHome,
+                onGo = {
                     b.load(addr)
                     focus.clearFocus()
-                }),
+                },
+                modifier = Modifier.weight(1f),
             )
         }
 
-        if (!b.showHome && b.progress < 100) {
-            LinearProgressIndicator(
-                progress = { b.progress / 100f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp),
-            )
+        if (!b.showHome) {
+            Box(Modifier.fillMaxWidth().height(3.dp)) {
+                if (b.progress < 100) {
+                    LinearProgressIndicator(
+                        progress = { b.progress / 100f },
+                        modifier = Modifier.fillMaxSize(),
+                        color = p.primary,
+                        trackColor = p.hairline,
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                    )
+                }
+            }
         }
 
         Box(
@@ -173,16 +156,28 @@ fun BrowserScreen(b: BrowserState) {
                     StatusChip(text = "正在翻译…", loading = true, modifier = Modifier.align(Alignment.TopCenter))
                 }
                 b.error?.let { StatusChip(text = it, loading = false, modifier = Modifier.align(Alignment.TopCenter)) }
-                ExtendedFloatingActionButton(
-                    onClick = { b.setTranslate(!b.translateOn) },
-                    icon = { Icon(Icons.Outlined.Translate, contentDescription = null) },
-                    text = { Text(if (b.translateOn) "显示原文" else "翻译网页") },
-                    containerColor = if (b.translateOn) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.primary,
-                    contentColor = if (b.translateOn) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier
+                Box(
+                    Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(16.dp),
-                )
+                        .padding(16.dp)
+                ) {
+                    if (b.translateOn) {
+                        Row(
+                            Modifier
+                                .pressable { b.setTranslate(false) }
+                                .softCard(Pill, elevation = 10.dp)
+                                .height(50.dp)
+                                .padding(horizontal = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.Translate, contentDescription = null, tint = p.primary, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("显示原文", style = MaterialTheme.typography.labelLarge, color = p.ink)
+                        }
+                    } else {
+                        PrimaryPill("翻译网页", { b.setTranslate(true) }, icon = Icons.Outlined.Translate)
+                    }
+                }
             }
         }
 
@@ -190,144 +185,186 @@ fun BrowserScreen(b: BrowserState) {
     }
 }
 
+/** 地址 / 搜索框：药丸形，右边是橙色的“前往”圆按钮 */
+@Composable
+private fun AddressPill(
+    value: String,
+    onChange: (String) -> Unit,
+    editing: Boolean,
+    onEditing: (Boolean) -> Unit,
+    secure: Boolean,
+    onGo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val p = LocalPalette.current
+    BasicTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = modifier.onFocusChanged { onEditing(it.isFocused) },
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = p.ink),
+        cursorBrush = SolidColor(p.primary),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions(onGo = { onGo() }),
+        decorationBox = { field ->
+            Row(
+                Modifier
+                    .height(52.dp)
+                    .background(p.card, Pill)
+                    .border(1.5.dp, if (editing) p.primary else p.border, Pill)
+                    .padding(start = 18.dp, end = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (secure) Icons.Outlined.Lock else Icons.Outlined.Language,
+                    contentDescription = null,
+                    tint = p.secondary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) Text("输入网址或搜索", style = MaterialTheme.typography.bodyLarge, color = p.tertiary, maxLines = 1)
+                    field()
+                }
+                if (editing && value.isNotEmpty()) {
+                    GlassButton(Icons.Filled.Close, "清除", { onChange("") }, size = 36.dp, tint = p.secondary, container = Color.Transparent)
+                    Spacer(Modifier.width(6.dp))
+                }
+                if (editing || value.isEmpty()) {
+                    GlassButton(
+                        Icons.AutoMirrored.Filled.ArrowForward, "前往", { if (value.isNotBlank()) onGo() },
+                        size = 38.dp, tint = Color.White, container = p.primary,
+                    )
+                }
+            }
+        },
+    )
+}
+
 @Composable
 private fun StatusChip(text: String, loading: Boolean, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shadowElevation = 2.dp,
-        modifier = modifier.padding(top = 10.dp),
+    val p = LocalPalette.current
+    Row(
+        modifier
+            .padding(top = 12.dp)
+            .softCard(Pill)
+            .height(40.dp)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (loading) {
-                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(text = text, style = MaterialTheme.typography.labelLarge)
+        if (loading) {
+            Orb(18.dp, breathing = true)
+            Spacer(Modifier.width(9.dp))
         }
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = p.ink)
     }
 }
 
 @Composable
 private fun BrowserToolbar(b: BrowserState) {
     val context = LocalContext.current
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { b.webView.goBack() }, enabled = b.canBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "后退")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlassButton(Icons.AutoMirrored.Filled.ArrowBack, "后退", { b.webView.goBack() }, enabled = b.canBack)
+        GlassButton(Icons.AutoMirrored.Filled.ArrowForward, "前进", { b.webView.goForward() }, enabled = b.canForward)
+        SoftPill(
+            if (AppSettings.mode == "only") "仅译文" else "双语对照",
+            { AppSettings.updateMode(if (AppSettings.mode == "only") "dual" else "only") },
+            enabled = b.translateOn,
+            height = 42.dp,
+        )
+        GlassButton(Icons.Filled.Refresh, "刷新", { b.webView.reload() })
+        GlassButton(Icons.Outlined.Share, "分享", {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, b.url)
             }
-            IconButton(onClick = { b.webView.goForward() }, enabled = b.canForward) {
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "前进")
-            }
-            TextButton(
-                onClick = { AppSettings.updateMode(if (AppSettings.mode == "only") "dual" else "only") },
-                enabled = b.translateOn,
-            ) {
-                Text(if (AppSettings.mode == "only") "仅译文" else "双语对照")
-            }
-            IconButton(onClick = { b.webView.reload() }) {
-                Icon(Icons.Filled.Refresh, contentDescription = "刷新")
-            }
-            IconButton(onClick = {
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, b.url)
-                }
-                context.startActivity(Intent.createChooser(send, "分享网页"))
-            }) {
-                Icon(Icons.Outlined.Share, contentDescription = "分享")
-            }
-        }
+            context.startActivity(Intent.createChooser(send, "分享网页"))
+        })
     }
 }
 
 @Composable
 private fun HomePage(onOpen: (String) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.padding(top = 8.dp, bottom = 8.dp)) {
+    val p = LocalPalette.current
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = TabBarSpace),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "双语翻译",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
+                        text = buildAnnotatedString {
+                            append("双语")
+                            withStyle(SpanStyle(color = p.primary)) { append("翻译") }
+                        },
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = p.ink,
+                        modifier = Modifier.weight(1f),
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Orb(72.dp)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "打开任何外文网站，每一段下面都会显示${langOf(AppSettings.target).name}翻译，原文和译文对照着看。",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = p.text,
+                )
+            }
+        }
+        items(SITES) { site ->
+            Row(
+                modifier = Modifier
+                    .pressable { onOpen(site.url) }
+                    .softCard()
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .background(p.tint, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text = site.name.take(1), style = MaterialTheme.typography.titleLarge, color = p.tintInk)
+                }
+                Spacer(Modifier.width(11.dp))
+                Column {
                     Text(
-                        text = "打开任何外文网站，每一段下面都会显示${langOf(AppSettings.target).name}翻译，原文和译文对照着看。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = site.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = p.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = site.desc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = p.secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            items(SITES) { site ->
-                Surface(
-                    onClick = { onOpen(site.url) },
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = site.name.take(1),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = site.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = site.desc,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.padding(top = 4.dp),
-                ) {
-                    Text(
-                        text = "小技巧：在任何 App 里长按选中文字，点菜单里的「双语翻译」，就能直接翻译，还能把译文替换回去。在别的 App 里分享链接给「双语翻译」，会直接打开并翻译网页。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Box(Modifier.padding(top = 6.dp).softCard(RoundedCornerShape(24.dp), color = p.warm)) {
+                Text(
+                    text = "小技巧：在任何 App 里长按选中文字，点菜单里的「双语翻译」，就能直接翻译，还能把译文替换回去。在别的 App 里分享链接给「双语翻译」，会直接打开并翻译网页。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = p.text,
+                    modifier = Modifier.padding(16.dp),
+                )
             }
         }
     }

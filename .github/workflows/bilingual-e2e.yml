@@ -41,11 +41,12 @@ jobs:
           disable-animations: true
           script: bash tests/bilingual-e2e.sh
       - name: Publish results
-        if: always()
+        if: always() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ui/bilingual')
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref == 'refs/heads/main' && 'bilingual-e2e' || 'ui-bilingual-shots' }}
         run: |
           mkdir -p bilingual-e2e && cd bilingual-e2e && zip -q ../bilingual-e2e.zip * || true
           cd ..
-          gh release delete bilingual-e2e --yes --cleanup-tag || true
-          gh release create bilingual-e2e bilingual-e2e.zip --title "双语翻译测试" --notes "emulator run" --latest=false --prerelease
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" bilingual-e2e.zip --target "$GITHUB_SHA" --title "双语翻译测试" --notes "emulator run" --latest=false --prerelease
