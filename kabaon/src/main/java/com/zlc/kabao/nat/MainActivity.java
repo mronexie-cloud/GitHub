@@ -3,142 +3,264 @@ package com.zlc.kabao.nat;
 import android.app.Activity;
 import android.content.res.Configuration;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.os.Bundle;
-import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.*;
+import android.view.animation.PathInterpolator;
 import android.widget.*;
-import java.util.List;
+import java.util.*;
 
-/** Test build: the card pile and the card wall, native, with sample cards. */
+/** Native 卡包記賬. Test build: sample data under its own app id. */
 public class MainActivity extends Activity {
-    private List<Card> cards;
-    private FrameLayout stage;
-    private CardPileView pile;
-    private CardWallView wall;
-    private TextView title, sub, meterText;
-    private Button toggle;
+    private FrameLayout root, pages;
+    private HomePage home;
+    private CardsPage cardsPage;
+    private LedgerPage ledger;
+    private View[] pageViews;
+    private int tab = 0;
+    private FrameLayout tabBar;
+    private View tabInd;
+    private Icon[] tabIcons = new Icon[3];
+    private TextView[] tabTexts = new TextView[3];
+    private final Deque<View> overlays = new ArrayDeque<>();
     private Meter meter;
-    private View detail;
-    private boolean dark;
-    private int ink, subInk, bg;
+    private TextView meterText;
+    static final PathInterpolator EASE = new PathInterpolator(.2f, .8f, .2f, 1f);
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         useHighestRefreshRate();
-        dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        ink = dark ? 0xFFF2F2F2 : 0xFF1C1C1E; subInk = dark ? 0x99F2F2F2 : 0x8A1C1C1E; bg = dark ? 0xFF0B0B0D : 0xFFF6F6F4;
-        cards = Card.demo();
+        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        Ui.init(this, dark);
+        Store.init(this, true);
+        // draw the card pictures for the pile and the wall now, off the main thread, so opening them never waits
+        int sw = getResources().getDisplayMetrics().widthPixels; float dp = Ui.density;
+        List<Card> bank = Store.bankCards();
+        Faces.get(bank, CardPileView.faceWidth(sw, dp), true, x -> { });
+        Faces.get(bank, CardWallView.faceWidth(sw, dp), true, x -> { });
 
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(bg);
-        stage = new FrameLayout(this);
-        root.addView(stage, new FrameLayout.LayoutParams(-1, -1));
-
-        pile = new CardPileView(this, cards); pile.setId(1);
-        wall = new CardWallView(this, cards); wall.setId(2);
-        pile.listener = new CardPileView.Listener() {
-            public void onCenter(int i) { Card c = cards.get(i); title.setText(c.title()); sub.setText(c.kindName() + (c.last4.isEmpty() ? "" : " · " + c.last4) + " · " + c.money()); }
-            public void onOpen(int i) { openDetail(i); }
-        };
-        wall.listener = this::openDetail;
-        stage.addView(pile, new FrameLayout.LayoutParams(-1, -1));
-
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.VERTICAL);
-        title = text(20, ink, true); sub = text(14, subInk, false);
-        head.addView(title); head.addView(sub);
-        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
-        hp.setMargins(dp(20), dp(16), dp(110), 0);
-        root.addView(head, hp);
-
-        toggle = new Button(this);
-        toggle.setAllCaps(false); toggle.setText("卡片牆"); toggle.setTextColor(ink); toggle.setTextSize(14);
-        GradientDrawable pill = new GradientDrawable(); pill.setCornerRadius(dp(22)); pill.setColor(dark ? 0xFF1E1E22 : 0xFFFFFFFF);
-        toggle.setBackground(pill); toggle.setStateListAnimator(null); toggle.setElevation(dp(2));
-        toggle.setOnClickListener(v -> switchView());
-        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(dp(92), dp(44), Gravity.TOP | Gravity.END);
-        tp.setMargins(0, dp(16), dp(16), 0);
-        root.addView(toggle, tp);
-
-        meterText = text(12, subInk, false);
-        meterText.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        mp.setMargins(0, 0, 0, dp(18));
+        root = new FrameLayout(this); root.setBackgroundColor(Ui.bg);
+        pages = new FrameLayout(this);
+        root.addView(pages, new FrameLayout.LayoutParams(-1, -1));
+        home = new HomePage(this); cardsPage = new CardsPage(this); ledger = new LedgerPage(this);
+        pageViews = new View[]{home.view, cardsPage.view, ledger.view};
+        for (View v : pageViews) { pages.addView(v, new FrameLayout.LayoutParams(-1, -1)); v.setVisibility(View.GONE); }
+        buildTabBar();
+        meterText = Ui.text(this, 10, Ui.faint, false); meterText.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); mp.bottomMargin = Ui.dp(4);
         root.addView(meterText, mp);
-        meter = new Meter(meterText, getWindowManager().getDefaultDisplay());
-        meter.show();
+        meter = new Meter(meterText, getWindowManager().getDefaultDisplay()); meter.show();
         meterText.setOnClickListener(v -> meter.reset());
-
         setContentView(root);
+        showTab(0, false);
+        home.refresh(true);
     }
 
     @Override protected void onResume() { super.onResume(); meter.start(); }
     @Override protected void onPause() { meter.stop(); super.onPause(); }
 
-    private void switchView() {
-        boolean toWall = pile.getParent() != null;
-        View in = toWall ? wall : pile, out = toWall ? pile : wall;
-        if (in.getParent() == null) stage.addView(in, new FrameLayout.LayoutParams(-1, -1));
-        in.setAlpha(0f); in.setScaleX(0.96f); in.setScaleY(0.96f);
-        in.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).withLayer().start();
-        out.animate().alpha(0f).setDuration(180).withLayer().withEndAction(() -> { stage.removeView(out); out.setAlpha(1f); }).start();
-        toggle.setText(toWall ? "卡堆" : "卡片牆");
-        title.animate().alpha(toWall ? 0f : 1f).setDuration(180).start();
-        sub.animate().alpha(toWall ? 0f : 1f).setDuration(180).start();
+    // ---------- header used by every page ----------
+    View header(String title, String[] icons, Runnable[] acts) {
+        LinearLayout h = Ui.row(this); h.setPadding(Ui.dp(4), Ui.dp(18), 0, Ui.dp(12));
+        TextView t = Ui.text(this, 30, Ui.ink, true); t.setText(title); h.addView(t, Ui.lpw(1));
+        for (int i = 0; i < icons.length; i++) {
+            Icon ic = new Icon(this, icons[i], Ui.ink);
+            ic.setBackground(Ui.panel(Ui.glass, 22, true)); ic.setPadding(Ui.dp(11), Ui.dp(11), Ui.dp(11), Ui.dp(11));
+            final Runnable r = acts[i]; ic.setOnClickListener(v -> r.run()); Ui.press(ic);
+            h.addView(ic, Ui.lpm(Ui.dp(44), Ui.dp(44), 10, 0, 0, 0));
+        }
+        return h;
+    }
+
+    // ---------- bottom bar ----------
+    private void buildTabBar() {
+        tabBar = new FrameLayout(this);
+        tabBar.setBackground(Ui.round(Ui.glass, 31)); tabBar.setElevation(Ui.dp(6));
+        tabBar.setPadding(Ui.dp(5), Ui.dp(5), Ui.dp(5), Ui.dp(5));
+        tabInd = new View(this); tabInd.setBackground(Ui.round(Ui.dark ? 0x33E0A84A : 0x24B4791F, 26));
+        tabBar.addView(tabInd, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout row = Ui.row(this);
+        String[] ic = {"home", "cards", "ledger"}, nm = {"資產", "卡包", "記賬"};
+        for (int i = 0; i < 3; i++) {
+            LinearLayout b = Ui.col(this); b.setGravity(Gravity.CENTER);
+            tabIcons[i] = new Icon(this, ic[i], Ui.sub); tabTexts[i] = Ui.text(this, 11, Ui.sub, true); tabTexts[i].setText(nm[i]);
+            b.addView(tabIcons[i], Ui.lp(Ui.dp(22), Ui.dp(22))); b.addView(tabTexts[i], Ui.lpm(-2, -2, 0, 3, 0, 0));
+            final int k = i; b.setOnClickListener(v -> go(k));
+            row.addView(b, new LinearLayout.LayoutParams(0, -1, 1));
+        }
+        tabBar.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, Ui.dp(62), Gravity.BOTTOM);
+        p.setMargins(Ui.dp(20), 0, Ui.dp(92), Ui.dp(20));
+        root.addView(tabBar, p);
+        tabBar.post(() -> placeTabInd(false));
+        // + button
+        Icon fab = new Icon(this, "plus", 0xFF1C1C1E);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFFF6D58C, 0xFFE8B45A});
+        g.setShape(android.graphics.drawable.GradientDrawable.OVAL); fab.setBackground(g); fab.setElevation(Ui.dp(6));
+        fab.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(18), Ui.dp(18));
+        fab.setOnClickListener(v -> toast("記一筆和新增卡片會在下一個試用包加上")); Ui.press(fab);
+        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(Ui.dp(62), Ui.dp(62), Gravity.BOTTOM | Gravity.END);
+        fp.setMargins(0, 0, Ui.dp(20), Ui.dp(20));
+        root.addView(fab, fp);
+    }
+
+    private void placeTabInd(boolean anim) {
+        int w = tabBar.getWidth() - Ui.dp(10); if (w <= 0) return;
+        float seg = w / 3f;
+        tabInd.setPivotX(0); tabInd.setScaleX(1 / 3f);
+        float x = tab * seg;
+        if (anim) tabInd.animate().translationX(x).setDuration(360).setInterpolator(new android.view.animation.OvershootInterpolator(1.05f)).start();
+        else tabInd.setTranslationX(x);
+        for (int i = 0; i < 3; i++) { int c = i == tab ? Ui.tint : Ui.sub; tabIcons[i].setColor(c); tabTexts[i].setTextColor(c); }
+    }
+
+    void go(int i) {
+        if (i == tab) { // tap again: back to the top
+            View v = pageViews[i]; if (v instanceof ScrollView) ((ScrollView) v).smoothScrollTo(0, 0); return;
+        }
+        tabBar.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        int from = tab; tab = i; placeTabInd(true);
+        if (i == 0) home.refresh(true); else if (i == 1) cardsPage.refresh(); else ledger.refresh();
+        View in = pageViews[i], out = pageViews[from];
+        float dx = Ui.dp(28) * (i > from ? 1 : -1);
+        in.setVisibility(View.VISIBLE); in.setAlpha(0); in.setTranslationX(dx);
+        in.animate().alpha(1).translationX(0).setDuration(300).setInterpolator(EASE).withLayer().start();
+        out.animate().alpha(0).translationX(-dx * 0.5f).setDuration(200).setInterpolator(EASE).withLayer().withEndAction(() -> { out.setVisibility(View.GONE); out.setAlpha(1); out.setTranslationX(0); }).start();
         meter.reset();
     }
 
-    private void openDetail(int i) {
-        if (detail != null) return;
-        Card c = cards.get(i);
-        FrameLayout d = new FrameLayout(this);
-        d.setBackgroundColor(bg);
-        d.setClickable(true);
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(20), dp(70), dp(20), dp(20));
-        ImageView face = new ImageView(this);
-        int w = getResources().getDisplayMetrics().widthPixels - dp(40);
-        face.setImageBitmap(CardFace.render(c, w, false));
-        col.addView(face, new LinearLayout.LayoutParams(-1, -2));
-        TextView t = text(22, ink, true); t.setText(c.title()); t.setPadding(0, dp(24), 0, dp(4));
-        TextView s = text(15, subInk, false); s.setText(c.kindName() + (c.last4.isEmpty() ? "" : " · 尾號 " + c.last4));
-        TextView m = text(30, ink, true); m.setText(c.money()); m.setPadding(0, dp(14), 0, 0);
-        TextView note = text(13, subInk, false); note.setText("這是試用版的示範卡，完整功能會在下一步加上。"); note.setPadding(0, dp(18), 0, 0);
-        col.addView(t); col.addView(s); col.addView(m); col.addView(note);
-        d.addView(col);
-        Button back = new Button(this); back.setText("返回"); back.setAllCaps(false); back.setTextColor(ink);
-        GradientDrawable pill = new GradientDrawable(); pill.setCornerRadius(dp(22)); pill.setColor(dark ? 0xFF1E1E22 : 0xFFFFFFFF);
-        back.setBackground(pill); back.setStateListAnimator(null);
-        back.setOnClickListener(v -> closeDetail());
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(88), dp(44), Gravity.TOP | Gravity.START);
-        bp.setMargins(dp(16), dp(14), 0, 0);
-        d.addView(back, bp);
-        ((FrameLayout) getWindow().getDecorView().findViewById(android.R.id.content)).addView(d, new FrameLayout.LayoutParams(-1, -1));
-        d.setTranslationY(dp(40)); d.setAlpha(0f);
-        d.animate().translationY(0).alpha(1f).setDuration(260).withLayer().start();
-        detail = d;
+    private void showTab(int i, boolean anim) {
+        tab = i; for (int k = 0; k < pageViews.length; k++) pageViews[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
+        if (i == 1) cardsPage.refresh(); else if (i == 2) ledger.refresh();
     }
 
-    private void closeDetail() {
-        View d = detail; if (d == null) return; detail = null;
-        d.animate().translationY(dp(40)).alpha(0f).setDuration(200).withLayer().withEndAction(() -> ((ViewGroup) d.getParent()).removeView(d)).start();
+    void toggleHide() {
+        try { Store.set.put("hide", !Store.hide()); } catch (Exception ignored) { }
+        Store.save(); home.refresh(false);
+        root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
     }
 
-    @Override public void onBackPressed() { if (detail != null) closeDetail(); else super.onBackPressed(); }
+    void openSettings() { toast("設定會在下一個試用包加上"); }
 
-    private TextView text(float sp, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
-        return t;
+    void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+
+    // ---------- full-screen layers: card pile, card wall, card details ----------
+    private FrameLayout layer() {
+        FrameLayout f = new FrameLayout(this); f.setBackgroundColor(Ui.bg); f.setClickable(true);
+        root.addView(f, root.indexOfChild(meterText), new FrameLayout.LayoutParams(-1, -1));
+        overlays.push(f);
+        return f;
     }
 
-    private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    private void showLayer(FrameLayout f) {
+        f.setAlpha(0); f.setScaleX(0.97f); f.setScaleY(0.97f);
+        f.animate().alpha(1).scaleX(1).scaleY(1).setDuration(260).setInterpolator(EASE).withLayer().start();
+        meter.reset();
+    }
+
+    private void closeLayer() {
+        View f = overlays.poll(); if (f == null) return;
+        f.animate().alpha(0).scaleX(0.97f).scaleY(0.97f).setDuration(200).setInterpolator(EASE).withLayer().withEndAction(() -> root.removeView(f)).start();
+    }
+
+    private Icon roundBtn(String icon) {
+        Icon ic = new Icon(this, icon, Ui.ink); ic.setBackground(Ui.panel(Ui.glass, 22, true)); ic.setElevation(Ui.dp(2));
+        ic.setPadding(Ui.dp(11), Ui.dp(11), Ui.dp(11), Ui.dp(11)); Ui.press(ic); return ic;
+    }
+
+    void openPile() { cardView(false); }
+    void openWall() { cardView(true); }
+
+    private void cardView(boolean wall) {
+        List<Card> bank = Store.bankCards();
+        if (bank.isEmpty()) { toast("還沒有銀行卡"); return; }
+        FrameLayout f = layer();
+        final FrameLayout stage = new FrameLayout(this); f.addView(stage, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout head = Ui.col(this);
+        TextView title = Ui.line1(this, 20, Ui.ink, true), sub = Ui.line1(this, 14, Ui.sub, false);
+        head.addView(title); head.addView(sub, Ui.lpm(-1, -2, 0, 4, 0, 0));
+        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP); hp.setMargins(Ui.dp(20), Ui.dp(18), Ui.dp(120), 0);
+        f.addView(head, hp);
+        CardPileView pile = new CardPileView(this, bank); pile.setId(1);
+        CardWallView wallV = new CardWallView(this, bank); wallV.setId(2);
+        pile.listener = new CardPileView.Listener() {
+            public void onCenter(int i) { Card c = bank.get(i); title.setText(c.title()); sub.setText(c.kindName() + (c.last4.isEmpty() ? "" : " · " + c.last4) + " · " + c.money()); }
+            public void onOpen(int i) { openCard(bank.get(i)); }
+        };
+        wallV.listener = i -> openCard(bank.get(i));
+        stage.addView(wall ? wallV : pile, new FrameLayout.LayoutParams(-1, -1));
+        head.setAlpha(wall ? 0 : 1);
+        Icon sw = roundBtn(wall ? "stack" : "grid"), close = roundBtn("close");
+        sw.setOnClickListener(v -> {
+            boolean toWall = pile.getParent() != null;
+            View in = toWall ? wallV : pile, out = toWall ? pile : wallV;
+            if (in.getParent() == null) stage.addView(in, new FrameLayout.LayoutParams(-1, -1));
+            in.setAlpha(0); in.setScaleX(0.96f); in.setScaleY(0.96f);
+            in.animate().alpha(1).scaleX(1).scaleY(1).setDuration(260).setInterpolator(EASE).withLayer().start();
+            out.animate().alpha(0).setDuration(180).withLayer().withEndAction(() -> { stage.removeView(out); out.setAlpha(1); }).start();
+            head.animate().alpha(toWall ? 0 : 1).setDuration(180).start();
+            sw.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            meter.reset();
+        });
+        close.setOnClickListener(v -> closeLayer());
+        LinearLayout btns = Ui.row(this); btns.addView(sw, Ui.lp(Ui.dp(44), Ui.dp(44))); btns.addView(close, Ui.lpm(Ui.dp(44), Ui.dp(44), 10, 0, 0, 0));
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END); bp.setMargins(0, Ui.dp(16), Ui.dp(16), 0);
+        f.addView(btns, bp);
+        showLayer(f);
+    }
+
+    void openCard(Card c) {
+        FrameLayout f = layer();
+        ScrollView sv = new ScrollView(this); sv.setVerticalScrollBarEnabled(false);
+        LinearLayout col = Ui.col(this); col.setPadding(Ui.dp(16), Ui.dp(76), Ui.dp(16), Ui.dp(40));
+        sv.addView(col); f.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+        int w = getResources().getDisplayMetrics().widthPixels - Ui.dp(32);
+        if (c.isCard()) {
+            ImageView face = new ImageView(this);
+            Bitmap bm = Faces.peek(c, w, false);
+            face.setImageBitmap(bm != null ? bm : CardFace.render(c, w, false));
+            col.addView(face, Ui.lp(-1, Math.round(w / 1.586f)));
+        }
+        TextView t = Ui.text(this, 22, Ui.ink, true); t.setText(c.title());
+        TextView s = Ui.text(this, 14, Ui.sub, false); s.setText(c.kindName() + (c.last4.isEmpty() ? "" : " · 尾號 " + c.last4) + (c.note.isEmpty() ? "" : " · " + c.note));
+        TextView m = Ui.text(this, 32, c.shown() < 0 ? Ui.red : Ui.ink, true); m.setText(c.money());
+        col.addView(t, Ui.lpm(-1, -2, 4, 22, 0, 6)); col.addView(s, Ui.lpm(-1, -2, 4, 0, 0, 0)); col.addView(m, Ui.lpm(-1, -2, 4, 14, 0, 16));
+        if ("credit".equals(c.kind)) {
+            LinearLayout info = Ui.section(this, "信用卡", null);
+            if (c.limit > 0) info.addView(kv("額度", Store.money(c.limit)));
+            if (c.limit > 0) info.addView(kv("可用", Store.money(Math.max(0, c.limit - c.bal))));
+            if (c.bill > 0) info.addView(kv("出賬日", "每月 " + c.bill + " 號"));
+            if (c.due > 0) info.addView(kv("還款日", "每月 " + c.due + " 號（還有 " + Store.daysUntil(c.due) + " 天）"));
+            col.addView(info, Ui.lpm(-1, -2, 0, 0, 0, 12));
+        }
+        // this card's records
+        List<Rec> L = new ArrayList<>(); for (Rec r : Store.recs) if (c.id.equals(r.card) || c.id.equals(r.to)) L.add(r);
+        L.sort((a1, a2) -> a2.date.compareTo(a1.date));
+        LinearLayout rs = Ui.section(this, "最近記錄", L.size() + " 筆");
+        if (L.isEmpty()) { TextView e = Ui.text(this, 13, Ui.sub, false); e.setText("還沒有記錄"); rs.addView(e); }
+        for (int i = 0; i < Math.min(20, L.size()); i++) {
+            Rec r = L.get(i);
+            boolean in = "income".equals(r.kind) || ("transfer".equals(r.kind) && c.id.equals(r.to));
+            String name = "transfer".equals(r.kind) ? ("credit".equals(c.kind) && c.id.equals(r.to) ? "還款" : "轉賬") : r.cat;
+            rs.addView(Ui.listRow(this, null, name, r.date.substring(5).replace('-', '/') + (r.note.isEmpty() ? "" : " · " + r.note),
+                Store.moneySigned(in ? r.amt : -r.amt), in ? Ui.green : Ui.ink, null, 0));
+        }
+        col.addView(rs);
+        Icon back = roundBtn("back"); back.setOnClickListener(v -> closeLayer());
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(Ui.dp(44), Ui.dp(44), Gravity.TOP | Gravity.START); bp.setMargins(Ui.dp(16), Ui.dp(16), 0, 0);
+        f.addView(back, bp);
+        f.setTranslationY(Ui.dp(40)); f.setAlpha(0);
+        f.animate().translationY(0).alpha(1).setDuration(300).setInterpolator(EASE).withLayer().start();
+        root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+    }
+
+    private View kv(String k, String v) {
+        LinearLayout r = Ui.row(this); r.setPadding(0, Ui.dp(6), 0, Ui.dp(6));
+        TextView kt = Ui.text(this, 14, Ui.sub, false); kt.setText(k); r.addView(kt, Ui.lpw(1));
+        TextView vt = Ui.text(this, 14, Ui.ink, true); vt.setText(v); r.addView(vt);
+        return r;
+    }
+
+    @Override public void onBackPressed() { if (!overlays.isEmpty()) closeLayer(); else if (tab != 0) go(0); else super.onBackPressed(); }
 
     /** ask for the screen's fastest refresh rate (90 / 120 Hz where the phone has it) */
     private void useHighestRefreshRate() {

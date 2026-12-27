@@ -87,7 +87,8 @@ final class CardFace {
             cv.drawText("•••• " + c.last4, rc.right - w * 0.07f, rc.top + h * 0.2f, t);
             t.setTextAlign(Paint.Align.LEFT);
         }
-        // chip
+        // chip (solid gold: reset the paint so the stroke colour's transparency doesn't carry over)
+        p.setColor(0xFFFFFFFF); p.setAlpha(255);
         RectF chip = new RectF(px, rc.top + h * 0.42f, px + w * 0.12f, rc.top + h * 0.42f + w * 0.09f);
         p.setShader(new LinearGradient(chip.left, chip.top, chip.right, chip.bottom, new int[]{0xFFF3D98B, 0xFFC9A14A, 0xFFE8C76E}, null, Shader.TileMode.CLAMP));
         cv.drawRoundRect(chip, w * .016f, w * .016f, p); p.setShader(null);

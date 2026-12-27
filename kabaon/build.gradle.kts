@@ -12,8 +12,8 @@ android {
         applicationId = "com.zlc.kabao.preview"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "2.0-試用1"
+        versionCode = 2
+        versionName = "2.0-試用2"
     }
 
     signingConfigs {

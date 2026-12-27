@@ -49,11 +49,12 @@ final class CardPileView extends View {
         faceH = Math.round(faceW / 1.586f);
         margin = Math.round(faceW * CardFace.MARGIN);
         unit = faceH * 0.55f;
-        faces = new Bitmap[cards.size()];
-        for (int i = 0; i < faces.length; i++) { faces[i] = CardFace.render(cards.get(i), faceW, true); faces[i].prepareToDraw(); }
+        Faces.get(cards, faceW, true, b -> { faces = b; invalidate(); });
         posPx = Math.max(0, Math.min(center < 0 ? 0 : center, cards.size() - 1)) * unit;
         notifyCenter();
     }
+
+    static int faceWidth(int w, float dp) { return Math.round(Math.min(w * 0.84f, 420 * dp)); }
 
     private float maxPx() { return (cards.size() - 1) * unit; }
 

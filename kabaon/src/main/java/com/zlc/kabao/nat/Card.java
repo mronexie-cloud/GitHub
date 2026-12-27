@@ -1,49 +1,66 @@
 package com.zlc.kabao.nat;
 
-import java.util.ArrayList;
-import java.util.List;
+import org.json.JSONObject;
+import java.util.Locale;
 
-/** One card or account. Same fields as the web version's card object. */
+/**
+ * One card or account, in the same JSON shape the web version stores (key "kabao.v1"), so data moves over
+ * unchanged. Fields this version doesn't know are kept in raw and written back as they were.
+ */
 final class Card {
-    final String bank, prod, last4, kind, skin, net;
-    final double bal;
+    final JSONObject raw;
+    String id, bank, prod, last4, kind, skin, net, note, badge;
+    double bal, limit;
+    int bill, due;
 
-    Card(String bank, String prod, String last4, String kind, String skin, double bal, String net) {
-        this.bank = bank; this.prod = prod; this.last4 = last4; this.kind = kind; this.skin = skin; this.bal = bal; this.net = net;
+    Card(JSONObject o) {
+        raw = o;
+        id = o.optString("id"); bank = o.optString("bank"); prod = o.optString("prod"); last4 = o.optString("last4");
+        kind = o.optString("kind", "debit"); skin = o.optString("skin", "black"); net = o.optString("net"); note = o.optString("note");
+        badge = o.optString("badge");
+        bal = o.optDouble("bal", 0); if (Double.isNaN(bal)) bal = 0;
+        limit = o.optDouble("limit", 0); if (Double.isNaN(limit)) limit = 0;
+        bill = o.optInt("bill", 0); due = o.optInt("due", 0);
     }
 
-    String kindName() {
-        switch (kind) {
-            case "debit": return "儲蓄卡";
-            case "credit": return "信用卡";
-            case "wallet": return "電子錢包";
-            case "invest": return "理財投資";
-            case "crypto": return "加密貨幣";
-            default: return "賬戶";
-        }
+    JSONObject toJson() {
+        try {
+            raw.put("id", id); raw.put("bank", bank); raw.put("prod", prod); raw.put("last4", last4); raw.put("kind", kind);
+            raw.put("skin", skin); raw.put("net", net); raw.put("note", note); raw.put("bal", bal); raw.put("limit", limit);
+            raw.put("bill", bill); raw.put("due", due);
+            if (badge != null && !badge.isEmpty()) raw.put("badge", badge);
+        } catch (Exception ignored) { }
+        return raw;
     }
+
+    static Card make(String id, String bank, String prod, String last4, String kind, String skin, double bal, String net) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("id", id); o.put("ts", System.currentTimeMillis()); o.put("bank", bank); o.put("prod", prod); o.put("last4", last4);
+            o.put("kind", kind); o.put("skin", skin); o.put("bal", bal); o.put("limit", 0); o.put("bill", 0); o.put("due", 0); o.put("net", net); o.put("note", "");
+            return new Card(o);
+        } catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+    boolean isCard() { return "debit".equals(kind) || "credit".equals(kind); }
+    boolean isAsset() { return !"credit".equals(kind); }
+
+    String kindName() { return Kinds.name(kind); }
 
     String title() { return prod == null || prod.isEmpty() ? bank : bank + " · " + prod; }
 
-    String money() {
-        double v = "credit".equals(kind) ? -bal : bal;
-        return (v < 0 ? "-¥" : "¥") + String.format(java.util.Locale.US, "%,.2f", Math.abs(v));
+    /** balance as shown: credit card debt is negative */
+    double shown() { return "credit".equals(kind) ? -bal : bal; }
+
+    String money() { return Store.money(shown()); }
+
+    String badgeText() {
+        if (badge != null && !badge.isEmpty()) return badge;
+        String n = bank == null ? "" : bank.trim();
+        if (n.isEmpty()) return "";
+        if (n.charAt(0) < 128) { String a = n.replaceAll("[^A-Za-z0-9+]", ""); return a.substring(0, Math.min(4, a.length())); }
+        return n.substring(0, Math.min(2, n.length()));
     }
 
-    /** Sample data for the test build only (the same sample cards the web version's demo uses). */
-    static List<Card> demo() {
-        List<Card> l = new ArrayList<>();
-        l.add(new Card("中國銀行", "財富管理", "4538", "debit", "red", 243054.86, "UnionPay"));
-        l.add(new Card("農業銀行", "鑽石卡", "7143", "debit", "green", 147112.03, "UnionPay"));
-        l.add(new Card("工商銀行", "理財金卡", "6730", "debit", "gold", 108734.98, "UnionPay"));
-        l.add(new Card("招商銀行", "私人銀行", "3342", "debit", "sun", 76754.10, "UnionPay"));
-        l.add(new Card("匯豐", "卓越理財", "2451", "debit", "silver", 102338.80, "VISA"));
-        l.add(new Card("招商銀行", "鑽石信用卡", "8821", "credit", "diamond", 12860.50, "UnionPay"));
-        l.add(new Card("廣發銀行", "白金信用卡", "5520", "credit", "black", 3268.00, "Mastercard"));
-        l.add(new Card("花旗", "百夫長黑金", "0091", "credit", "titan", 21500.00, "AMEX"));
-        l.add(new Card("支付寶", "餘額寶", "", "wallet", "sky", 18620.55, ""));
-        l.add(new Card("微信支付", "零錢", "", "wallet", "green", 2310.40, ""));
-        l.add(new Card("華泰證券", "股票", "", "invest", "red", 186500.00, ""));
-        return l;
-    }
+    static String fmt(double v) { return String.format(Locale.US, "%,.2f", v); }
 }

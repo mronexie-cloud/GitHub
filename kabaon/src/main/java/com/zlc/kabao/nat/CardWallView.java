@@ -42,10 +42,11 @@ final class CardWallView extends View {
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         float dp = getResources().getDisplayMetrics().density;
         int fw = Math.round(Math.min(w * 0.5f, 260 * dp));
-        faces = new Bitmap[cards.size()];
-        for (int i = 0; i < faces.length; i++) { faces[i] = CardFace.render(cards.get(i), fw, true); faces[i].prepareToDraw(); }
+        Faces.get(cards, fw, true, b -> { faces = b; invalidate(); });
         tw = fw; th = fw / 1.586f; gap = fw * 0.12f; stepX = tw + gap; stepY = th + gap;
     }
+
+    static int faceWidth(int w, float dp) { return Math.round(Math.min(w * 0.5f, 260 * dp)); }
 
     private int cardAt(int r, int c) { int n = cards.size(); return (((r * COLS + c) % n) + n) % n; }
 
@@ -55,7 +56,7 @@ final class CardWallView extends View {
         else Meter.busy(this, dragging);
         float W = getWidth(), H = getHeight(), cx = W / 2, cy = H / 2;
         float R = (float) Math.hypot(W, H) / 2 + tw;
-        float fall = (float) Math.hypot(W, H) * 0.55f;
+        float fall = Math.max(W, H) * 0.55f;
         int r0 = (int) Math.floor((oy - R) / stepY), r1 = (int) Math.ceil((oy + R) / stepY);
         for (int r = r0; r <= r1; r++) {
             float shift = (r & 1) != 0 ? stepX / 2 : 0;
@@ -66,7 +67,7 @@ final class CardWallView extends View {
                 float sx = cx + px * cos - py * sin, sy = cy + px * sin + py * cos;
                 if (sx < -tw || sx > W + tw || sy < -tw || sy > H + tw) continue;
                 float dist = (float) Math.hypot(sx - cx, sy - cy);
-                float sc = 1.06f - 0.26f * Math.min(1f, dist / fall);
+                float q = Math.min(1f, dist / fall); float sc = 1.10f - 0.40f * q * (2 - q);   // biggest in the middle, smaller towards the edges
                 if (r == pressR && c == pressC) sc *= 0.95f;
                 Bitmap b = faces[cardAt(r, c)];
                 mx.reset();
