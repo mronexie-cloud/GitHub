@@ -1,0 +1,47 @@
+name: UI tools redesign
+
+# 只在 ui/tools 分支编译，APK 放到草稿 release（不公开）。
+on:
+  push:
+    branches: ["ui/tools"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-tools
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          mkdir -p out
+          set -o pipefail
+          for m in subs wallet downloader music pdfeditor; do
+            for i in 1 2; do
+              ./gradlew :$m:assembleDebug --no-daemon 2>&1 | tee build-$m.log && break
+              echo "build $m try $i failed"; sleep 15
+            done
+            d=$m/build/outputs/apk/debug
+            if [ -f $d/$m-arm64-v8a-debug.apk ]; then cp $d/$m-arm64-v8a-debug.apk out/$m.apk
+            elif [ -f $d/$m-debug.apk ]; then cp $d/$m-debug.apk out/$m.apk
+            else tail -c 100000 build-$m.log > out/$m-build.log; fi
+          done
+          ls -la out
+      - name: Upload to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ui-tools --yes || true
+          gh release create ui-tools out/* --draft --target "$GITHUB_SHA" --title ui-tools --notes "draft"
+          for m in subs wallet downloader music pdfeditor; do test -f out/$m.apk; done

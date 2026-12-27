@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
-        web.setBackgroundColor(0xFF000000);
+        web.setBackgroundColor(0xFF100F1C);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
@@ -246,7 +246,7 @@ public class MainActivity extends Activity {
         public void setBars(String theme) {
             runOnUiThread(() -> {
                 boolean light = "light".equals(theme);
-                int c = light ? 0xFFF2F2F6 : 0xFF000000;
+                int c = light ? 0xFFF5F3EE : 0xFF100F1C;
                 Window w = getWindow();
                 w.setStatusBarColor(c);
                 w.setNavigationBarColor(c);
