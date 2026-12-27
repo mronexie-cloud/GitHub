@@ -3,117 +3,160 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F1F5F5">
 <title>关系透视眼</title>
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="关系透视眼">
 <style>
-/* VOICE: calm thinking coach — short sentences, everyday examples first, philosophy second
-   IDEA: every sentence is a closed loop of five links; each link owns one colour that never changes
-   COLOUR: warm paper + ink, five link colours (speaker vermilion, purpose ochre, meaning green, structure blue, reception violet)
-   TYPE: serif for titles (thoughtful, bookish), sans for body; LAYOUT: one phone column, bottom tab bar */
+/* 关系透视眼：每个环节是一根固定颜色的线，汇成一束主干；答案写在线汇合的地方。
+   五环节：言语者 蓝 · 目的 琥珀 · 意指 绿 · 结构 玫红 · 接收者 墨（顺序和颜色永远不变） */
 :root{
---bg:#f4efe6;--paper:#fffdf8;--paper2:#efe8da;--ink:#1d1b26;--soft:#6b6576;--line:#e2d9c8;
---acc:#d94f2b;--ok:#2a8a5f;--bad:#c9384a;
---c1:#d94f2b;--c2:#c98a00;--c3:#2a8a5f;--c4:#2f6fd0;--c5:#8a4fc9;
---serif:"Noto Serif SC","Songti SC","STSong","Source Han Serif SC",serif;
---sans:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
-@media (prefers-color-scheme:dark){:root{
---bg:#15141b;--paper:#1f1d27;--paper2:#292633;--ink:#f1ece2;--soft:#a69fb2;--line:#353141;
---c2:#e0a52a;--c4:#5b93ee;--c5:#a97ae0;--ok:#3fae7c}}
+--bg:#F1F5F5;--paper:#FFFFFF;--ink:#0E2231;--body:rgba(14,34,49,.84);--soft:#546672;--line:#D5DEE0;--base:#B9C5C9;
+--acc:#1F55E0;--accSoft:#DFE8FA;
+--c1:#1F55E0;--c2:#E9A21B;--c3:#1E8F72;--c4:#E4557C;--c5:#0E2231;
+--t1:#1F55E0;--t2:#8A5A00;--t3:#187A61;--t4:#C23A60;--t5:#0E2231;
+--serif:-apple-system,"PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+--sans:var(--serif);color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px}
-body{min-height:100vh;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
-button{font:inherit;color:inherit;cursor:pointer}
-.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 24px}
-h1,h2,h3{font-family:var(--serif);margin:0}
-h1{font-size:1.7rem;letter-spacing:.02em}
-h2{font-size:1.25rem;margin:22px 0 10px}
-h3{font-size:1.05rem}
-p{line-height:1.75;margin:.5em 0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans)}
+body{min-height:100vh;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(96px + env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--bg) 20%,rgba(241,245,245,0));pointer-events:none;z-index:4}
+button{font:inherit;color:inherit;cursor:pointer;transition:transform .16s cubic-bezier(.2,.8,.2,1),background .16s}
+button:active{transform:scale(.975)}
+.wrap{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 24px 24px}
+.in{animation:in .3s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1,h2,h3{font-weight:600;margin:0}
+h1{font-size:34px;line-height:1.2;letter-spacing:-.02em}
+h2{font-size:21px;line-height:1.35;letter-spacing:-.01em;margin:34px 0 12px}
+h3{font-size:18px;line-height:1.4}
+b{font-weight:600}
+p{line-height:1.75;margin:.6em 0;color:var(--body)}
 .muted{color:var(--soft)}
-.small{font-size:.86rem}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.small{font-size:14.5px}
 .row{display:flex;align-items:center;gap:12px}
-.grow{flex:1}
-.pill{display:inline-block;font-size:.78rem;padding:3px 10px;border-radius:999px;background:var(--paper2);color:var(--soft)}
-.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-weight:700;font-size:1.02rem;background:var(--ink);color:var(--bg);margin-top:14px}
-.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.btn.acc{background:var(--acc);color:#fff}
-/* top bar for inner screens */
-.top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.back{border:0;background:var(--paper);border:1px solid var(--line);width:40px;height:40px;border-radius:12px;font-size:1.2rem;flex:none}
-.top h1{font-size:1.25rem}
+.grow{flex:1;min-width:0}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:27px;padding:12px 20px;font-weight:600;font-size:16.5px;background:var(--ink);color:#fff;margin-top:16px;text-align:center}
+.btn.ghost{background:rgba(255,255,255,.9);color:var(--ink)}
+.btn.acc{background:var(--acc)}
+/* inner screens: round glass back button */
+.top{display:flex;align-items:center;gap:14px;margin:-6px 0 18px}
+.back{border:0;background:rgba(255,255,255,.9);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;padding:0}
+.back svg{width:20px;height:20px}
+.top h1{font-size:17px;letter-spacing:0}
 /* tab bar */
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.tabs button{flex:1;border:0;background:none;padding:9px 0 10px;font-size:.78rem;color:var(--soft)}
-.tabs button b{display:block;font-size:1.25rem;font-family:var(--serif);margin-bottom:1px}
-.tabs button.on{color:var(--acc)}
-/* hero */
-.hero{padding:6px 0 2px}
-.hero .eye{font-family:var(--serif);font-size:.9rem;color:var(--acc);letter-spacing:.2em}
-.loop{display:flex;gap:6px;margin:14px 0 4px}
-.loop span{flex:1;height:6px;border-radius:3px}
-.stat{display:flex;gap:10px;margin-top:12px}
-.stat div{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.stat b{display:block;font-size:1.35rem;font-family:var(--serif)}
-.stat small{color:var(--soft);font-size:.78rem}
-/* list items */
-.item{display:flex;align-items:center;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;width:100%;text-align:left}
-.item .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:1.25rem;color:#fff;flex:none}
-.item small{display:block;color:var(--soft);font-size:.84rem;margin-top:3px;line-height:1.45}
-.item .chev{margin-left:auto;color:var(--soft)}
-.done-tag{font-size:.72rem;color:var(--ok);margin-left:6px}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(calc(100% - 40px),380px);height:62px;display:flex;padding:5px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-radius:31px;box-shadow:0 0 0 .5px rgba(14,34,49,.08),0 8px 24px rgba(14,34,49,.1);z-index:5}
+.tabs button{flex:1;border:0;background:none;padding:0;font-size:11.5px;font-weight:500;color:var(--soft);border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tabs button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--acc);font-weight:600;background:var(--accSoft)}
+/* strands: a drawing on the left that the text hangs from */
+.flow{position:relative;margin:0 -24px;padding:0 24px;overflow:hidden}
+.flow>svg.field{position:absolute;left:24px;top:0;overflow:visible;pointer-events:none}
+.flow.home{padding-left:112px;padding-top:232px}
+.flow.rail{padding-left:92px;padding-top:112px;margin-top:-6px;}
+.flow{margin-bottom:calc(-128px - env(safe-area-inset-bottom));padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.flow svg.br{position:absolute;pointer-events:none;overflow:visible}
+.flow.home svg.br{left:-88px;top:-14px}.flow.rail svg.br{left:-68px;top:-14px}
+.flow.home h1{font-size:28px}
+.flow.home .btn{margin-top:22px}
+/* rows: divider under the text only */
+.item{position:relative;display:block;background:none;border:0;border-bottom:1px solid var(--line);padding:17px 0 18px;width:100%;text-align:left}
+.item:last-of-type{border-bottom:0}
+.item b{font-size:18px;line-height:1.4;letter-spacing:-.005em}
+.item small{display:block;color:var(--soft);font-size:14px;margin-top:4px;line-height:1.55}
+.done-tag{font-size:12.5px;font-weight:500;color:var(--acc);margin-left:8px;white-space:nowrap}
+.stat{display:flex;gap:0;margin:22px 0 4px}
+.stat div{flex:1;min-width:0;padding-right:8px}
+.stat b{display:block;font-size:25px;line-height:1.25;letter-spacing:-.02em;white-space:nowrap}
+.stat small{color:var(--soft);font-size:12.5px;white-space:nowrap}
+.fine{font-size:14px;color:var(--soft);line-height:1.7;margin-top:22px}
 /* five links */
-.link-badge{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:999px;color:#fff}
-.ring-wrap{display:flex;justify-content:center}
-.ring-wrap svg{width:100%;max-width:340px;height:auto}
+.link-badge{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:600}
+.link-badge i{width:9px;height:9px;border-radius:50%;flex:none}
+.ring-wrap{display:flex;justify-content:center;margin:12px 0 4px}
+.ring-wrap svg{width:100%;max-width:350px;height:auto}
 .ring-node{cursor:pointer}
-.detail{border-left:5px solid var(--c1);transition:border-color .2s}
-.ask{font-family:var(--serif);font-size:1.05rem;margin:4px 0 2px}
+.ring-node circle{transition:r .2s}
+.detail{padding:4px 0 0 22px;border-left:4px solid var(--c1);transition:border-color .2s;margin:14px 0}
+.lesson p.ask,.ask{font-size:23px;font-weight:600;line-height:1.35;letter-spacing:-.01em;color:var(--ink);margin:6px 0 8px}
+/* reading: numbered statements, each on its own strand */
+.st{position:relative;padding:0 0 26px 40px;margin:0}
+.st::before{content:"";position:absolute;left:8px;top:13px;bottom:-13px;width:4px;background:var(--k)}
+.st::after{content:"";position:absolute;left:2px;top:6px;width:16px;height:16px;border-radius:50%;background:var(--k);box-shadow:0 0 0 4px var(--bg)}
+.st:last-of-type::before{bottom:6px;border-radius:0 0 2px 2px}
+.st p{margin:.25em 0 0}
+.plain{border-top:1px solid var(--line);padding:18px 0 4px;margin:18px 0 0}
 /* quiz */
-.prog{height:6px;background:var(--paper2);border-radius:3px;overflow:hidden;margin:4px 0 14px}
-.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
-.ctx{background:var(--paper2);border-radius:14px;padding:14px;margin-bottom:12px;line-height:1.7}
-.ctx .say{font-family:var(--serif);font-size:1.12rem;display:block;margin-top:6px}
-.q{font-weight:700;font-size:1.06rem;line-height:1.6;margin:6px 0 12px}
-.opt{display:block;width:100%;text-align:left;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;margin:8px 0;line-height:1.55}
-.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--paper))}
-.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--paper))}
-.opt:disabled{cursor:default}
-.ex{border-radius:14px;padding:13px 14px;margin-top:10px;line-height:1.7;background:var(--paper);border:1px solid var(--line)}
-.ex b.ok{color:var(--ok)}.ex b.no{color:var(--bad)}
-.score{font-family:var(--serif);font-size:3.2rem;text-align:center;margin:18px 0 0}
+.prog{display:flex;gap:5px;margin:0 0 26px}
+.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.prog i.ok{background:var(--acc)}.prog i.no{background:none;border-bottom:3px dotted var(--base);border-radius:0;height:3px}.prog i.now{background:var(--ink)}
+.ctx{font-size:15.5px;line-height:1.7;color:var(--soft);margin-bottom:22px}
+.ctx .say{display:block;margin-top:6px;font-size:25px;line-height:1.48;font-weight:600;letter-spacing:-.012em;color:var(--ink)}
+.q{font-weight:600;font-size:18px;line-height:1.5;margin:8px 0 6px}
+.opt{position:relative;display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:16px 6px 16px 40px;line-height:1.6;font-size:16.5px}
+.opt:last-child{border-bottom-color:transparent}
+.opt::before{content:"";position:absolute;left:6px;top:21px;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--base);transition:box-shadow .2s}
+.opt.right{font-weight:600}
+.opt.right::before{box-shadow:inset 0 0 0 8px var(--acc)}
+.opt.right::after{content:"";position:absolute;left:12px;top:37px;bottom:-1px;width:4px;border-radius:2px;background:var(--acc)}
+.opt.wrong{color:var(--soft)}
+.opt.wrong::before{box-shadow:none;border:2px dotted var(--soft)}
+.opt.wrong::after{content:"";position:absolute;left:13px;top:39px;height:16px;border-left:2px dotted var(--soft)}
+.opt:disabled{cursor:default;transform:none}
+.opt:disabled:not(.right):not(.wrong){color:var(--soft)}
+.ex{margin-top:10px;padding:18px 0 4px;border-top:1px solid var(--line);line-height:1.75;color:var(--body);animation:in .3s ease-out}
+.ex b{display:block;font-size:20px;line-height:1.4;margin-bottom:4px;color:var(--ink)}
+.ex b.ok{color:var(--acc)}
+.score{font-size:64px;line-height:1.1;font-weight:600;letter-spacing:-.04em;margin:0;font-variant-numeric:tabular-nums}
+.score small{font-size:26px;color:var(--soft);letter-spacing:-.01em;font-weight:500}
+.res{display:flex;gap:26px;align-items:flex-end;margin:4px 0 26px}
+.res svg{flex:none}
+.res p{margin:8px 0 0}
 /* net game */
-.netsvg{width:100%;height:auto;background:var(--paper);border:1px solid var(--line);border-radius:16px;display:block}
-.dims{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
-.dim{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 12px;font-size:.86rem}
-.dim.on{color:#fff;border-color:transparent}
-.inrow{display:flex;gap:8px}
-.inrow input{flex:1;min-width:0;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
-.inrow button{border:0;border-radius:12px;padding:0 18px;background:var(--ink);color:var(--bg);font-weight:700}
-.timer{font-family:var(--serif);font-size:1.4rem}
-.lesson p{font-size:1.02rem}
-.quote{font-family:var(--serif);font-size:1.15rem;line-height:1.8;border-left:4px solid var(--acc);padding:4px 0 4px 14px;margin:14px 0}
-.tbl{width:100%;border-collapse:collapse;font-size:.9rem;line-height:1.55}
-.tbl td{padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}
-.tbl td:first-child{font-weight:700;white-space:nowrap}
-.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:.9rem;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
-.toast.show{opacity:1}
-.lv{height:10px;background:var(--paper2);border-radius:5px;overflow:hidden;margin:8px 0}
-.lv i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4),var(--c5))}
-.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
-.days span{aspect-ratio:1;border-radius:8px;background:var(--paper2);display:grid;place-items:center;font-size:.72rem;color:var(--soft)}
-.days span.on{background:var(--acc);color:#fff}
+.netsvg{width:100%;height:auto;display:block}
+.dims{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 10px}
+.dim{border:0;background:rgba(255,255,255,.9);border-radius:999px;padding:8px 14px 8px 12px;font-size:14.5px;font-weight:500;display:inline-flex;align-items:center;gap:7px}
+.dim i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.dim span{color:var(--ink)}
+.dim.on{background:var(--ink)}.dim.on span{color:#fff}
+.inrow{display:flex;align-items:center;height:54px;border-radius:27px;background:var(--paper);padding:0 7px 0 20px;transition:box-shadow .16s}
+.inrow:focus-within{box-shadow:0 0 0 1.5px var(--acc)}
+.inrow input{flex:1;min-width:0;font:inherit;font-size:17px;border:0;outline:0;background:none;color:var(--ink)}
+.inrow input::placeholder{color:#7b8a93}
+.inrow button{border:0;border-radius:20px;height:40px;padding:0 18px;background:var(--acc);color:#fff;font-weight:600;font-size:15px}
+.timer{font-size:30px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.lesson p{font-size:16.5px}.lesson p.small{font-size:15.5px}
+.lesson>h2:first-child{font-size:27px;line-height:1.24;letter-spacing:-.02em}
+.quote{font-size:23px;font-weight:600;line-height:1.55;letter-spacing:-.01em;margin:20px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;line-height:1.6}
+.tbl td{padding:13px 0;border-top:1px solid var(--line);vertical-align:top}
+.tbl tr:first-child td{border-top:0}
+.tbl td:first-child{font-weight:600;white-space:nowrap;padding-right:18px}
+.tbl.r td:last-child{text-align:right}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;font-weight:500;z-index:9;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.lvl{display:flex;gap:26px;align-items:stretch;margin:14px 0 6px}
+.lvl svg{flex:none}
+.lvl .fig{font-size:56px;line-height:1.05;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.lvl .fig small{font-size:15px;letter-spacing:0;font-weight:500;color:var(--soft);margin-left:6px}
+.cmp{height:36px;border-radius:9px;background:#DCE4E6;position:relative;overflow:hidden;margin-top:8px}
+.cmp i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:var(--acc)}
+.cmp span{position:absolute;left:14px;top:0;line-height:36px;font-size:14px;font-weight:600;color:#fff}
+.cmp.lo span{left:auto;right:14px;color:var(--ink)}
+.days{display:block;width:100%;height:auto;margin-top:6px}
+#nx{scroll-margin-bottom:calc(100px + env(safe-area-inset-bottom))}
+.netsvg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}.netsvg circle+text{stroke:none}
+.netsvg circle+text.w{stroke:var(--bg)}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <nav class="tabs" id="tabs">
-  <button data-tab="home" class="on"><b>观</b>首页</button>
-  <button data-tab="learn"><b>学</b>学框架</button>
-  <button data-tab="train"><b>练</b>练思维</button>
-  <button data-tab="me"><b>我</b>我的</button>
+  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4c0 7 7 6 7 16M12 3v17M19 4c0 7-7 6-7 16"/></svg>首页</button>
+  <button data-tab="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2-1.700-4.700-2-8-2v13c3.300 0 6 .4 8 2 2-1.600 4.700-2 8-2V5c-3.300 0-6 .3-8 2zM12 7v13"/></svg>学框架</button>
+  <button data-tab="train"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/></svg>练思维</button>
+  <button data-tab="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M4.500 20c.6-4 3.700-6 7.500-6s6.900 2 7.500 6"/></svg>我的</button>
 </nav>
 <div class="toast" id="toast"></div>
 <script>
@@ -126,7 +169,8 @@ const LINKS=[
  {k:4,name:"语句结构",ask:"句子是怎么搭起来的？",mean:"外在骨架：语气、停顿、标点；深层框架：句式、逻辑顺序、重心在哪。",role:"像搭积木。同样的词，换个顺序，重点就变了。",tip:"找重心：转折词“但、而、就是”后面最重要"},
  {k:5,name:"接收者意会",ask:"对方实际听到了什么？",mean:"听的人怎样解码、理解、吸收这句话。",role:"这是语言的终点和考场。背景不同的人，会听出完全不同的意思。",tip:"换位想：不同的人听了，各会怎么理解？"}
 ];
-const COLORS=["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--c5)"];
+const COLORS=["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--c5)"]; // lines and dots
+const TCOL=["var(--t1)","var(--t2)","var(--t3)","var(--t4)","var(--t5)"];   // the same colours, dark enough for text
 
 /* 五环节拆句：每个场景 5 题，按环节顺序 */
 const CASES=[
@@ -238,14 +282,14 @@ const STYLE=[
 
 /* 关系网 */
 const DIMS=[
- {n:"感官",d:"颜色、形状、味道、声音、手感",c:"#d94f2b"},
- {n:"用途",d:"它能拿来做什么",c:"#c98a00"},
- {n:"情绪",d:"让你想到什么感受",c:"#e2618f"},
- {n:"文化",d:"象征、习俗、故事、谐音",c:"#2a8a5f"},
- {n:"分类",d:"它属于什么、和什么同类",c:"#2f6fd0"},
- {n:"记忆",d:"你自己和它有关的经历",c:"#8a4fc9"},
- {n:"对立",d:"它的反面、缺了它会怎样",c:"#5c6b7a"},
- {n:"因果",d:"它从哪来、会导致什么",c:"#0f8f9a"}
+ {n:"感官",d:"颜色、形状、味道、声音、手感",c:"#C23A60"},
+ {n:"用途",d:"它能拿来做什么",c:"#187A61"},
+ {n:"情绪",d:"让你想到什么感受",c:"#8A5A00"},
+ {n:"文化",d:"象征、习俗、故事、谐音",c:"#8A5A00"},
+ {n:"分类",d:"它属于什么、和什么同类",c:"#1F55E0"},
+ {n:"记忆",d:"你自己和它有关的经历",c:"#C23A60"},
+ {n:"对立",d:"它的反面、缺了它会怎样",c:"#1F55E0"},
+ {n:"因果",d:"它从哪来、会导致什么",c:"#187A61"}
 ];
 const WORDS={
  "苹果":{感官:"红、圆、脆、酸甜",用途:"吃、榨汁、送礼",情绪:"健康、清爽",文化:"平安夜送苹果（谐音“平安”）、牛顿和万有引力",分类:"水果、蔷薇科植物",记忆:"小时候生病时妈妈削的苹果",对立:"腐烂、虫蛀",因果:"果树→开花→结果；一天一苹果，医生远离我"},
@@ -260,12 +304,12 @@ const WORDS={
 
 const LEVELS=[[0,"看见词"],[100,"看见句"],[300,"看见人"],[600,"看见网"],[1000,"关系透视眼"]];
 const MODES={
- case:{n:"五环节拆句",d:"按“谁说→想要什么→怎么选词→怎么搭句→对方怎么听”拆开一句话",ic:"环",c:"var(--c1)"},
- sub:{n:"听懂潜台词",d:"穿透字面，看见话语背后的真实目的",ic:"听",c:"var(--c2)"},
- logic:{n:"逻辑扫描仪",d:"找出论证里的偷换概念、前提缺失等漏洞",ic:"辨",c:"var(--c3)"},
- express:{n:"零损耗表达",d:"同一个想法，针对不同的人，选出最准的说法",ic:"达",c:"var(--c4)"},
- style:{n:"风格任意门",d:"同一个意思，换上不同身份的说话方式",ic:"变",c:"var(--c5)"},
- net:{n:"关系网",d:"一个词能牵出多少东西？60 秒画出它的关系网",ic:"网",c:"#0f8f9a"}
+ case:{n:"五环节拆句",d:"按“谁说→想要什么→怎么选词→怎么搭句→对方怎么听”拆开一句话",k:0},
+ sub:{n:"听懂潜台词",d:"穿透字面，看见话语背后的真实目的",k:1},
+ logic:{n:"逻辑扫描仪",d:"找出论证里的偷换概念、前提缺失等漏洞",k:2},
+ express:{n:"零损耗表达",d:"同一个想法，针对不同的人，选出最准的说法",k:3},
+ style:{n:"风格任意门",d:"同一个意思，换上不同身份的说话方式",k:4},
+ net:{n:"关系网",d:"一个词能牵出多少东西？60 秒画出它的关系网",k:2}
 };
 
 /* ============ state ============ */
@@ -286,42 +330,73 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 /* ============ navigation ============ */
 const app=document.getElementById("app");
 let stack=[];let tab="home";let cleanup=null;
-function go(fn,push=true){if(cleanup){cleanup();cleanup=null}if(push)stack.push(fn);fn();window.scrollTo(0,0)}
+function go(fn,push=true){if(cleanup){cleanup();cleanup=null}if(push)stack.push(fn);fn();app.classList.remove("in");void app.offsetWidth;app.classList.add("in");window.scrollTo(0,0)}
 function back(){if(stack.length>1){stack.pop();go(stack[stack.length-1],false);return true}return false}
 window.onAndroidBack=function(){return back()};
 function setTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));stack=[];go(VIEWS[t])}
 document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.tab)});
-function topbar(title){return `<div class="top"><button class="back" onclick="back()" aria-label="返回">‹</button><h1>${title}</h1></div>`}
+function topbar(title){return `<div class="top"><button class="back" onclick="back()" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m14.500 5.500-6.500 6.500 6.500 6.500"/></svg></button><h1>${title}</h1></div>`}
+
+/* ============ strands ============
+   Fixed layout: the same line is always in the same place. */
+const HOME=i=>(i*6+3)*2.05,RAIL=i=>i*8+2;
+function seeded(n){return()=>((n=n*16807%2147483647)/2147483647)}
+/** one line per question of 五环节拆句 (six scenes, five links), gathered into one trunk in link order */
+function fieldHome(){
+ const rnd=seeded(20),slots=[...Array(30).keys()];for(let i=29;i>0;i--){const j=Math.floor(rnd()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
+ let back="",out="";
+ for(let n=0;n<30;n++){const x=6+slots[n]*11.3,y=8+rnd()*108,lx=n*2.05+1,c=COLORS[Math.floor(n/6)];
+  const d=`M${x.toFixed(1)} ${y.toFixed(1)}C${x.toFixed(1)} ${(y+76).toFixed(1)} ${lx.toFixed(1)} 150 ${lx.toFixed(1)} 232V3000`;
+  out+=`<path d="${d}" fill="none" stroke="var(--bg)" stroke-width="3.2"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.7"/>`;back+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.9" fill="${c}"/>`}
+ return `<svg class="field" width="342" height="3000" aria-hidden="true">${out}${back}</svg>`;
+}
+function fieldRail(){
+ const H=[[168,34],[46,10],[286,20],[112,52],[232,58]];let o="",dots="";
+ H.forEach(([x,y],i)=>{const lx=RAIL(i),d=`M${x} ${y}C${x} ${y+44} ${lx} 62 ${lx} 118V3000`;o+=`<path d="${d}" fill="none" stroke="var(--bg)" stroke-width="8"/><path d="${d}" fill="none" stroke="${COLORS[i]}" stroke-width="4"/>`;dots+=`<circle cx="${x}" cy="${y}" r="6" fill="${COLORS[i]}"/>`});
+ return `<svg class="field" width="342" height="3000" aria-hidden="true">${o}${dots}</svg>`;
+}
+/** the line that leaves the trunk for one row */
+function branch(i,home){const lx=home?HOME(i):RAIL(i),e=home?74:54,w=home?1.7:4,d=`M${lx} 0V8C${lx} 36 ${lx+16} 44 ${e} 44`;
+ return `<svg class="br" width="${e+10}" height="52" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--bg)" stroke-width="${w+5}"/><path d="${d}" fill="none" stroke="${COLORS[i]}" stroke-width="${w}" stroke-linecap="round"/><circle cx="${e}" cy="44" r="${home?3.4:5.500}" fill="${COLORS[i]}"/></svg>`}
+/** answers of one round: right ones reach the trunk, wrong ones stop short as dotted stubs */
+function resultSvg(log){const n=log.length,W=n*17+6;let k=0,o="";const R=log.filter(x=>x.ok).length;
+ log.forEach((x,i)=>{const hx=8+i*17,hy=10+(i*37%26),c=COLORS[x.k];
+  if(x.ok){const lx=W/2-R*2.5+k*5+2.5;k++;o+=`<path d="M${hx} ${hy}C${hx} ${hy+48} ${lx} 62 ${lx} 104V150" fill="none" stroke="var(--bg)" stroke-width="7"/><path d="M${hx} ${hy}C${hx} ${hy+48} ${lx} 62 ${lx} 104V150" fill="none" stroke="${c}" stroke-width="3"/><circle cx="${hx}" cy="${hy}" r="5" fill="${c}"/>`}
+  else o+=`<circle cx="${hx}" cy="${hy}" r="4.500" fill="none" stroke="var(--soft)" stroke-width="1.6"/><path d="M${hx} ${hy+9}v26" stroke="var(--soft)" stroke-width="2" stroke-dasharray=".1 5" stroke-linecap="round"/>`});
+ return `<svg width="${W}" height="150" aria-hidden="true">${o}</svg>`}
+function daysSvg(list){let o="",k=0;const R=list.filter(x=>x.on).length;
+ list.forEach((x,i)=>{const hx=22+i*49.600;o+=`<text x="${hx}" y="14" text-anchor="middle" font-size="13" font-weight="${x.today?600:400}" fill="${x.today?"var(--ink)":"var(--soft)"}">${x.w}</text>`;
+  if(x.on){const lx=171-R*3.5+k*7+3.5;k++;o+=`<path d="M${hx} 34C${hx} 84 ${lx} 70 ${lx} 118V132" fill="none" stroke="var(--bg)" stroke-width="8"/><path d="M${hx} 34C${hx} 84 ${lx} 70 ${lx} 118V132" fill="none" stroke="var(--c1)" stroke-width="4"/><circle cx="${hx}" cy="34" r="6" fill="var(--c1)"/>`}
+  else o+=`<circle cx="${hx}" cy="34" r="5.200" fill="none" stroke="var(--base)" stroke-width="1.800"/><path d="M${hx} 44v22" stroke="var(--base)" stroke-width="2" stroke-dasharray=".1 5" stroke-linecap="round"/>`});
+ return `<svg class="days" viewBox="0 0 342 132" role="img" aria-label="最近 7 天练习">${o}</svg>`}
+function levelSvg(){let o="";LEVELS.forEach((l,i)=>{const x=6+i*13,y=8+(4-i)*10;o+=S.xp>=l[0]?`<path d="M${x} ${y}V112" stroke="${COLORS[i]}" stroke-width="5"/><circle cx="${x}" cy="${y}" r="6" fill="${COLORS[i]}"/>`:`<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="var(--base)" stroke-width="1.800"/><path d="M${x} ${y+10}V112" stroke="var(--base)" stroke-width="2" stroke-dasharray=".1 5.500" stroke-linecap="round"/>`});return `<svg width="64" height="112" aria-hidden="true">${o}</svg>`}
 
 /* ============ views ============ */
 const VIEWS={home:viewHome,learn:viewLearn,train:viewTrain,me:viewMe};
 
 function viewHome(){
  const {cur,next}=level();
- app.innerHTML=`<div class="hero">
-  <div class="eye">关系透视眼</div>
+ app.innerHTML=`<div class="flow home">${fieldHome()}
   <h1>看穿每个简单句子<br>背后的关系网</h1>
-  <p class="muted">厉害的不是会说更复杂的句子，而是看得见一句话从“谁在说”到“对方听到了什么”的完整闭环。</p>
-  <div class="loop">${COLORS.map(c=>`<span style="background:${c}"></span>`).join("")}</div>
- </div>
+  <p class="muted" style="font-size:15px">厉害的不是会说更复杂的句子，而是看得见一句话从“谁在说”到“对方听到了什么”的完整闭环。</p>
  <div class="stat">
-  <div><b>${streak()}</b><small>连续练习（天）</small></div>
+  <div><b>${streak()}</b><small>连续（天）</small></div>
   <div><b>${S.xp}</b><small>思维值</small></div>
-  <div><b style="font-size:1.05rem;line-height:1.9">${cur[1]}</b><small>当前境界</small></div>
  </div>
+ <p class="small muted" style="margin:0">当前境界 <b style="color:var(--ink)">${cur[1]}</b></p>
  <button class="btn acc" onclick="startDaily()">开始今日一练 · 6 题</button>
  <h2>从这里开始</h2>
- ${!S.lessons.l2?`<button class="item" onclick="go(lesson2)"><span class="ic" style="background:var(--c1)">一</span><span class="grow"><b>先认识五环节框架</b><small>3 分钟，看懂任何一句话的完整闭环</small></span><span class="chev">›</span></button>`:""}
- ${["case","sub","logic"].map(modeItem).join("")}
- <div class="card small muted">每天练一点：拆一句话、听一句潜台词、扫一个逻辑漏洞。练多了，你会发现别人一开口，你就能看见他背后的整张网。</div>`;
+ ${!S.lessons.l2?`<button class="item" onclick="go(lesson2)">${branch(4,1)}<b>先认识五环节框架</b><small>3 分钟，看懂任何一句话的完整闭环</small></button>`:""}
+ ${["case","sub","logic"].map(m=>modeItem(m,1)).join("")}
+ <p class="fine">每天练一点：拆一句话、听一句潜台词、扫一个逻辑漏洞。练多了，你会发现别人一开口，你就能看见他背后的整张网。</p></div>`;
 }
 
-function modeItem(m){const M=MODES[m];const b=S.best[m];return `<button class="item" onclick="startMode('${m}')"><span class="ic" style="background:${M.c}">${M.ic}</span><span class="grow"><b>${M.n}</b>${b!=null?`<span class="done-tag">最佳 ${b}</span>`:""}<small>${M.d}</small></span><span class="chev">›</span></button>`}
+function modeItem(m,home){const M=MODES[m];const b=S.best[m];return `<button class="item" onclick="startMode('${m}')">${branch(M.k,home)}<b>${M.n}</b>${b!=null?`<span class="done-tag">最佳 ${b}</span>`:""}<small>${M.d}</small></button>`}
 
 function viewTrain(){
- app.innerHTML=`<h1>练思维</h1><p class="muted">六种训练，分别对应“把握语言结构”的几种能力。</p>
- ${Object.keys(MODES).map(modeItem).join("")}
- <button class="btn ghost" onclick="startDaily()">混合练习：今日一练</button>`;
+ app.innerHTML=`<div class="flow rail">${fieldRail()}<h1>练思维</h1><p class="muted">六种训练，分别对应“把握语言结构”的几种能力。</p>
+ ${Object.keys(MODES).map(m=>modeItem(m)).join("")}
+ <button class="btn acc" onclick="startDaily()">混合练习：今日一练</button></div>`;
 }
 
 const LESSONS=[
@@ -332,8 +407,8 @@ const LESSONS=[
  {id:"l5",n:"洞察：关系透视眼与 AI",d:"真正的厉害是什么？AI 停在哪一层？",fn:()=>lesson5}
 ];
 function viewLearn(){
- app.innerHTML=`<h1>学框架</h1><p class="muted">五节小课，按顺序读，每节 3 分钟。</p>
- ${LESSONS.map((L,i)=>`<button class="item" onclick="go(LESSONS[${i}].fn())"><span class="ic" style="background:${COLORS[i]}">${"一二三四五"[i]}</span><span class="grow"><b>${L.n}</b>${S.lessons[L.id]?'<span class="done-tag">已读</span>':""}<small>${L.d}</small></span><span class="chev">›</span></button>`).join("")}`;
+ app.innerHTML=`<div class="flow rail">${fieldRail()}<h1>学框架</h1><p class="muted">五节小课，按顺序读，每节 3 分钟。</p>
+ ${LESSONS.map((L,i)=>`<button class="item" onclick="go(LESSONS[${i}].fn())">${branch(i)}<b>${L.n}</b>${S.lessons[L.id]?'<span class="done-tag">已读</span>':""}<small>${L.d}</small></button>`).join("")}</div>`;
 }
 function finishLesson(id,nextIdx){
  if(!S.lessons[id]){S.lessons[id]=true;addXp(20);toast("读完一课 +20 思维值")}save();
@@ -348,9 +423,9 @@ function lesson1(){
   ["推理与批判","像一台逻辑扫描仪，马上发现偷换概念、前提缺失，也能搭建不自相矛盾的论证。"],
   ["创造与审美","写出打动人的句子，起一个让人信任的名字，甚至发明一种有文化厚度的语言。"]];
  app.innerHTML=topbar("第一课")+`<div class="lesson">
- <h2 style="margin-top:6px">把握语言结构，意味着什么</h2>
+ <h2 style="margin-top:0">把握语言结构，意味着什么</h2>
  <p>如果把人的思维比作一台电脑，语言就是它的操作系统。把握了语言的全部结构，不只是“会说话”，而是能拆开、重组、预测和创造各种语言现象。具体体现在五个方面：</p>
- ${five.map((f,i)=>`<div class="card" style="border-left:5px solid ${COLORS[i]}"><h3>${f[0]}</h3><p class="small" style="margin-bottom:0">${f[1]}</p></div>`).join("")}
+ ${five.map((f,i)=>`<div class="st" style="--k:${COLORS[i]}"><h3>${f[0]}</h3><p class="small">${f[1]}</p></div>`).join("")}
  <h2>一个重要提醒</h2>
  <p>这不等于“全知全能”。<b>语言 ≠ 世界</b>。你还需要亲身经验和感受作为原材料；情感和身体的体验，是意义最深的锚。只懂结构、没有体验，会陷入一种“冰冷的全知”。</p>
  ${finishLesson("l1",1)}</div>`;
@@ -358,10 +433,10 @@ function lesson1(){
 
 function lesson2(){
  app.innerHTML=topbar("第二课")+`<div class="lesson">
- <h2 style="margin-top:6px">语言交际的五环节框架</h2>
+ <h2 style="margin-top:0">语言交际的五环节框架</h2>
  <p>任何一句话，都是一个完整的闭环：从说话的人出发，经过想法、选词、搭句，最后落到听的人心里。<b>点圆环上的每一环</b>看看它是什么。</p>
  <div class="ring-wrap">${ringSvg()}</div>
- <div class="card detail" id="ldetail"></div>
+ <div class="detail" id="ldetail"></div>
  <h2>一句口诀</h2>
  <div class="quote">谁在说？想要啥？<br>怎么选词？怎么搭？<br>对方到底听到啥？</div>
  <p>以后听到任何一句话，按这五个问题过一遍，你看到的就不再只是字面。</p>
@@ -369,21 +444,21 @@ function lesson2(){
  showLink(0);
 }
 function ringSvg(){
- const cx=170,cy=150,r=105;let s=`<svg viewBox="0 0 340 300" role="img" aria-label="五环节闭环图"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="var(--soft)"/></marker></defs>`;
+ const cx=170,cy=150,r=105;let s=`<svg viewBox="0 0 340 300" role="img" aria-label="五环节闭环图">`;
  const pts=LINKS.map((L,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]});
  for(let i=0;i<5;i++){const a=pts[i],b=pts[(i+1)%5];const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d;
-  s+=`<line x1="${a[0]+ux*36}" y1="${a[1]+uy*36}" x2="${b[0]-ux*38}" y2="${b[1]-uy*38}" stroke="var(--soft)" stroke-width="1.6" stroke-dasharray="${i===4?"4 4":"0"}" marker-end="url(#ar)"/>`}
- s+=`<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="15" font-family="var(--serif)" fill="var(--ink)">一句话</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="11" fill="var(--soft)">完整闭环</text>`;
- pts.forEach((p,i)=>{const nm=LINKS[i].name.replace(" · ","/");s+=`<g class="ring-node" onclick="showLink(${i})"><circle cx="${p[0]}" cy="${p[1]}" r="32" fill="${COLORS[i]}"/><text x="${p[0]}" y="${p[1]-4}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${i+1}</text><text x="${p[0]}" y="${p[1]+13}" text-anchor="middle" font-size="${nm.length>3?10:11}" fill="#fff">${nm}</text></g>`});
+  s+=`<line x1="${a[0]+ux*36}" y1="${a[1]+uy*36}" x2="${b[0]-ux*38}" y2="${b[1]-uy*40}" stroke="${COLORS[i]}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${i===4?".1 8":"none"}"/>`}
+ s+=`<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="19" font-weight="600" fill="var(--ink)">一句话</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="12.500" fill="var(--soft)">完整闭环</text>`;
+ pts.forEach((p,i)=>{const nm=LINKS[i].name.replace(" · ","/");s+=`<g class="ring-node" onclick="showLink(${i})"><circle cx="${p[0]}" cy="${p[1]}" r="33" fill="${TCOL[i]}"/><text x="${p[0]}" y="${p[1]-4}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${i+1}</text><text x="${p[0]}" y="${p[1]+13}" text-anchor="middle" font-size="${nm.length>3?10.500:12}" font-weight="500" fill="#fff">${nm}</text></g>`});
  return s+"</svg>";
 }
 function showLink(i){const L=LINKS[i],el=document.getElementById("ldetail");if(!el)return;el.style.borderLeftColor=COLORS[i];
- el.innerHTML=`<span class="link-badge" style="background:${COLORS[i]}">第 ${i+1} 环 · ${L.name}</span><p class="ask">${L.ask}</p><p class="small"><b>含义：</b>${L.mean}</p><p class="small"><b>作用：</b>${L.role}</p><p class="small muted" style="margin-bottom:0">🔍 ${L.tip}</p>`}
+ el.innerHTML=`<span class="link-badge" style="color:${TCOL[i]}">第 ${i+1} 环 · ${L.name}</span><p class="ask">${L.ask}</p><p class="small"><b>含义：</b>${L.mean}</p><p class="small"><b>作用：</b>${L.role}</p><p class="small muted" style="margin-bottom:0">${L.tip}</p>`}
 
 function lesson3(){
  const c=CASES[5];
  app.innerHTML=topbar("第三课")+`<div class="lesson">
- <h2 style="margin-top:6px">示范：拆解一句哲学命题</h2>
+ <h2 style="margin-top:0">示范：拆解一句哲学命题</h2>
  <div class="quote">${c.say.replace(/[“”]/g,"")}</div>
  <p class="muted small">这句话第一次读，多数人会卡住。我们不急着懂它，先按五环节拆开：</p>
  ${[
@@ -392,7 +467,7 @@ function lesson3(){
   ["意指","选“绝对知识”“分析/综合命题”这些词，一下子把人拉进哲学的语义场；用“展开”“相互关系”，把静态的分析变成动态的过程。最妙的是“分析命题的展开”这个不寻常的搭配，逼你重新想“分析”是什么。"],
   ["语句结构","“不在 A 中，而在 B 中”：对比结构，重心在后半句。术语很密，显得有权威，但门槛也很高。"],
   ["接收者意会","哲学专业的人：联想到黑格尔，可能过度解读。分析哲学背景的人：可能觉得“分析命题怎么会展开？”而直接拒绝。普通人：大概感觉“真知识靠理清关系”。完全没背景的人：觉得故弄玄虚。"]
- ].map((x,i)=>`<div class="card" style="border-left:5px solid ${COLORS[i]}"><span class="link-badge" style="background:${COLORS[i]}">${i+1} · ${x[0]}</span><p class="small" style="margin-bottom:0">${x[1]}</p></div>`).join("")}
+ ].map((x,i)=>`<div class="st" style="--k:${COLORS[i]}"><h3 style="color:${TCOL[i]}">${x[0]}</h3><p class="small">${x[1]}</p></div>`).join("")}
  <h2>如果想“零损耗”传递，可以怎么改？</h2>
  <table class="tbl"><tr><td>加锚点</td><td>在“展开”前面加上“逻辑上的”“概念内涵的”这类限定。</td></tr>
  <tr><td>调结构</td><td>改成“分析命题之间，通过推演形成的相互指涉网络”。</td></tr>
@@ -403,12 +478,12 @@ function lesson3(){
 
 function lesson4(){
  app.innerHTML=topbar("第四课")+`<div class="lesson">
- <h2 style="margin-top:6px">局部囊括整体，关系先于实体</h2>
+ <h2 style="margin-top:0">局部囊括整体，<br>关系先于实体</h2>
  <p>当你说“苹果”的时候，你以为只说了一个东西。其实你已经悄悄激活了它的颜色、形状、味道、文化象征、生物分类……只是你没意识到。</p>
  ${appleSvg()}
  <p>所以，真正“实在”的，不是“苹果”这个孤立的东西，而是<b>它在关系网中的位置</b>，以及它在关系里显现出来的那些属性。</p>
- <div class="card"><h3>核心观点</h3><p class="small" style="margin-bottom:0">局部（一个词、一个节点）已经包含了整体（整张网）的信息；但整体没法被一眼完整地看到。整体只能通过动态的关系网——展开、相互关联——一点点显现出来。</p></div>
- <div class="card"><h3>和上一课的那句哲学命题连起来</h3><p class="small" style="margin-bottom:0">“分析命题的展开与相互关系”就是这张动态关系网；“绝对知识”就是那个不能直接显现、只能在关系中显现的整体。</p></div>
+ <div class="plain"><h3>核心观点</h3><p class="small" style="margin-bottom:0">局部（一个词、一个节点）已经包含了整体（整张网）的信息；但整体没法被一眼完整地看到。整体只能通过动态的关系网——展开、相互关联——一点点显现出来。</p></div>
+ <div class="plain"><h3>和上一课的那句哲学命题连起来</h3><p class="small" style="margin-bottom:0">“分析命题的展开与相互关系”就是这张动态关系网；“绝对知识”就是那个不能直接显现、只能在关系中显现的整体。</p></div>
  <button class="btn ghost" onclick="startMode('net')">亲手试试：画一个词的关系网</button>
  ${finishLesson("l4",4)}</div>`;
 }
@@ -416,25 +491,25 @@ function appleSvg(){
  const nodes=[["红 · 圆 · 脆","感官"],["酸甜","感官"],["牛顿","因果"],["平安夜","文化"],["蔷薇科","分类"],["健康","情绪"],["送礼","用途"],["腐烂","对立"]];
  const cx=170,cy=140;let s=`<svg viewBox="0 0 340 280" class="netsvg" style="margin:10px 0" role="img" aria-label="苹果的关系网">`;
  nodes.forEach((n,i)=>{const a=-Math.PI/2+i*2*Math.PI/nodes.length,x=cx+112*Math.cos(a),y=cy+100*Math.sin(a);const col=(DIMS.find(d=>d.n===n[1])||{}).c||"#888";
-  s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${col}" stroke-opacity=".5" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="${col}"/><text x="${x}" y="${y+(y<cy?-10:18)}" text-anchor="middle" font-size="12.5" fill="var(--ink)">${n[0]}</text>`});
- s+=`<circle cx="${cx}" cy="${cy}" r="30" fill="var(--acc)"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="17" font-family="var(--serif)" fill="#fff">苹果</text></svg>`;return s;
+  s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5" fill="${col}"/><text x="${x}" y="${y+(y<cy?-10:18)}" text-anchor="middle" font-size="12.5" fill="var(--ink)">${n[0]}</text>`});
+ s+=`<circle cx="${cx}" cy="${cy}" r="32" fill="var(--ink)"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">苹果</text></svg>`;return s;
 }
 
 function lesson5(){
  app.innerHTML=topbar("第五课")+`<div class="lesson">
- <h2 style="margin-top:6px">洞察：关系透视眼</h2>
+ <h2 style="margin-top:0">洞察：关系透视眼</h2>
  <div class="quote">厉害之处，不在于能说出更复杂的句子，而在于能看穿每个简单句子背后的关系网。</div>
  <p>普通人只看到“苹果”这个东西；你看到的是它在整条链上的位置和属性。这就是把握语言结构后获得的能力——一种<b>“关系透视眼”</b>：</p>
  <table class="tbl">
- <tr><td style="color:var(--c1)">精准操控</td><td>让你的目的，几乎不打折扣地变成对方接收到的信息。</td></tr>
- <tr><td style="color:var(--c2)">风格任意门</td><td>随时切换身份和文体，贴合那个身份的思维方式。</td></tr>
- <tr><td style="color:var(--c3)">穿透歧义</td><td>看穿对方话里真正的想法和目的，提前预判误解。</td></tr>
- <tr><td style="color:var(--c4)">无缝翻译</td><td>在两种语言的“想法—选词—结构”之间做尽量无损的转换。</td></tr>
- <tr><td style="color:var(--c5)">创造与说服</td><td>通过设计句子结构，引导对方产生你预想的理解和情绪。</td></tr></table>
+ <tr><td style="color:var(--t1)">精准操控</td><td>让你的目的，几乎不打折扣地变成对方接收到的信息。</td></tr>
+ <tr><td style="color:var(--t2)">风格任意门</td><td>随时切换身份和文体，贴合那个身份的思维方式。</td></tr>
+ <tr><td style="color:var(--t3)">穿透歧义</td><td>看穿对方话里真正的想法和目的，提前预判误解。</td></tr>
+ <tr><td style="color:var(--t4)">无缝翻译</td><td>在两种语言的“想法—选词—结构”之间做尽量无损的转换。</td></tr>
+ <tr><td style="color:var(--t5)">创造与说服</td><td>通过设计句子结构，引导对方产生你预想的理解和情绪。</td></tr></table>
  <h2>对 AI 的启示</h2>
  <p>今天的大语言模型，是在“统计关系网”里工作的：它根据海量文本中词语一起出现的规律，预测下一个词。</p>
  <p>按这节课的标准看，原文作者认为 AI 可能还停在“综合命题”的层面——从经验数据里归纳；而没有做到“分析命题的展开”，因为它的关系网是训练时固定下来的，而不是由概念自己推演展开的。除非 AI 拥有对“整体”的直观，否则它也许只能一直处理局部。</p>
- <div class="card small muted">这是一个开放的观点，不是定论。你可以想一想：人对“整体”的直观，又是从哪里来的？</div>
+ <div class="plain small muted" style="padding-bottom:14px">这是一个开放的观点，不是定论。你可以想一想：人对“整体”的直观，又是从哪里来的？</div>
  ${finishLesson("l5",null)}</div>`;
 }
 
@@ -453,22 +528,23 @@ function startDaily(){
  go(quizView("今日一练",shuffle(pool),"daily"));
 }
 function quizView(title,items,mode){
- const st={i:0,right:0,picked:null,items:items.map(it=>{const order=shuffle(it.opts.map((_,k)=>k));return Object.assign({},it,{opts:order.map(k=>it.opts[k]),a:order.indexOf(it.a)})})};
+ const st={i:0,right:0,picked:null,log:[],items:items.map(it=>{const order=shuffle(it.opts.map((_,k)=>k));return Object.assign({},it,{opts:order.map(k=>it.opts[k]),a:order.indexOf(it.a)})})};
  return function render(){
   if(st.i>=st.items.length){return quizEnd(title,st,mode,render)}
   const it=st.items[st.i];
-  const badge=it.tag!=null?`<span class="link-badge" style="background:${COLORS[it.tag]}">第 ${it.tag+1} 环 · ${LINKS[it.tag].name}</span>`:"";
-  app.innerHTML=topbar(title)+`<div class="row small muted"><span class="grow">${it.title?esc(it.title):""}</span><span>${st.i+1} / ${st.items.length}</span></div>
-  <div class="prog"><i style="width:${st.i/st.items.length*100}%"></i></div>
+  const badge=it.tag!=null?`<span class="link-badge" style="color:${TCOL[it.tag]}"><i style="background:${COLORS[it.tag]}"></i>第 ${it.tag+1} 环 · ${LINKS[it.tag].name}</span>`:"";
+  app.innerHTML=topbar(title)+`<div class="row small muted" style="margin-bottom:10px"><span class="grow">${it.title?esc(it.title):""}</span><span>${st.i+1} / ${st.items.length}</span></div>
+  <div class="prog">${st.items.map((_,k)=>`<i class="${k<st.i?(st.log[k].ok?"ok":"no"):k===st.i?"now":""}"></i>`).join("")}</div>
   <div class="ctx">${esc(it.ctx)}${it.say?`<span class="say">${esc(it.say)}</span>`:""}</div>
   ${badge}<div class="q">${esc(it.q)}</div>
   <div id="opts">${it.opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}</div>
   <div id="exbox"></div>`;
   document.getElementById("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||st.picked!=null)return;const k=+b.dataset.k;st.picked=k;
-   const ok=k===it.a;if(ok)st.right++;S.answered++;if(ok)S.correct++;vib(ok?20:80);
+   const ok=k===it.a;st.log.push({ok,k:it.tag!=null?it.tag:0});if(ok)st.right++;S.answered++;if(ok)S.correct++;vib(ok?20:80);
    document.querySelectorAll(".opt").forEach((x,j)=>{x.disabled=true;if(j===it.a)x.classList.add("right");else if(j===k)x.classList.add("wrong")});
-   document.getElementById("exbox").innerHTML=`<div class="ex"><b class="${ok?"ok":"no"}">${ok?"看穿了 ✓":"差一点 ✗"}</b> ${esc(it.ex)}</div><button class="btn" id="nx">${st.i+1<st.items.length?"下一题":"看结果"}</button>`;
-   document.getElementById("nx").onclick=()=>{st.i++;st.picked=null;render();window.scrollTo(0,0)};
+   document.getElementById("exbox").innerHTML=`<div class="ex"><b class="${ok?"ok":"no"}">${ok?"看穿了":"差一点"}</b> ${esc(it.ex)}</div><button class="btn" id="nx">${st.i+1<st.items.length?"下一题":"看结果"}</button>`;
+   document.getElementById("nx").scrollIntoView({block:"end",behavior:"smooth"});
+   document.getElementById("nx").onclick=()=>{st.i++;st.picked=null;render();app.classList.remove("in");void app.offsetWidth;app.classList.add("in");window.scrollTo(0,0)};
    save()});
  };
 }
@@ -476,8 +552,8 @@ function quizEnd(title,st,mode,render){
  const n=st.items.length,r=st.right,gain=r*10+(r===n?20:0);
  if(!st.awarded){st.awarded=true;addXp(gain);if(mode!=="daily"){const best=S.best[mode];if(best==null||r>parseInt(best))S.best[mode]=r+"/"+n}else S.best.daily=r+"/"+n;save()}
  const msg=r===n?"满分！这一轮你全都看穿了。":r>=n*0.6?"不错，大部分关系你都看见了。":"没关系，看解析比答对更重要。再来一轮？";
- app.innerHTML=topbar(title)+`<div class="score">${r} / ${n}</div><p style="text-align:center" class="muted">${msg}</p>
- <div class="card" style="text-align:center"><b>+${gain}</b> 思维值${r===n?"（含满分奖励 20）":""}</div>
+ app.innerHTML=topbar(title)+`<div class="res">${resultSvg(st.log)}<div><div class="score">${r}<small> / ${n}</small></div><p class="small"><b style="color:var(--acc)">+${gain}</b> 思维值${r===n?"<br>含满分奖励 20":""}</p></div></div>
+ <p style="font-size:21px;font-weight:600;line-height:1.45;color:var(--ink);margin:0 0 26px">${msg}</p>
  <button class="btn acc" onclick="stack.pop();${mode==="daily"?"startDaily()":`startMode('${mode}')`}">再来一轮</button>
  <button class="btn ghost" onclick="back()">返回</button>`;
 }
@@ -488,16 +564,16 @@ function netGame(){
  const st={word,dim:0,items:[],left:60,started:false,over:false};
  let timer=null;cleanup=()=>clearInterval(timer);
  function svg(){const cx=170,cy=150;let s=`<svg viewBox="0 0 340 300" class="netsvg" role="img" aria-label="关系网">`;
-  DIMS.forEach((d,i)=>{const a=-Math.PI/2+i*2*Math.PI/8;s+=`<line x1="${cx}" y1="${cy}" x2="${cx+140*Math.cos(a)}" y2="${cy+135*Math.sin(a)}" stroke="${d.c}" stroke-opacity=".15" stroke-width="18" stroke-linecap="round"/><text x="${cx+150*Math.cos(a)}" y="${cy+140*Math.sin(a)+4}" text-anchor="middle" font-size="10" fill="${d.c}">${d.n}</text>`});
-  const cnt={};st.items.forEach(it=>{const i=it.d;cnt[i]=(cnt[i]||0)+1;const k=cnt[i];const a=-Math.PI/2+i*2*Math.PI/8+(k%2?1:-1)*0.13*Math.floor(k/2);const rr=48+((k-1)%4)*22;const x=cx+rr*Math.cos(a),y=cy+rr*0.95*Math.sin(a);
-   s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${DIMS[i].c}" stroke-width="1.2" stroke-opacity=".6"/><circle cx="${x}" cy="${y}" r="4" fill="${DIMS[i].c}"/><text x="${x}" y="${y-7}" text-anchor="middle" font-size="11" fill="var(--ink)">${esc(it.w.slice(0,6))}</text>`});
-  s+=`<circle cx="${cx}" cy="${cy}" r="28" fill="var(--acc)"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="16" font-family="var(--serif)" fill="#fff">${word}</text></svg>`;return s}
+  DIMS.forEach((d,i)=>{const a=-Math.PI/2+i*2*Math.PI/8;s+=`<line x1="${cx}" y1="${cy}" x2="${cx+126*Math.cos(a)}" y2="${cy+122*Math.sin(a)}" stroke="var(--line)" stroke-width="1.5"/><text x="${cx+150*Math.cos(a)}" y="${cy+140*Math.sin(a)+4}" text-anchor="middle" font-size="12" font-weight="600" fill="${d.c}">${d.n}</text>`});
+  const cnt={};st.items.forEach(it=>{const i=it.d;cnt[i]=(cnt[i]||0)+1;const k=cnt[i];const a=-Math.PI/2+i*2*Math.PI/8+(k%2?1:-1)*0.13*Math.floor(k/2);const rr=62+((k-1)%4)*20;const x=cx+rr*Math.cos(a),y=cy+rr*0.95*Math.sin(a);
+   s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${DIMS[i].c}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4.500" fill="${DIMS[i].c}"/><text class="w" x="${x}" y="${y>cy+8?y+16:y-8}" text-anchor="middle" font-size="12.500" fill="var(--ink)">${esc(it.w.slice(0,6))}</text>`});
+  s+=`<circle cx="${cx}" cy="${cy}" r="30" fill="var(--ink)"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">${word}</text></svg>`;return s}
  function covered(){return new Set(st.items.map(i=>i.d)).size}
  function render(){
   if(st.over)return end();
   app.innerHTML=topbar("关系网")+`<div class="row"><p class="grow small muted" style="margin:0">说“<b>${word}</b>”时，你还激活了什么？先选维度，再输入联想到的词。</p><span class="timer">${st.left}s</span></div>
   <div id="sv">${svg()}</div>
-  <div class="dims" id="dims">${DIMS.map((d,i)=>`<button class="dim ${i===st.dim?"on":""}" data-i="${i}" style="${i===st.dim?`background:${d.c}`:`color:${d.c}`}">${d.n}</button>`).join("")}</div>
+  <div class="dims" id="dims">${DIMS.map((d,i)=>`<button class="dim ${i===st.dim?"on":""}" data-i="${i}" style="color:${d.c}"><i></i><span>${d.n}</span></button>`).join("")}</div>
   <p class="small muted" style="margin:0 0 8px">${DIMS[st.dim].n}：${DIMS[st.dim].d}</p>
   <form class="inrow" id="f"><input id="w" autocomplete="off" placeholder="比如：${word==="苹果"?"红色":"随便一个词"}" maxlength="12"><button>加入</button></form>
   <p class="small muted">已连 ${st.items.length} 个词 · 覆盖 ${covered()} / 8 个维度</p>
@@ -514,7 +590,7 @@ function netGame(){
   if(!st.awarded){st.awarded=true;if(n>0){addXp(gain);const prev=S.best.net?parseInt(S.best.net):0;if(c>prev||S.best.net==null)S.best.net=c+"维/"+n+"词";save()}}
   const ex=WORDS[word];
   app.innerHTML=topbar("关系网")+`<div id="sv">${svg()}</div>
-  <div class="card" style="text-align:center"><b style="font-size:1.4rem;font-family:var(--serif)">${n} 个词 · ${c} 个维度</b><p class="small muted" style="margin:4px 0 0">${n>0?`+${gain} 思维值`:"这次没有连词，看看下面的参考吧"}</p></div>
+  <div style="margin-top:10px"><b style="font-size:30px;letter-spacing:-.02em;line-height:1.3">${n} 个词 · ${c} 个维度</b><p class="small muted" style="margin:4px 0 0">${n>0?`+${gain} 思维值`:"这次没有连词，看看下面的参考吧"}</p></div>
   <p>${c>=6?"你已经在用“整张网”看一个词了。":c>=3?"不错！试着往你没碰过的维度伸一伸。":"大多数人只想到“感官”这一个维度。其他维度，才是一个词真正的深度。"}</p>
   <h2>参考关系网：${word}</h2>
   <table class="tbl">${DIMS.map(d=>`<tr><td style="color:${d.c}">${d.n}</td><td>${ex[d.n]||""}</td></tr>`).join("")}</table>
@@ -526,18 +602,18 @@ function netGame(){
 /* ============ me ============ */
 function viewMe(){
  const {cur,next}=level();const pct=next?Math.round((S.xp-cur[0])/(next[0]-cur[0])*100):100;
- const days=[];for(let i=6;i>=0;i--){const k=dayKey(i);const d=new Date();d.setDate(d.getDate()-i);days.push(`<span class="${S.days[k]?"on":""}">${"日一二三四五六"[d.getDay()]}</span>`)}
+ const days=[];for(let i=6;i>=0;i--){const k=dayKey(i);const d=new Date();d.setDate(d.getDate()-i);days.push({on:!!S.days[k],w:"日一二三四五六"[d.getDay()],today:i===0})}
  const acc=S.answered?Math.round(S.correct/S.answered*100):0;
  app.innerHTML=`<h1>我的</h1>
- <div class="card"><div class="row"><span class="grow"><span class="muted small">当前境界</span><h2 style="margin:2px 0 0">${cur[1]}</h2></span><span class="pill">${S.xp} 思维值</span></div>
- <div class="lv"><i style="width:${pct}%"></i></div>
- <p class="small muted" style="margin:0">${next?`再得 ${next[0]-S.xp} 思维值，进入「${next[1]}」`:"已到最高境界：你能看见每句话背后的整张网"}</p></div>
- <div class="card"><b>最近 7 天</b><span class="muted small">　连续 ${streak()} 天</span><div class="days">${days.join("")}</div></div>
- <div class="stat"><div><b>${S.answered}</b><small>答过的题</small></div><div><b>${acc}%</b><small>看穿率</small></div><div><b>${Object.keys(S.lessons).length}/5</b><small>读完的课</small></div></div>
+ <div class="lvl" style="margin-top:22px">${levelSvg()}<div class="grow"><span class="muted small">当前境界 · ${cur[1]}</span><div class="fig">${S.xp}<small>思维值</small></div>
+ <p class="small" style="margin:6px 0 0">${next?`再得 ${next[0]-S.xp} 思维值，进入「${next[1]}」`:"已到最高境界：你能看见每句话背后的整张网"}</p></div></div>
+ <h2>最近 7 天 <span class="muted small" style="font-weight:400">连续 ${streak()} 天</span></h2>${daysSvg(days)}
+ <h2>看穿率</h2><div class="cmp${acc<24?" lo":""}"><i style="width:${acc}%"></i><span>${acc}%</span></div>
+ <div class="stat"><div><b>${S.answered}</b><small>答过的题</small></div><div><b>${S.correct}</b><small>看穿的题</small></div><div><b>${Object.keys(S.lessons).length}/5</b><small>读完的课</small></div></div>
  <h2>境界之路</h2>
- <table class="tbl">${LEVELS.map(l=>`<tr><td style="${S.xp>=l[0]?"color:var(--acc)":""}">${l[1]}</td><td class="muted">${l[0]} 思维值</td></tr>`).join("")}</table>
+ <table class="tbl r">${LEVELS.map(l=>`<tr><td style="${S.xp>=l[0]?"color:var(--acc)":""}">${l[1]}</td><td class="muted">${l[0]} 思维值</td></tr>`).join("")}</table>
  <h2>各项最佳</h2>
- <table class="tbl">${Object.keys(MODES).map(m=>`<tr><td>${MODES[m].n}</td><td class="muted">${S.best[m]||"还没练过"}</td></tr>`).join("")}</table>
+ <table class="tbl r">${Object.keys(MODES).map(m=>`<tr><td>${MODES[m].n}</td><td class="muted">${S.best[m]||"还没练过"}</td></tr>`).join("")}</table>
  <button class="btn ghost" onclick="if(confirmReset())setTab('me')">清空学习记录</button>`;
 }
 let resetArm=0;
