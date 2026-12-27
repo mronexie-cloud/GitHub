@@ -76,6 +76,7 @@ final class CardPileView extends View {
         int n = cards.size();
         int lo = Math.max(0, (int) Math.floor(pos - 4)), hi = Math.min(n - 1, (int) Math.ceil(pos + 4));
         int mid = Math.round(pos);
+        for (RectF r : hit) r.setEmpty();
         // far cards first, the middle card last (on top)
         for (int k = Math.max(mid - lo, hi - mid); k >= 0; k--) {
             drawCard(cv, mid - k, pos, cx, cy, lo, hi);
