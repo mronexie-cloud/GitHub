@@ -69,6 +69,8 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           ./gradlew :subs:assembleDebug :wallet:assembleDebug :downloader:assembleDebug :music:assembleDebug :pdfeditor:assembleDebug --no-daemon --continue
+          git fetch -q origin ui/base && git worktree add -q /tmp/base FETCH_HEAD
+          cp local.properties /tmp/base/ && cd /tmp/base && chmod +x gradlew && ./gradlew :downloader:assembleDebug :pdfeditor:assembleDebug --no-daemon
       - name: Run in emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:

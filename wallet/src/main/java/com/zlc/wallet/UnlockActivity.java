@@ -66,10 +66,10 @@ public class UnlockActivity extends Activity {
         final TextView sub = new TextView(this);
         sub.setText("输入 6 位密码锁，自动填充账号和密码");
         sub.setTextColor(ink2);
-        sub.setTextSize(15);
+        sub.setTextSize(14);
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, (int) (4 * dp), 0, (int) (20 * dp));
-        box.addView(sub);
+        box.addView(sub, new LinearLayout.LayoutParams((int) (276 * dp), LinearLayout.LayoutParams.WRAP_CONTENT));
 
         final EditText pin = new EditText(this);
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
@@ -83,7 +83,7 @@ public class UnlockActivity extends Activity {
         well.setColor(getResources().getColor(R.color.well, getTheme()));
         well.setCornerRadius(16 * dp);
         pin.setBackground(well);
-        box.addView(pin, new LinearLayout.LayoutParams((int) (250 * dp), (int) (60 * dp)));
+        box.addView(pin, new LinearLayout.LayoutParams((int) (276 * dp), (int) (60 * dp)));
         setContentView(box);
         setFinishOnTouchOutside(true);
 
