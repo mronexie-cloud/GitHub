@@ -38,7 +38,9 @@ final class CardFace {
     /** extra room around the face for its shadow, as a share of the width */
     static final float MARGIN = 0.07f;
 
-    static Bitmap render(Card c, int w, boolean shadow) {
+    static Bitmap render(Card c, int w, boolean shadow) { return render(c, w, shadow, null); }
+
+    static Bitmap render(Card c, int w, boolean shadow, Bitmap photo) {
         int h = Math.round(w / 1.586f);
         int m = shadow ? Math.round(w * MARGIN) : 0;
         Bitmap b = Bitmap.createBitmap(w + 2 * m, h + 2 * m, Bitmap.Config.ARGB_8888);
@@ -52,6 +54,15 @@ final class CardFace {
             sp.setMaskFilter(new BlurMaskFilter(m * 0.7f, BlurMaskFilter.Blur.NORMAL));
             RectF s = new RectF(rc); s.offset(0, m * 0.35f); s.inset(w * 0.03f, 0);
             cv.drawRoundRect(s, r, r, sp);
+        }
+        if (photo != null) {   // the person's own card photo fills the face
+            cv.save(); Path pc = new Path(); pc.addRoundRect(rc, r, r, Path.Direction.CW); cv.clipPath(pc);
+            float sc = Math.max(rc.width() / photo.getWidth(), rc.height() / photo.getHeight());
+            float pw = photo.getWidth() * sc, ph = photo.getHeight() * sc;
+            Paint fp = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+            cv.drawBitmap(photo, null, new RectF(rc.centerX() - pw / 2, rc.centerY() - ph / 2, rc.centerX() + pw / 2, rc.centerY() + ph / 2), fp);
+            cv.restore();
+            return b;
         }
         int[] cols = SK.containsKey(c.skin) ? SK.get(c.skin) : SK.get("black");
         p.setShader(new LinearGradient(rc.left, rc.top, rc.right, rc.bottom, cols, POS.get(c.skin), Shader.TileMode.CLAMP));

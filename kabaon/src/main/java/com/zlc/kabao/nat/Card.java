@@ -12,6 +12,7 @@ final class Card {
     String id, bank, prod, last4, kind, skin, net, note, badge;
     double bal, limit;
     int bill, due;
+    boolean hasPhoto;
 
     Card(JSONObject o) {
         raw = o;
@@ -21,13 +22,14 @@ final class Card {
         bal = o.optDouble("bal", 0); if (Double.isNaN(bal)) bal = 0;
         limit = o.optDouble("limit", 0); if (Double.isNaN(limit)) limit = 0;
         bill = o.optInt("bill", 0); due = o.optInt("due", 0);
+        hasPhoto = o.optBoolean("hasPhoto", false);
     }
 
     JSONObject toJson() {
         try {
             raw.put("id", id); raw.put("bank", bank); raw.put("prod", prod); raw.put("last4", last4); raw.put("kind", kind);
             raw.put("skin", skin); raw.put("net", net); raw.put("note", note); raw.put("bal", bal); raw.put("limit", limit);
-            raw.put("bill", bill); raw.put("due", due);
+            raw.put("bill", bill); raw.put("due", due); raw.put("hasPhoto", hasPhoto);
             if (badge != null && !badge.isEmpty()) raw.put("badge", badge);
         } catch (Exception ignored) { }
         return raw;

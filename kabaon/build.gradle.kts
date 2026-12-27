@@ -9,12 +9,28 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.zlc.kabao.preview"
+        applicationId = "com.zlc.kabao"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "2.0-試用3"
+        versionCode = 20
+        versionName = "2.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+    }
+
+    // preview: own app id and sample data, sits beside the old app. full: replaces the old app (same id and key)
+    // and brings its data over on first start.
+    flavorDimensions += "app"
+    productFlavors {
+        create("preview") {
+            dimension = "app"
+            applicationId = "com.zlc.kabao.preview"
+            versionNameSuffix = "-試用4"
+            resValue("string", "app_name", "卡包原生試用")
+        }
+        create("full") {
+            dimension = "app"
+            resValue("string", "app_name", "卡包記賬")
+        }
     }
 
     // the bill readers (CSV, Excel, PDF) are shared with the web version

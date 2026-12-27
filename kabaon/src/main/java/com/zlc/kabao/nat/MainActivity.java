@@ -38,8 +38,9 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         useHighestRefreshRate();
-        Store.init(this, true);
-        vault = new CardVault(this);
+        boolean preview = getPackageName().endsWith(".preview");
+        Store.init(this, preview);                 // sample data only in the test build
+        vault = new CardVault(this); Faces.vault = vault;
         String th = Store.set.optString("theme", "auto");
         boolean sysDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         boolean dark = "dark".equals(th) || ("auto".equals(th) && sysDark);
@@ -67,6 +68,9 @@ public class MainActivity extends Activity {
         setContentView(root);
         showTab(0, false);
         home.refresh(true);
+        // first start of the version that replaces the old app: bring its data over
+        android.content.SharedPreferences mp2 = getSharedPreferences("kabao_native", MODE_PRIVATE);
+        if (!preview && !mp2.getBoolean("migrated", false) && Store.cards.isEmpty() && Store.recs.isEmpty()) moveOldData(false);
     }
 
     @Override protected void onResume() { super.onResume(); meter.start(); }
@@ -154,6 +158,29 @@ public class MainActivity extends Activity {
     }
 
     void openSettings() { new SettingsSheet(this).show(); }
+
+    /** reads the old version's data; when asked again from settings it replaces what is here now */
+    void moveOldData(boolean again) {
+        TextView wait = Ui.text(this, 15, Ui.ink, true); wait.setText("正在把舊版的資料搬過來…"); wait.setGravity(Gravity.CENTER);
+        wait.setBackgroundColor(Ui.bg); wait.setClickable(true);
+        root.addView(wait, new FrameLayout.LayoutParams(-1, -1));
+        String before = again ? Store.toJson() : null;
+        Migrate.run(this, root, (nc, nr) -> {
+            root.removeView(wait);
+            android.content.SharedPreferences sp = getSharedPreferences("kabao_native", MODE_PRIVATE);
+            if (nc >= 0) {
+                sp.edit().putBoolean("migrated", true).apply();
+                Faces.clear(); refreshPages();
+                alert("舊資料已搬過來", nc + " 張卡、" + nr + " 筆賬。完整卡號和卡面照片也還在。");
+            } else if (nc == -1) {
+                sp.edit().putBoolean("migrated", true).apply();
+                if (again) { if (before != null) { Store.parse(before); Store.save(); } toast("沒有找到舊版的資料"); }
+            } else {
+                if (before != null) { Store.parse(before); Store.save(); }
+                toast("舊資料這次沒讀到，下次打開會再試，也可以在設定裡再試");
+            }
+        });
+    }
 
     private void applyBars() {
         Window w = getWindow();
@@ -346,7 +373,7 @@ public class MainActivity extends Activity {
         if (c.isCard()) {
             ImageView face = new ImageView(this);
             Bitmap bm = Faces.peek(c, w, false);
-            face.setImageBitmap(bm != null ? bm : CardFace.render(c, w, false));
+            face.setImageBitmap(bm != null ? bm : CardFace.render(c, w, false, Faces.photo(c)));
             col.addView(face, Ui.lp(-1, Math.round(w / 1.586f)));
         }
         TextView t = Ui.text(this, 22, Ui.ink, true); t.setText(c.title());

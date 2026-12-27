@@ -45,6 +45,7 @@ final class SettingsSheet {
         group("銀行賬單");
         sh.body.addView(item("匯入銀行賬單（CSV、Excel、PDF、截圖）", v -> { sh.close(); a.importBill(null); }));
         group("其他");
+        if (!a.getPackageName().endsWith(".preview")) b.addView(item("從舊版找回資料", v -> a.confirm("從舊版找回資料？", "會讀取舊版留在這支手機上的卡片和賬單，取代現在的資料。", "找回", () -> { sh.close(); a.moveOldData(true); })));
         b.addView(item("載入範例資料", v -> a.confirm("載入範例資料？", "現在的卡片和賬單會被範例取代。", "載入", () -> { Store.demo(); Store.save(); Faces.clear(); sh.close(); a.refreshPages(); a.toast("已載入範例"); })));
         TextView wipe = item("清除全部資料", v -> a.confirm("清除全部資料？", "所有卡片和賬單都會被刪除，不能復原。", "清除", () ->
             a.confirm("再確認一次", "真的要清除嗎？", "全部清除", () -> { Store.cards.clear(); Store.recs.clear(); a.vault.clear(); Store.save(); Faces.clear(); sh.close(); a.refreshPages(); a.toast("已清除"); })));

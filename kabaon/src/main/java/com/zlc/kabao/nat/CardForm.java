@@ -26,6 +26,9 @@ final class CardForm {
     private ImageView preview;
     private LinearLayout kindBox, skinBox, netBox, creditBox, provBox;
     private boolean numDel;
+    private String photoUrl;        // new photo picked in this form (data URL), "" = remove, null = unchanged
+    private Bitmap photoBmp;
+    private TextView photoBtn, photoDel;
     private final CardVault vault;
 
     CardForm(MainActivity a, Card edit, boolean acct) {
@@ -64,6 +67,18 @@ final class CardForm {
             creditBox.addView(days);
             sh.label("卡組織");
             netBox = Ui.col(a); sh.body.addView(netBox); drawNets();
+        }
+        if (!acct) {
+            sh.label("卡面照片（可不放，加密保存，不會進備份）");
+            LinearLayout pr = Ui.row(a);
+            photoBtn = Ui.text(a, 14, Ui.ink, true); photoBtn.setPadding(Ui.dp(14), Ui.dp(11), Ui.dp(14), Ui.dp(11)); photoBtn.setBackground(Ui.panel(Ui.glass, 14, true));
+            photoBtn.setOnClickListener(v -> a.openFile(new String[]{"image/*"}, this::pickPhoto));
+            photoDel = Ui.text(a, 14, Ui.red, true); photoDel.setText("移除照片"); photoDel.setPadding(Ui.dp(14), Ui.dp(11), Ui.dp(14), Ui.dp(11));
+            photoDel.setOnClickListener(v -> { photoUrl = ""; photoBmp = null; drawPhotoRow(); updatePreview(); });
+            pr.addView(photoBtn); pr.addView(photoDel, Ui.lpm(-2, -2, 8, 0, 0, 0));
+            sh.body.addView(pr);
+            if (edit != null && edit.hasPhoto) photoBmp = Faces.photo(edit);
+            drawPhotoRow();
         }
         sh.label(acct ? "顏色" : "卡面顏色");
         skinBox = Ui.col(a); sh.body.addView(skinBox); drawSkins();
@@ -152,6 +167,29 @@ final class CardForm {
         skinBox.addView(sh.scrollRow(r));
     }
 
+    private void drawPhotoRow() {
+        if (photoBtn == null) return;
+        boolean has = photoBmp != null;
+        photoBtn.setText(has ? "換一張照片" : "選擇照片");
+        photoDel.setVisibility(has ? View.VISIBLE : View.GONE);
+    }
+
+    /** shrink the picture and keep it as JPEG; it is only stored (encrypted) when the card is saved */
+    private void pickPhoto(android.net.Uri u) {
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options(); o.inJustDecodeBounds = true;
+            try (java.io.InputStream in = a.getContentResolver().openInputStream(u)) { android.graphics.BitmapFactory.decodeStream(in, null, o); }
+            int ss = 1; while (o.outWidth / (ss * 2) >= 1200) ss *= 2;
+            android.graphics.BitmapFactory.Options o2 = new android.graphics.BitmapFactory.Options(); o2.inSampleSize = ss;
+            Bitmap bm; try (java.io.InputStream in = a.getContentResolver().openInputStream(u)) { bm = android.graphics.BitmapFactory.decodeStream(in, null, o2); }
+            if (bm == null) { a.toast("圖片讀不出來"); return; }
+            if (bm.getWidth() > 1200) bm = Bitmap.createScaledBitmap(bm, 1200, Math.round(bm.getHeight() * 1200f / bm.getWidth()), true);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); bm.compress(Bitmap.CompressFormat.JPEG, 85, bo);
+            photoUrl = "data:image/jpeg;base64," + android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP);
+            photoBmp = bm; drawPhotoRow(); updatePreview();
+        } catch (Exception e) { a.toast("圖片讀不出來"); }
+    }
+
     private void updateCredit() { if (creditBox != null) creditBox.setVisibility("credit".equals(kind) ? View.VISIBLE : View.GONE); }
 
     private Card draft() {
@@ -164,7 +202,7 @@ final class CardForm {
     private void updatePreview() {
         if (preview == null) return;
         int w = a.getResources().getDisplayMetrics().widthPixels - Ui.dp(36);
-        Bitmap b = CardFace.render(draft(), Math.round(w * 0.82f), false);
+        Bitmap b = CardFace.render(draft(), Math.round(w * 0.82f), false, photoBmp);
         preview.setImageBitmap(b); preview.setAdjustViewBounds(true);
     }
 
@@ -196,6 +234,10 @@ final class CardForm {
         boolean cr = "credit".equals(kind);
         c.limit = cr ? limit : 0; c.bill = cr ? bill : 0; c.due = cr ? due : 0;
         if (numDel) vault.remove(c.id);
+        if (photoUrl != null) {
+            if (photoUrl.isEmpty()) { vault.remove("photo:" + c.id); c.hasPhoto = false; }
+            else { c.hasPhoto = vault.put("photo:" + c.id, photoUrl); if (!c.hasPhoto) a.toast("照片沒有存成功"); }
+        }
         boolean numOk = num.isEmpty() || vault.put(c.id, num);
         Store.save(); Faces.clear();
         sh.close(); a.refreshPages();

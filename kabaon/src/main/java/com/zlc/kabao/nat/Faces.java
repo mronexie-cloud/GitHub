@@ -12,8 +12,19 @@ final class Faces {
     private static final ExecutorService pool = Executors.newSingleThreadExecutor();
     private static final Handler main = new Handler(Looper.getMainLooper());
     interface Done { void got(Bitmap[] b); }
+    static CardVault vault;
 
-    private static String key(Card c, int w, boolean sh) { return c.id + "|" + c.skin + "|" + c.bank + "|" + c.prod + "|" + c.last4 + "|" + c.net + "|" + w + "|" + sh + "|" + Ui.dark; }
+    /** the card's own photo (encrypted in the phone's secure storage), or null */
+    static Bitmap photo(Card c) {
+        if (!c.hasPhoto || vault == null) return null;
+        try {
+            String u = vault.get("photo:" + c.id); if (u == null || !u.contains(",")) return null;
+            byte[] b = android.util.Base64.decode(u.substring(u.indexOf(',') + 1), android.util.Base64.DEFAULT);
+            return android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length);
+        } catch (Throwable e) { return null; }
+    }
+
+    private static String key(Card c, int w, boolean sh) { return c.id + "|" + c.hasPhoto + "|" + c.skin + "|" + c.bank + "|" + c.prod + "|" + c.last4 + "|" + c.net + "|" + w + "|" + sh + "|" + Ui.dark; }
 
     static synchronized Bitmap peek(Card c, int w, boolean sh) { return cache.get(key(c, w, sh)); }
 
@@ -28,7 +39,7 @@ final class Faces {
             for (int i = 0; i < r.length; i++) {
                 String k = key(L.get(i), w, sh);
                 Bitmap b; synchronized (Faces.class) { b = cache.get(k); }
-                if (b == null) { b = CardFace.render(L.get(i), w, sh); b.prepareToDraw(); synchronized (Faces.class) { cache.put(k, b); } }
+                if (b == null) { b = CardFace.render(L.get(i), w, sh, photo(L.get(i))); b.prepareToDraw(); synchronized (Faces.class) { cache.put(k, b); } }
                 r[i] = b;
             }
             main.post(() -> done.got(r));
