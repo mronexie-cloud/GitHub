@@ -3,7 +3,7 @@ package com.zlc.kabao.nat;
 import android.content.Context;
 import android.graphics.*;
 import android.view.*;
-import android.widget.OverScroller;
+import android.widget.Scroller;
 import java.util.List;
 
 /**
@@ -19,7 +19,7 @@ final class CardPileView extends View {
     private int faceW, faceH, margin;
     private float unit = 1;
     private float posPx;              // scroll position in px (card i is centred at i*unit)
-    private final OverScroller scroller;
+    private final Scroller scroller;
     private VelocityTracker vt;
     private float lastY, downX, downY;
     private boolean dragging;
@@ -36,7 +36,7 @@ final class CardPileView extends View {
         this.cards = cards;
         hit = new RectF[cards.size()];
         for (int i = 0; i < hit.length; i++) hit[i] = new RectF();
-        scroller = new OverScroller(c);
+        scroller = new Scroller(c, null, true);
         scroller.setFriction(ViewConfiguration.getScrollFriction() * 0.55f);   // longer glide
         ViewConfiguration vc = ViewConfiguration.get(c);
         slop = vc.getScaledTouchSlop(); minFling = vc.getScaledMinimumFlingVelocity(); maxFling = vc.getScaledMaximumFlingVelocity();
