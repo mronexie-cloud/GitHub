@@ -5,65 +5,103 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>天才交易员 3D</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;overflow:hidden;background:#cfe8ff;font:14px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#243}
+:root{--bg:#081213;--plate:#111F20;--plate2:#1A2C2D;--well:rgba(255,255,255,.075);--ink:#EDF6F2;--dim:#94ABA7;--up:#FF8A6B;--down:#85E6AD;--upbg:rgba(255,138,107,.16);--downbg:rgba(133,230,173,.15);--gold:#FFD45C;--ongold:#1B1500;--sky:#8CCBE6;--warn:#FFB35C;
+--num:"SF Pro Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",-apple-system,"PingFang SC",sans-serif;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none}
+button:focus-visible,label:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.mono,.num{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:600}
+.up{color:var(--up)}.down{color:var(--down)}.dim{color:var(--dim)}.gold{color:var(--gold)}.warn{color:var(--warn)}
+.row{display:flex;align-items:center;gap:10px}.sp{flex:1}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+svg{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:var(--plate2);color:var(--ink);border-radius:999px;min-height:48px;padding:10px 20px;font-size:16px;font-weight:600;cursor:pointer;transition:transform .16s cubic-bezier(.2,.8,.3,1.2),background .16s}
+.btn:active,.tab:active,.act:active,.choice:active,.seg button:active{transform:scale(.97)}
+.btn:disabled,.act:disabled,.choice:disabled{opacity:.36}
+.btn.pri{background:var(--gold);color:var(--ongold)}
+.btn.sm{min-height:40px;padding:6px 14px;font-size:14px}
+.btn.wide{width:100%}
+.btn.long{background:var(--upbg);color:var(--up)}.btn.short{background:var(--downbg);color:var(--down)}
+.iconbtn{width:44px;height:44px;border:0;border-radius:50%;background:var(--plate);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.iconbtn.off{color:var(--dim)}.iconbtn.hot{color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;padding:3px 11px;border-radius:999px;font-size:13px;background:var(--well);color:var(--ink)}
+.chip.g{color:var(--gold)}.chip.r{color:var(--up)}.chip.gr{color:var(--down)}
+h2{font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-.01em;margin:0}
+.seg{display:flex;background:var(--plate);border-radius:999px;padding:4px;gap:2px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:999px;background:none;color:var(--dim);font-size:15px;font-weight:600;cursor:pointer;transition:background .2s,color .2s,transform .16s;white-space:nowrap;padding:0 6px}
+.seg button.on{background:var(--gold);color:var(--ongold)}
+.mask{position:fixed;inset:0;background:rgba(3,8,8,.74);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.modal{background:var(--plate);border-radius:28px 28px 0 0;width:100%;max-width:560px;max-height:88vh;overflow:auto;overscroll-behavior:contain;padding:10px 20px calc(24px + env(safe-area-inset-bottom))}
+.modal.in{animation:rise .32s cubic-bezier(.2,.9,.3,1)}
+.modal:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin:0 auto 16px}
+@keyframes rise{from{transform:translateY(60px);opacity:0}}
+.modal h3{margin:0 0 6px;font-size:26px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+.modal p{margin:8px 0;font-size:16px;color:#C9D8D3}.modal p.dim{color:var(--dim);font-size:14px}
+.modal .seg,.modal .well{background:var(--bg)}
+.choice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px;padding:13px 18px;min-height:56px;border:0;border-radius:20px;background:var(--plate2);color:var(--ink);font-size:16px;font-weight:600;cursor:pointer;transition:transform .16s}
+.choice small{display:block;color:var(--dim);font-size:13px;font-weight:400;margin-top:1px}
+#toast{pointer-events:none;transition:opacity .25s,transform .25s;position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#0A1617;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:30;width:max-content;max-width:92%;text-align:center}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--well)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{--gold:#7CC8FF;--ongold:#04121C;--sky:#C4D8D3}
+html,body{height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
-.up{color:#e5352b}.down{color:#12a05c}.dim{color:#7a8794}
-#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap;pointer-events:none;z-index:3}
-.chip{background:rgba(40,48,60,.82);color:#fff;border-radius:8px;padding:4px 8px;font-weight:700;font-size:13px;line-height:1.2;box-shadow:0 2px 0 rgba(0,0,0,.25);pointer-events:auto}
-.chip small{display:block;font-size:10px;font-weight:400;opacity:.8}
-.chip.red{background:#d9382c}.chip.green{background:#1f9d57}.chip.gold{background:#e09a12}.chip.blue{background:#2f7fd6}
-#bars{position:fixed;top:54px;left:8px;z-index:3;pointer-events:none;width:118px}
-.mb{display:flex;align-items:center;gap:4px;font-size:10px;color:#fff;text-shadow:0 1px 2px #000;margin-bottom:3px}
-.mb i{flex:1;height:6px;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden;display:block}
-.mb i b{display:block;height:100%;border-radius:4px}
-#pnl{position:fixed;top:54px;right:8px;z-index:3;text-align:right;font-weight:800;font-size:15px;text-shadow:0 1px 0 #fff,0 0 6px #fff;pointer-events:none}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;max-width:440px;z-index:3;background:rgba(8,18,19,.88);border-radius:28px;padding:12px 16px 14px 12px;pointer-events:none}
+#hud:empty{display:none}
+#hud .h{display:flex;gap:14px;align-items:center}#hud .clk{width:92px;height:92px;flex:none}
+#hud .clk text{fill:var(--dim);font-size:9px}#hud .clk .c{fill:var(--ink);font-family:var(--num);font-weight:600;font-size:19px}
+#hud .nw{font-size:36px;line-height:1.05;letter-spacing:-.01em}
+#hud .l{font-size:13px;color:var(--dim);display:flex;gap:8px;align-items:center;min-width:0;white-space:nowrap}#hud .l b{color:var(--ink)}
+.xp{height:4px;border-radius:2px;background:var(--well);flex:1;max-width:80px;overflow:hidden}.xp i{display:block;height:100%;background:var(--gold)}
+#bars,.vit{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:10px;padding-left:4px}
+.mb{font-size:12px;color:var(--dim)}.mb span{display:flex;justify-content:space-between;align-items:baseline}.mb b{color:var(--ink);font-size:15px}
+.mb i{display:block;height:4px;background:var(--well);border-radius:2px;overflow:hidden;margin-top:3px}.mb i u{display:block;height:100%;border-radius:2px}
 #labels{position:fixed;inset:0;pointer-events:none;z-index:2}
-.lab{position:absolute;left:0;top:0;will-change:transform;background:#fff;border:2px solid #243;border-radius:14px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:auto;box-shadow:0 2px 0 rgba(0,0,0,.2)}
-.lab.ring{background:#d9382c;color:#fff;border-color:#fff;animation:shake .4s infinite}
-@keyframes shake{25%{margin-left:-4px}75%{margin-left:4px}}
-#joy{position:fixed;left:26px;bottom:34px;width:120px;height:120px;border-radius:50%;background:rgba(40,48,60,.28);border:2px solid rgba(255,255,255,.6);z-index:2;pointer-events:none}
-#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(40,48,60,.7);border:2px solid #fff}
-#hand{position:fixed;right:26px;bottom:44px;width:92px;height:92px;border-radius:50%;border:3px solid #fff;background:rgba(70,60,45,.85);color:#fff;font-size:34px;z-index:4;display:none;line-height:1;padding:0}
-#hand small{display:block;font-size:11px;font-weight:700;margin-top:2px}
-#hand:active{transform:scale(.94)}
-#side{position:fixed;right:8px;top:92px;z-index:3;display:flex;flex-direction:column;gap:6px}
-.rb{width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:rgba(40,48,60,.8);color:#fff;font-size:18px;padding:0}
-#toast{position:fixed;left:50%;top:112px;transform:translateX(-50%);background:rgba(30,36,46,.92);color:#fff;padding:8px 14px;border-radius:12px;font-size:13px;z-index:8;max-width:86%;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
-#flash{position:fixed;inset:0;background:#d9382c;opacity:0;pointer-events:none;z-index:7;transition:opacity .5s}
-#modal{position:fixed;inset:0;z-index:6;display:none;align-items:flex-end;justify-content:center;background:rgba(20,26,36,.45)}
-.sheet{background:#fffdf6;border-radius:18px 18px 0 0;width:100%;max-width:520px;max-height:84vh;overflow:auto;padding:14px 14px 20px;border-top:4px solid #243;animation:up .2s}
-@keyframes up{from{transform:translateY(50px);opacity:0}}
-.sheet h3{margin:0 0 6px;font-size:18px}.sheet p{margin:6px 0}
-.btn{border:2px solid #243;background:#fff;border-radius:11px;padding:8px 10px;font-size:14px;font-weight:700;color:#243;box-shadow:0 3px 0 #243}
-.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #243}.btn:disabled{opacity:.4}
-.btn.pri{background:#ffc93c}.btn.long{background:#ffe1de;color:#d9382c;border-color:#d9382c;box-shadow:0 3px 0 #d9382c}.btn.short{background:#dcf5e7;color:#12a05c;border-color:#12a05c;box-shadow:0 3px 0 #12a05c}
-.btn.sm{padding:5px 9px;font-size:12px}.btn.on{background:#243;color:#fff}
-.choice{display:block;width:100%;text-align:left;margin-top:9px;padding:10px 12px}
-.choice small{display:block;font-weight:400;color:#7a8794;font-size:12px}
-.row{display:flex;align-items:center;gap:8px}.sp{flex:1}
-.as{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid #e6dfcc}
-.as .nm{width:74px;font-weight:700}.as .pr{width:78px;text-align:right;font-variant-numeric:tabular-nums}
-.sig{font-size:10px;padding:1px 5px;border-radius:5px;background:#f1ead6}
-.tbar{height:7px;background:#e6dfcc;border-radius:5px;overflow:hidden;margin-top:4px}.tbar i{display:block;height:100%;background:#d9382c}
-.tabs{display:flex;gap:6px;margin-bottom:8px}
-.opts{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 9px}
-.upg{border:2px solid #243;border-radius:12px;padding:8px 10px;margin-top:8px;display:flex;align-items:center;gap:8px;background:#fff}
-.upg.own{background:#e9f8ee;border-color:#12a05c}
-table.rep{width:100%;border-collapse:collapse}table.rep td{padding:4px 2px;border-bottom:1px solid #e6dfcc}table.rep td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.attr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.attr div{background:#f3ecd8;border-radius:8px;padding:6px;text-align:center}.attr b{display:block;font-size:17px}
-.tag{display:inline-block;border:2px solid #243;border-radius:20px;padding:1px 8px;font-size:12px;font-weight:700;margin:2px 4px 2px 0;background:#ffc93c}
-.big{font-size:46px;text-align:center}
+.lab{display:none;position:absolute;left:0;top:0;will-change:transform;background:rgba(8,18,19,.86);color:var(--ink);border-radius:999px;padding:7px 13px 7px 9px;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:auto;cursor:pointer}
+.lab>span{display:flex;align-items:center;gap:5px}.lab .ic{width:17px;height:17px;color:var(--gold)}
+.lab.near{background:var(--gold);color:var(--ongold)}.lab.near .ic{color:inherit}
+.lab.ring{background:var(--up);color:#1F0700}.lab.ring .ic{color:inherit}.lab.ring>span{animation:shake .4s infinite}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#joy{position:fixed;left:26px;bottom:34px;width:120px;height:120px;border-radius:50%;background:rgba(8,18,19,.34);z-index:2;pointer-events:none}
+#joy:before{content:"";position:absolute;inset:10px;border-radius:50%;border:1.5px dashed rgba(237,246,242,.4)}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:var(--ink)}
+#hand{position:fixed;right:22px;bottom:40px;width:100px;height:100px;border-radius:50%;border:0;background:var(--gold);color:var(--ongold);z-index:4;display:none;line-height:1.1;padding:0;cursor:pointer}
+#hand .ic{width:32px;height:32px;margin:0 auto 5px}#hand small{display:block;font-size:13px;font-weight:700}#hand:active{transform:scale(.95)}
+#side{position:fixed;right:10px;top:calc(180px + env(safe-area-inset-top));z-index:3;display:flex;flex-direction:column;gap:8px}
+.rb{width:46px;height:46px;border-radius:50%;border:0;background:rgba(8,18,19,.86);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}.rb.k{background:var(--gold);color:var(--ongold)}
+#toast{top:calc(182px + env(safe-area-inset-top));z-index:8;opacity:0;max-width:calc(100% - 132px);border-radius:22px;pointer-events:none}
+#flash{position:fixed;inset:0;background:var(--up);opacity:0;pointer-events:none;z-index:7;transition:opacity .5s}
+#skip{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(8,18,19,.86);color:var(--ink);padding:9px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:3;pointer-events:none;white-space:nowrap}
+#modal{position:fixed;inset:0;z-index:6;display:none;align-items:flex-end;justify-content:center}
+#modal .modal{max-height:calc(100vh - 184px)}
+#modal.tall .modal{max-height:90vh}
+.led{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15px}.led>*:nth-child(odd){color:var(--dim)}.led>*:nth-child(even){text-align:right;font-size:17px;font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums}.led .t{font-size:22px;color:var(--ink)}
+.hero{font-size:52px;line-height:1.05;letter-spacing:-.015em}
+.attr{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:16px 0}.attr b{display:block;font-size:30px;line-height:1.1}.attr span{font-size:13px;color:var(--dim)}.attr i{display:block;height:5px;border-radius:3px;background:var(--well);margin-top:6px;overflow:hidden}.attr i u{display:block;height:100%;background:var(--sky)}.attr .top u{background:var(--gold)}
+.trait{display:flex;gap:12px;align-items:baseline;padding:4px 0}.trait b{flex:none}.trait span{font-size:14px;color:var(--dim)}
+.sess{display:flex;align-items:center;justify-content:space-between;gap:10px}.sess .tm{font-size:30px;line-height:1.1}.tbar{position:relative;height:8px;background:rgba(124,200,255,.25);border-radius:4px;margin-top:10px}.tbar i{display:block;height:100%;background:var(--gold);border-radius:4px}.tbar u{position:absolute;top:-4px;width:3px;height:16px;border-radius:2px;background:var(--ink);margin-left:-1px}
+.tcap{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:6px}
+.as{display:flex;align-items:center;gap:8px;min-height:62px}.as .nm{width:70px;font-weight:600;font-size:16px;line-height:1.3}.as .sp svg{width:100%;height:30px}.as .pr{text-align:right;min-width:66px;line-height:1.2}.as .pr .a{font-size:19px}.as .pr .b{font-size:13px}.as .btn{min-width:52px;padding:6px 6px;min-height:44px}
+.sig{display:block;font-size:12px;font-weight:600}.nm.on:after{content:"";display:block;width:18px;height:3px;border-radius:2px;background:var(--gold);margin-top:3px}
+.upg{display:flex;align-items:center;gap:14px;padding:11px 0}.upg .g{width:46px;height:46px;border-radius:16px;background:var(--plate2);display:grid;place-items:center;color:var(--gold);flex:none}.upg.own .g{background:var(--gold);color:var(--ongold)}
+.heat{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:14px 0 16px}.heat div{grid-column:span 2;border-radius:12px;padding:10px 12px;min-height:68px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;font-weight:600}.heat div:nth-child(-n+2){grid-column:span 3}.heat b{font-size:21px;line-height:1.1}.heat .hot{color:#0A1617}
+.log{font-size:14px;color:#C9D8D3;margin-top:10px}.log div{padding:5px 0}.log b{color:var(--dim);font-family:var(--num);font-weight:600;margin-right:8px}
+@media (max-width:372px){.as .sp svg{display:none}}
+@media (orientation:landscape){#hud{right:auto;width:400px}#side{top:10px;flex-direction:row}#toast{top:12px;left:calc(50% + 90px);max-width:300px}#modal .modal{max-height:92vh;max-width:480px}#modal{justify-content:flex-end;padding-right:10px}}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="labels"></div>
-<div id="hud"></div><div id="bars"></div><div id="pnl"></div>
-<div id="side"><button class="rb" onclick="openStatus()">👤</button><button class="rb" style="background:#e09a12" onclick="ff()">⏩</button><button class="rb" id="sndBtn" onclick="toggleSnd()">🔊</button><button class="rb" id="bgmBtn" onclick="openMusic()">🎵</button></div>
+<div id="hud"></div>
+<div id="side"><button class="rb" aria-label="人物" id="meBtn" onclick="openStatus()"></button><button class="rb k" aria-label="快进" id="ffBtn" onclick="ff()"></button><button class="rb" aria-label="音效" id="sndBtn" onclick="toggleSnd()"></button><button class="rb" aria-label="背景音乐" id="bgmBtn" onclick="openMusic()"></button></div>
 <div id="joy"><div id="knob"></div></div>
 <button id="hand" onclick="interact()"></button>
-<div id="skip" style="display:none;position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(30,36,46,.8);color:#fff;padding:6px 14px;border-radius:20px;font-size:13px;z-index:3;pointer-events:none">点一下屏幕跳过 ▶▶</div><div id="toast"></div><div id="flash"></div>
+<div id="skip" style="display:none">点一下屏幕跳过</div><div id="toast" role="status"></div><div id="flash"></div>
 <div id="modal"></div>
 <script>
 'use strict';
@@ -300,7 +338,7 @@ function sfx(n){if(SND.on&&SFX[n])try{SFX[n]()}catch(e){}}
 const CH=[[262,330,392],[220,262,330],[175,220,262],[196,247,294]];
 setInterval(()=>{if(!SND.ctx||!SND.bgm||!G||G.over)return;const ch=CH[Math.floor(SND.step/4)%4];if(SND.step%4===0)ch.forEach(f=>tone(f,3.2,{type:'triangle',vol:.05,atk:.4,dest:SND.bg}));tone(ch[SND.step%3]*2,.4,{vol:.05,dest:SND.bg});SND.step++},800);
 function sndSave(){try{localStorage.setItem('trader3d_snd',JSON.stringify({on:SND.on,bgm:SND.bgm}))}catch(e){}}
-function toggleSnd(){SND.on=!SND.on;sndSave();$('sndBtn').textContent=SND.on?'🔊':'🔇';sfx('tap')}
+function toggleSnd(){SND.on=!SND.on;sndSave();$('sndBtn').innerHTML=ic(SND.on?'snd':'mute');sfx('tap')}
 function bgmApply(){$('bgmBtn').style.opacity=SND.bgm?1:.4;if(SND.bg)SND.bg.gain.value=MY.audio?0:.5;if(MY.audio){MY.audio.volume=MY.vol;if(SND.bgm)MY.audio.play().catch(()=>{});else MY.audio.pause()}}
 function toggleBgm(){SND.bgm=!SND.bgm;sndSave();ac();bgmApply();if(M&&M.type==='music')renderModal()}
 // 自选背景音乐：文件只存在这台手机上
@@ -314,7 +352,7 @@ async function clearMusic(){myUse(null);try{await idbPut(null)}catch(e){}bgmAppl
 function openMusic(){if(M&&!['desk','music'].includes(M.type))return;MY.back=M&&M.type==='desk'?M:null;M={type:'music'};renderModal()}
 (async()=>{try{const r=await idbGet();if(r&&r.blob){myUse(r.blob,r.name);bgmApply()}}catch(e){}})();
 document.addEventListener('pointerdown',()=>{ac();if(MY.audio&&SND.bgm&&MY.audio.paused)MY.audio.play().catch(()=>{});if(SND.bg&&MY.audio)SND.bg.gain.value=0},{passive:true});
-let toastT=0;function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,2600)}
+let toastT=0;function toast(t){const el=$('toast');el.textContent=noE(t);el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,2600)}
 function flash(){const f=$('flash');f.style.transition='none';f.style.opacity=.45;requestAnimationFrame(()=>{f.style.transition='opacity .6s';f.style.opacity=0})}
 // ============ 3D 引擎（WebGL 方块） ============
 const cv=$('cv'),gl=cv.getContext('webgl',{antialias:true})||cv.getContext('experimental-webgl');
@@ -449,14 +487,14 @@ function draw(){const asp=W/H,fov=asp<1?1.15:.95,f1=1/Math.tan(fov/2),nr=.1,fr=6
   const dm=dynMesh();if(dm.n){gl.bindBuffer(gl.ARRAY_BUFFER,bufD);gl.bufferData(gl.ARRAY_BUFFER,dm.b.subarray(0,dm.n),gl.DYNAMIC_DRAW);bindAttr();gl.drawArrays(gl.TRIANGLES,0,dm.n/9)}}
 function proj(x,y,z){const m=MVP,w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<.1)return null;return[((m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5)*W,(1-((m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5+.5))*H,w]}
 // ============ 标签 & 交互 ============
-function mkLabels(){$('labels').innerHTML=STN.map(s=>`<div class="lab" id="lab_${s.id}" onclick="go('${s.id}')">${s.ic} ${s.n}</div>`).join('')}
+function mkLabels(){$('labels').innerHTML=STN.map(s=>`<div class="lab" id="lab_${s.id}" onclick="go('${s.id}')"><span>${ic(s.id)}${s.n}</span></div>`).join('')}
 let near=null;
-function updLabels(){near=null;let best=2.4;
+function updLabels(){near=null;let best=2.4;const put=[];
   STN.forEach(s=>{const el=$('lab_'+s.id);if(!el)return;const p=proj(s.x,s.y,s.z),ap=SPOT[s.id].ap,dist=Math.hypot(ap[0]-P.x,ap[1]-P.z);
-    const ring=s.id==='phone'&&G.ring>0;if(s.id==='phone'&&el._r!==ring){el._r=ring;el.className='lab'+(ring?' ring':'');el.textContent=ring?'📞 来电！':'📞 电话'}
-    if(M||P.act){if(el._k!=='h'){el._k='h';el.style.display='none'}}else{const q=p||[s.x<camS.e[0]?0:W,H];const tx=Math.round(clamp(q[0],56,W-56)),ty=Math.round(clamp(q[1],128,H-190)),key=tx+','+ty;if(el._k!==key){el._k=key;el.style.display='block';el.style.transform=`translate(${tx}px,${ty}px) translate(-50%,-50%)`}}
+    const ring=s.id==='phone'&&G.ring>0;if(s.id==='phone'&&el._r!==ring){el._r=ring;el.className='lab'+(ring?' ring':near===s?' near':'');el.innerHTML=`<span>${ic('phone')}${ring?'来电！':'电话'}</span>`}
+    if(M||P.act){if(el._k!=='h'){el._k='h';el.style.display='none'}}else{const q=p||[s.x<camS.e[0]?0:W,H];let ty=Math.round(clamp(q[1],W>H?28:192,H-(W>H?60:190)));const tx=Math.round(clamp(q[0],W>H&&ty<165?475:60,W-(W<=H&&ty<420?122:60)));for(const o of put)if(Math.abs(o[0]-tx)<104&&Math.abs(o[1]-ty)<36)ty=o[1]+(o[1]>H/2?-37:37);put.push([tx,ty]);const key=tx+','+ty;if(el._k!==key){el._k=key;el.style.display='block';el.style.transform=`translate(${tx}px,${ty}px) translate(-50%,-50%)`}}
     if(dist<best){best=dist;near=s}});
-  const hb=$('hand'),hk=near&&!M&&!P.act&&!P.walk?near.id:'';if(hb._k!==hk){hb._k=hk;hb.style.display=hk?'block':'none';if(hk)hb.innerHTML=`🖐<small>${near.n}</small>`}
+  const hb=$('hand'),hk=near&&!M&&!P.act&&!P.walk?near.id:'';if(hb._k!==hk){hb._k=hk;hb.style.display=hk?'block':'none';if(hk)hb.innerHTML=`${ic(near.id)}<small>${near.n}</small>`;STN.forEach(s=>{const l=$('lab_'+s.id);if(l)l.classList.toggle('near',s.id===hk)})}
   const sk=$('skip'),sv=P.act&&!P.act.hold?'block':'none';if(sk._k!==sv){sk._k=sv;sk.style.display=sv}}
 function interact(){if(near)go(near.id)}
 // 点物品名字：小人自己走过去，然后做动作
@@ -483,53 +521,74 @@ function update(dt){P.moving=false;
     if(!step(dx/d,dz/d,dt,Math.min(8,d/dt))){const sx=blocked(P.x+Math.sign(dx)*.1,P.z)?0:Math.sign(dx),sz=blocked(P.x,P.z+Math.sign(dz)*.1)?0:Math.sign(dz);if(sx||sz)step(sx,sz,dt,8);else w.t+=dt*3}}}
 // ============ HUD & 面板 ============
 function hm(t){t=Math.floor(t);const h=Math.floor(t/60)%24,m=t%60,ap=h>=12?'PM':'AM',h12=h%12||12;return `${String(h12).padStart(2,'0')}:${String(m).padStart(2,'0')} ${ap}`}
-function renderHud(){if(!G)return;const n=nw(),op=marketOpen();
-  $('hud').innerHTML=`<div class="chip red">DAY ${G.day}<small>${hm(G.t)}</small></div><div class="chip ${op?'green':''}">${op?'开盘中':'休市'}<small>${clockTxt()}</small></div><div class="chip gold">⚡ ${Math.round(G.energy)}</div><div class="chip green">💵 ${money(n)}</div><div class="chip blue">⭐${G.lvl} <span style="font-weight:400">${G.xp}/${xpNeed()}</span></div>`;
-  const b=(l,v,c)=>`<div class="mb">${l}<i><b style="width:${v}%;background:${c}"></b></i></div>`;
-  $('bars').innerHTML=b('❤️',G.health,G.health<30?'#e5352b':'#2ecc71')+b('😰',G.stress,G.stress>70?'#e5352b':'#ffb020')+b('🏠',G.family,G.family<25?'#e5352b':'#4ea3ff');
-  const pl=posPL();$('pnl').innerHTML=G.pos.length?`<span class="${cls(pl)}">持仓 ${pl>=0?'+':''}${money(pl)}</span>`:''}
-function updDesk(){if(!M||M.type!=='desk')return;const dt=$('dtime');if(dt){dt.innerHTML=deskClock()}AK.forEach(k=>{const a=$('pr_'+k),b=$('ch_'+k);if(a){a.textContent=fmtP(G.prices[k]);const c=G.prices[k]/G.open[k]-1;b.textContent=pct(c);b.className=cls(c)}});
-  G.pos.forEach(p=>{const el=$('pp_'+String(p.id).replace('.','_'));if(el){const pl=posVal(p)-p.margin;el.textContent=`${pl>=0?'+':''}${money(pl)} (${pct(pl/p.margin)})`;el.className=cls(pl)}});const c=$('dcash');if(c)c.textContent=money(G.cash)}
-function deskClock(){const op=marketOpen();return `<b style="font-size:17px">🕐 ${hm(G.t)}</b> <span class="tag" style="background:${op?'#ffd7d3':'#e6dfcc'}">${op?'开盘中':'休市'}</span> <b class="${op&&G.t>=870?'up':''}">${clockTxt()}</b><div class="tbar"><i style="width:${clamp((G.t-570)/330*100,0,100)}%"></i></div><div class="dim" style="font-size:10px;display:flex;justify-content:space-between"><span>9:30 开盘</span><span>${REG[G.regime]}</span><span>15:00 收盘</span></div>`}
+const ICP={desk:'<path d="M3 5h18v11H3zM8.500 20h7M12 16v4M6.500 12l3-3 2.500 2 4.500-4"/>',phone:'<path d="M6 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 6 6l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2C10.500 19.300 4.700 13.500 4 5.700A2 2 0 0 1 6 3.500z"/>',board:'<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21M8 11.500l2-2.500 2 2 2-3"/>',tread:'<circle cx="15" cy="4.500" r="1.800"/><path d="M8 9.500l4-2 2.500 3.500 3.500 1M11.500 8l-1.500 6 4 2.500V21M10 14l-1.500 3.500H5"/>',coffee:'<path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10.500h1.500a2.500 2.500 0 0 1 0 5H17M8.500 3v2.500M12.500 3v2.500"/>',sofa:'<path d="M5.500 11V8a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2"/>',bed:'<path d="M3 5v15M3 16h18v4M21 16v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="12.500" r="1.800"/>',work:'<rect x="3" y="7.500" width="18" height="12" rx="2.500"/><path d="M9 7.500V5h6v2.500M3 13h18"/>',
+me:'<circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4.500 4-6 7.500-6s6.500 1.500 7.500 6"/>',ff:'<path d="M4 6v12l8-6zM12.500 6v12l8-6z"/>',snd:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>',mute:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',mus:'<path d="M9 18V5.500l11-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>',
+x:'<path d="M6 6l12 12M18 6 6 18"/>',file:'<path d="M3.500 6.500h6l2 2.500h9v10h-17z"/>',back:'<path d="M9 7 4.500 11.500 9 16M5 11.500h9.500a4.500 4.500 0 0 1 0 9H11"/>',pause:'<path d="M8.500 5.500v13M15.500 5.500v13"/>',play:'<path d="M7.500 5v14l11-7z"/>',go:'<path d="M5 12h13M13 6.500l5.500 5.500-5.500 5.500"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" stroke-width="2.600"/>',
+chair:'<path d="M7 3h10l-1 9H8zM6 12h12v3H6zM12 15v4M8 21l4-2 4 2"/>',screen:'<path d="M2.500 6h9v7h-9zM12.500 6h9v7h-9zM7 13v4M17 13v4M4.500 18.500h15"/>',term:'<path d="M12 12v9M8.500 21h7M8.500 15.500a5 5 0 1 1 7 0M5.500 18.500a9 9 0 1 1 13 0"/><circle cx="12" cy="12" r="1.200"/>',stop:'<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5"/>',asst:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.7-4.500 3-6 6.500-6 1.500 0 2.700.3 3.700.8M17.500 13v7M14 16.500h7"/>',fund:'<path d="M3 9.500 12 4l9 5.500zM5.500 9.500V18M10 9.500V18M14 9.500V18M18.500 9.500V18M3 20.500h18"/>'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICP[n]||''}</svg>`;
+const noE=t=>String(t).replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+ ?/gu,'');
+const mny=v=>money(v).replace('-','−'),smny=v=>(v>0?'+':'')+mny(v),spct=(v,d)=>pct(v,d).replace('-','−');
+const pol=(c,r,a)=>{const t=(a-90)*Math.PI/180;return (c+r*Math.cos(t)).toFixed(2)+' '+(c+r*Math.sin(t)).toFixed(2)};
+const arc=(c,r,a,b)=>b-a<.2?'':`M${pol(c,r,a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${pol(c,r,b)}`;
+// 24 小时表盘，正午在顶上；亮色是开盘时段，已过去的全亮，还没到的半亮
+function clockDial(){const A=m=>m/4-180,o=A(570),c=A(900),n=A(Math.min(G.t,1440)),m=clamp(n,o,c);let tk='';for(let i=0;i<24;i+=1)tk+=`M${pol(46,i%6?42:40.5,i*15)}L${pol(46,44.5,i*15)}`;
+  return `<svg class="clk" viewBox="0 0 92 92"><circle cx="46" cy="46" r="46" fill="#1A2C2D"/><path d="${tk}" stroke="rgba(237,246,242,.35)" fill="none"/><g fill="none" stroke-width="7"><circle cx="46" cy="46" r="34" stroke="rgba(255,255,255,.075)"/><path d="${arc(46,34,m,c)}" stroke="var(--gold)" stroke-opacity=".3"/><path d="${arc(46,34,o,m)}" stroke="var(--gold)"/></g><path d="M${pol(46,27,n)}L${pol(46,43,n)}" stroke="var(--ink)" stroke-width="2.600" stroke-linecap="round"/><text x="46" y="51" text-anchor="middle" class="c">${hm(G.t).slice(0,5)}</text><text x="46" y="36" text-anchor="middle">${G.t>=720?'PM':'AM'}</text><text x="46" y="62" text-anchor="middle">DAY ${G.day}</text></svg>`}
+function renderHud(){if(!G)return;const n=nw(),op=marketOpen(),pl=posPL();
+  const b=(l,v,c,m)=>`<div class="mb"><span>${l}<b class="num">${Math.round(v)}</b></span><i><u style="width:${clamp(v/(m||100)*100,0,100)}%;background:${c}"></u></i></div>`;
+  $('hud').innerHTML=`<div class="h">${clockDial()}<div class="sp" style="min-width:0"><div class="l"><b style="${op?'color:var(--gold)':''}">${op?'开盘中':'休市'}</b>${clockTxt()}</div><div class="nw num">${mny(n)}</div><div class="l">${G.pos.length?`持仓 <b class="num ${cls(pl)}" style="font-size:16px;color:var(--${cls(pl)})">${smny(pl)}</b>`:`<b>${G.lvl}级</b><span class="xp"><i style="width:${clamp(G.xp/xpNeed()*100,0,100)}%"></i></span><span class="num">${G.xp}/${xpNeed()}</span>`}</div></div></div>
+  <div class="vit">${b('精力',G.energy,'var(--gold)',maxEnergy())+b('健康',G.health,G.health<30?'var(--up)':'var(--sky)')+b('压力',G.stress,G.stress>70?'var(--up)':G.stress>45?'var(--warn)':'var(--sky)')+b('家庭',G.family,G.family<25?'var(--up)':'var(--sky)')}</div>`}
+function mini(k){const h=G.hist[k]||[];if(h.length<2)return '';const mn=Math.min(...h),mx=Math.max(...h),r=(mx-mn)||1;return `<svg viewBox="0 0 60 30" preserveAspectRatio="none"><polyline fill="none" vector-effect="non-scaling-stroke" stroke-width="1.800" stroke-linejoin="round" stroke="var(--${h[h.length-1]>=G.open[k]?'up':'down'})" points="${h.map((v,i)=>(i/(h.length-1)*60).toFixed(1)+','+(27-(v-mn)/r*24).toFixed(1)).join(' ')}"/></svg>`}
+function updDesk(){if(!M||M.type!=='desk')return;const dt=$('dtime');if(dt){dt.innerHTML=deskClock()}AK.forEach(k=>{const a=$('pr_'+k),b=$('ch_'+k),s=$('sp_'+k);if(a){a.textContent=fmtP(G.prices[k]);const c=G.prices[k]/G.open[k]-1;b.textContent=spct(c);b.className='b '+cls(c);if(s)s.innerHTML=mini(k)}});
+  G.pos.forEach(p=>{const el=$('pp_'+String(p.id).replace('.','_'));if(el){const pl=posVal(p)-p.margin;el.innerHTML=posTxt(pl,p);el.className='num '+cls(pl)}});const c=$('dcash');if(c)c.textContent=money(G.cash)}
+const posTxt=(pl,p)=>`<div style="font-size:18px">${smny(pl)}</div><div style="font-size:13px">${spct(pl/p.margin)}</div>`;
+function deskClock(){const op=marketOpen(),w=clamp((G.t-570)/330*100,0,100);return `<div class="sess"><span class="tm num">${hm(G.t)}</span><span style="text-align:right"><b class="${op?'gold':'dim'}">${op?'开盘中':'休市'}</b> <span class="${op&&G.t>=870?'warn':'dim'}">${clockTxt()}</span></span></div><div class="tbar"><i style="width:${w}%"></i><u style="left:${w}%"></u></div><div class="tcap num"><span>9:30 开盘</span><span>${REG[G.regime]}</span><span>15:00 收盘</span></div>`}
 const fmtP=p=>p>=1000?p.toFixed(0):p.toFixed(2);
-function renderModal(){const el=$('modal');if(!M){el.style.display='none';el.innerHTML='';return}el.style.display='flex';el.style.background=['desk','event','result','report','confirm'].includes(M.type)?'rgba(20,26,36,.12)':'rgba(20,26,36,.45)';let h='';
-  if(M.type==='start'){const c=draft;h=`<h3>📈 天才交易员 3D</h3><p class="dim">在自己的交易室里走动、盯盘、生活。盈亏只是人生的一部分。</p>
-   <div class="row"><b style="font-size:20px">${c.name}</b><span class="tag">${c.bg}</span><span class="sp"></span><span class="dim">${c.gender} · ${c.age}岁 · ${c.city}</span></div>
-   <div class="attr"><div><b>${c.int}</b>智力</div><div><b>${c.body}</b>体质</div><div><b>${c.luck}</b>运气</div></div><p>启动资金 <b class="up">${money(c.cash)}</b></p>
-   ${c.traits.map(t=>`<div><span class="tag">${t}</span><span class="dim">${TRAITS[t]}</span></div>`).join('')}
-   <p class="dim" style="font-size:12px">点物品的名字，小人会自己走过去做事；也可以按住屏幕拖动来走路。9:30 开盘、15:00 收盘，行情实时跳动。<span class="up">红涨</span><span class="down">绿跌</span>。</p>
-   <div class="row" style="margin-top:8px"><button class="btn" style="flex:1" onclick="draft=genChar();sfx('research');renderModal()">🎲 重新投胎</button><button class="btn pri" style="flex:2" onclick="start()">开始</button></div>`}
-  else if(M.type==='desk'){h=`<div class="row"><h3 style="margin:0">交易台</h3><span class="sp"></span><span class="dim">现金 <b id="dcash">${money(G.cash)}</b></span><button class="btn sm" onclick="closeM()">✕ 离开</button></div>
-   <div id="dtime" style="margin-top:8px">${deskClock()}</div><div class="tabs" style="margin-top:8px"><button class="btn sm ${M.tab==='trade'?'on':''}" onclick="M.tab='trade';M.pick=null;renderModal()">📈 交易</button><button class="btn sm ${M.tab==='up'?'on':''}" onclick="M.tab='up';renderModal()">🛒 升级</button></div>`;
-   if(M.tab==='trade'){h+=`<div class="dim" style="font-size:12px">📰 ${G.news} · ${marketOpen()?'<b class="up">开盘中</b>':'<b>休市</b>（9:30–15:00 交易）'}</div>`;
-    if(M.pick){const t=M.pick,amt=Math.max(0,G.cash)*t.frac,caps=[1,2,3,5,7,10,12].filter(x=>x<=levCap());h+=`<h3 style="margin-top:8px"><span class="${t.dir>0?'up':'down'}">${t.dir>0?'做多':'做空'}</span> ${ASSETS[t.k].n}</h3>
-      <div>投入</div><div class="opts">${[.1,.25,.5,1].map(f=>`<button class="btn sm ${t.frac===f?'on':''}" onclick="M.pick.frac=${f};renderModal()">${f*100}%</button>`).join('')}</div>
-      <div>杠杆（上限 ${levCap()}×）</div><div class="opts">${caps.map(l=>`<button class="btn sm ${t.lev===l?'on':''}" onclick="M.pick.lev=${l};renderModal()">${l}×</button>`).join('')}</div>
-      <p>本金 ${money(amt)} · 仓位 ${money(amt*t.lev)}${t.lev>1?`<br><b style="color:#e08a00">反向波动 ${(100/t.lev).toFixed(0)}% 就爆仓</b>`:''}</p>
+const X=(f,t)=>`<button class="iconbtn" style="background:var(--plate2)" aria-label="${t||'关闭'}" onclick="${f}">${ic('x')}</button>`;
+const lifeRow=l=>{const i=l.indexOf('：');return i>0&&i<10?`<div><b>${esc(l.slice(0,i))}</b>${esc(l.slice(i+1))}</div>`:`<div>${esc(l)}</div>`};
+function heatTile(n,v){const m=clamp(Math.abs(v)/.08,0,1),c=v>=0?[[107,46,41],[255,128,97]]:[[28,79,69],[122,219,161]];const k=c[0].map((x,i)=>Math.round(x+(c[1][i]-x)*m)).join(',');return `<div class="${m>.45?'hot':''}" style="background:rgb(${k})">${n}<b class="num">${spct(v)}</b></div>`}
+let shownSheet='',shownScroll='';
+function renderModal(){const el=$('modal');if(!M){el.style.display='none';el.innerHTML='';shownSheet='';return}el.style.display='flex';el.style.background=['start','desk','event','result','report','confirm'].includes(M.type)?'rgba(3,8,8,.1)':'rgba(3,8,8,.6)';el.className=['status','end','report'].includes(M.type)?'tall':'';let h='';
+  if(M.type==='start'){const c=draft,at=[['智力',c.int],['体质',c.body],['运气',c.luck]],mx=Math.max(...at.map(x=>x[1]));h=`<div class="dim" style="font-size:14px">天才交易员 3D</div><h3 style="font-size:32px;margin-top:2px">${c.name}</h3>
+   <div class="dim">${c.gender} · ${c.age}岁 · ${c.city} · <span class="gold">${c.bg}</span> · 启动资金 <b class="num gold" style="font-size:19px">${money(c.cash)}</b></div>
+   <div class="attr">${at.map(x=>`<div class="${x[1]===mx?'top':''}"><span>${x[0]}</span><b class="num">${x[1]}</b><i><u style="width:${x[1]}%"></u></i></div>`).join('')}</div>
+   ${c.traits.map(t=>`<div class="trait"><b>${t}</b><span>${TRAITS[t]}</span></div>`).join('')}
+   <p class="dim" style="font-size:13px">在自己的交易室里走动、盯盘、生活。盈亏只是人生的一部分。点物品的名字，小人会自己走过去做事；也可以按住屏幕拖动来走路。9:30 开盘、15:00 收盘，行情实时跳动。<span class="up">红涨</span><span class="down">绿跌</span>。</p>
+   <div class="row" style="margin-top:14px"><button class="btn" style="flex:1" onclick="draft=genChar();sfx('research');renderModal()">${ic('dice')}重新投胎</button><button class="btn pri" style="flex:1.300" onclick="start()">开始</button></div>`}
+  else if(M.type==='desk'){h=`<div class="row"><h3 style="margin:0">交易台</h3><span class="sp"></span><span class="dim">现金 <b id="dcash" class="num" style="font-size:17px;color:var(--ink)">${money(G.cash)}</b></span>${X('closeM()','离开')}</div>
+   <div id="dtime" style="margin-top:8px">${deskClock()}</div><div class="seg" style="margin-top:14px"><button class="${M.tab==='trade'?'on':''}" onclick="M.tab='trade';M.pick=null;renderModal()">交易</button><button class="${M.tab==='up'?'on':''}" onclick="M.tab='up';renderModal()">升级</button></div>`;
+   if(M.tab==='trade'){h+=`<p style="font-weight:600;margin:14px 0 4px">${G.news}${marketOpen()?'':' <span class="dim" style="font-weight:400;font-size:13px">休市（9:30–15:00 交易）</span>'}</p>`;
+    if(M.pick){const t=M.pick,amt=Math.max(0,G.cash)*t.frac,caps=[1,2,3,5,7,10,12].filter(x=>x<=levCap());h+=`<h3 style="margin-top:12px"><span class="${t.dir>0?'up':'down'}">${t.dir>0?'做多':'做空'}</span> ${ASSETS[t.k].n}</h3>
+      <div class="dim" style="margin:10px 0 6px">投入</div><div class="seg">${[.1,.25,.5,1].map(f=>`<button class="num ${t.frac===f?'on':''}" onclick="M.pick.frac=${f};renderModal()">${f*100}%</button>`).join('')}</div>
+      <div class="dim" style="margin:12px 0 6px">杠杆（上限 ${levCap()}×）</div><div class="seg">${caps.map(l=>`<button class="num ${t.lev===l?'on':''}" onclick="M.pick.lev=${l};renderModal()">${l}×</button>`).join('')}</div>
+      <div class="led" style="margin-top:16px"><span>本金</span><span class="t">${money(amt)}</span><span>仓位</span><span>${money(amt*t.lev)}</span></div>
+      <p style="font-size:14px;min-height:22px;color:var(--warn)">${t.lev>1?`反向波动 ${(100/t.lev).toFixed(0)}% 就爆仓`:''}</p>
       <div class="row"><button class="btn" style="flex:1" onclick="M.pick=null;renderModal()">返回</button><button class="btn pri" style="flex:2" ${amt<100?'disabled':''} onclick="if(openPos(M.pick.k,M.pick.dir,M.pick.lev,${amt})){M.pick=null}renderModal();renderHud()">下单</button></div>`}
-    else{h+=AK.map(k=>{const c=G.prices[k]/G.open[k]-1,s=G.sig[k];return `<div class="as"><div class="nm" onclick="G.view='${k}'">${ASSETS[k].n}${s?`<br><span class="sig ${s.dir>0?'up':'down'}">研判${s.dir>0?'↑':'↓'}${Math.round(s.conf*100)}%</span>`:''}</div><div class="pr"><div id="pr_${k}">${fmtP(G.prices[k])}</div><div id="ch_${k}" class="${cls(c)}" style="font-size:12px">${pct(c)}</div></div><span class="sp"></span><button class="btn sm long" onclick="M.pick={k:'${k}',dir:1,lev:1,frac:.25};renderModal()">做多</button><button class="btn sm short" onclick="M.pick={k:'${k}',dir:-1,lev:1,frac:.25};renderModal()">做空</button></div>`}).join('');
-     if(G.pos.length)h+=`<h3 style="margin-top:10px">持仓</h3>`+G.pos.map(p=>{const pl=posVal(p)-p.margin;return `<div class="as"><div style="flex:1"><b class="${p.dir>0?'up':'down'}">${p.dir>0?'多':'空'}</b> ${ASSETS[p.k].n} ×${p.lev}<div class="dim" style="font-size:11px">本金 ${money(p.margin)}</div></div><b id="pp_${String(p.id).replace('.','_')}" class="${cls(pl)}">${pl>=0?'+':''}${money(pl)} (${pct(pl/p.margin)})</b><button class="btn sm" onclick="closePos(${p.id});renderModal();renderHud()">平仓</button></div>`}).join('')}}
-   else h+=UPG.map(u=>{const o=own(u.id),lock=G.lvl<u.lv;return `<div class="upg ${o?'own':''}"><div style="font-size:26px">${u.ic}</div><div style="flex:1"><b>${u.n}</b><div class="dim" style="font-size:12px">${u.d}</div></div>${o?'<b class="down">已拥有</b>':`<button class="btn sm pri" ${lock||G.cash<u.c?'disabled':''} onclick="buy('${u.id}')">${lock?'⭐'+u.lv+'级解锁':money(u.c)}</button>`}</div>`}).join('')}
-  else if(M.type==='event'){const e=M.ev;h=`<h3>📞 ${M.title}</h3><p>${M.desc}</p>`+e.ch.map((c,i)=>{const ct=M.costs[i],no=ct>0&&ct>G.cash;return `<button class="btn choice" ${no?'disabled':''} onclick="choose(${i})">${c.t}<small>${[ct?money(ct):'',c.s||'',no?'钱不够':''].filter(Boolean).join(' · ')}</small></button>`}).join('')}
-  else if(M.type==='result')h=`<h3>${M.title}</h3><p>${esc(M.desc)}</p><button class="btn pri choice" style="text-align:center" onclick="ackResult()">好的</button>`
-  else if(M.type==='confirm')h=`<h3>${M.title}</h3><p>${M.desc}</p><div class="row"><button class="btn" style="flex:1" onclick="closeM()">再等等</button><button class="btn pri" style="flex:2" onclick="${M.yes}">确定</button></div>`
-  else if(M.type==='report'){h=`<h3>🌙 第 ${M.day} 天结束 · ${REG[M.reg]}</h3><table class="rep">${M.rows.map(r=>`<tr><td>${r[0]}</td><td class="${cls(r[1])}">${pct(r[1])}</td></tr>`).join('')}
-   <tr><td><b>交易盈亏</b></td><td class="${cls(M.tradePL)}"><b>${M.tradePL>=0?'+':''}${money(M.tradePL)}（${pct(M.ret)}）</b></td></tr><tr><td>收入${M.fundFee?'（含基金费 '+money(M.fundFee)+'）':''}</td><td>+${money(M.inc)}</td></tr><tr><td>房租和生活费</td><td>-${money(M.c)}</td></tr><tr><td><b>总资产</b></td><td><b>${money(nw())}</b></td></tr></table>
-   ${M.lvUp?`<p>⭐ <b>升到 ${G.lvl} 级！</b>去交易台的“升级”看看新设备。</p>`:''}${M.title?`<p>🏅 新称号：<b class="up">${M.title}</b></p>`:''}<button class="btn pri choice" style="text-align:center" onclick="ackReport()">${G.over?'继续':'起床，新的一天'}</button>`}
-  else if(M.type==='status'){h=`<div class="row"><h3 style="margin:0">${G.name}</h3><span class="tag">${title()}</span><span class="sp"></span><button class="btn sm" onclick="closeM()">✕</button></div><p class="dim">${G.age}岁 · ${G.city} · ${G.bg}出身 · ⭐${G.lvl}级</p>${G.traits.map(t=>`<span class="tag">${t}</span>`).join('')}
-   <table class="rep"><tr><td>总资产</td><td>${money(nw())}</td></tr><tr><td>现金</td><td>${money(G.cash)}</td></tr>${G.aum?`<tr><td>基金规模</td><td>${money(G.aum)}</td></tr>`:''}<tr><td>每天收入 / 开销</td><td>${money(income())} / ${money(cost())}</td></tr>
-   <tr><td>健康 / 压力 / 家庭 / 合规</td><td>${G.health} / ${Math.round(G.stress)} / ${G.family} / ${G.comply}</td></tr><tr><td>研究准确率</td><td>${Math.round(acc()*100)}%</td></tr><tr><td>声望</td><td>${G.fame||0}</td></tr><tr><td>感情</td><td>${G.partner?(G.partner==='married'?'已婚 · ':'恋爱中 · ')+esc(G.pname):'单身'}${G.kids?' · 孩子×'+G.kids:''}</td></tr><tr><td>住房</td><td>${G.house?'自有房产 '+money(G.house)+(G.mort>0?'（房贷 '+money(G.mort)+'）':''):'租房'}</td></tr><tr><td>打工每单</td><td>${money(workPay())}</td></tr></table>
-   <div class="dim" style="font-size:12px;max-height:120px;overflow:auto;margin-top:8px">${G.life.slice().reverse().map(l=>`<div>${esc(l)}</div>`).join('')}</div>
-   <div class="row" style="margin-top:10px"><button class="btn sm" onclick="M={type:'confirm',title:'金盆洗手？',desc:'现在退休，按当前身家结算人生结局。',yes:'retire()'};renderModal()">🏁 退休结算</button><span class="sp"></span><button class="btn sm" onclick="M={type:'confirm',title:'重开一局？',desc:'当前进度会丢失。',yes:'restart()'};renderModal()">↻ 重开</button></div>`}
-  else if(M.type==='music'){h=`<div class="row"><h3 style="margin:0">🎵 背景音乐</h3><span class="sp"></span><button class="btn sm" onclick="M=MY.back||null;MY.back=null;renderModal()">✕</button></div>
-   <p>当前：<b>${MY.audio?esc(MY.name):'游戏自带音乐'}</b> · ${SND.bgm?'播放中':'已关闭'}</p>
-   <button class="btn choice" onclick="toggleBgm()">${SND.bgm?'⏸ 关闭背景音乐':'▶️ 打开背景音乐'}</button>
-   <label class="btn choice" style="position:relative;overflow:hidden">📂 选择我的音乐<small>从手机里选一首 mp3 / m4a，循环播放，只保存在这台手机上</small><input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" onchange="onPickMusic(this)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:100px"></label>
-   ${MY.audio?`<div style="margin-top:10px">音量</div><div class="opts">${[.2,.4,.6,.8,1].map(v=>`<button class="btn sm ${MY.vol===v?'on':''}" onclick="MY.vol=${v};bgmApply();renderModal()">${v*100}%</button>`).join('')}</div><button class="btn choice" onclick="clearMusic()">↩️ 恢复游戏自带音乐</button>`:''}`}
-  else if(M.type==='end'){const e=M.e;h=`<div class="big">${e[0]}</div><h3 style="text-align:center;font-size:24px">${e[1]}</h3><p style="text-align:center">${e[2]}</p>
-   <table class="rep"><tr><td>${G.name}</td><td>${G.age}岁 · 第${G.day}天 · ⭐${G.lvl}级</td></tr><tr><td>最终资产</td><td><b>${money(nw())}</b></td></tr><tr><td>巅峰资产</td><td>${money(G.peak)}</td></tr></table>
-   <div class="dim" style="font-size:12px;max-height:140px;overflow:auto;margin-top:8px">${G.life.map(l=>`<div>${esc(l)}</div>`).join('')}</div><button class="btn pri choice" style="text-align:center" onclick="restart()">再活一次 ↻</button>`}
-  el.innerHTML=`<div class="sheet">${h}</div>`}
+    else{h+=AK.map(k=>{const c=G.prices[k]/G.open[k]-1,s=G.sig[k];return `<div class="as"><div class="nm ${G.view===k?'on':''}" onclick="G.view='${k}';renderModal()">${ASSETS[k].n}${s?`<span class="sig ${s.dir>0?'up':'down'}">研判${s.dir>0?'↑':'↓'}${Math.round(s.conf*100)}%</span>`:''}</div><div class="sp" id="sp_${k}" onclick="G.view='${k}';renderModal()">${mini(k)}</div><div class="pr num"><div id="pr_${k}" class="a">${fmtP(G.prices[k])}</div><div id="ch_${k}" class="b ${cls(c)}">${spct(c)}</div></div><button class="btn sm long" onclick="M.pick={k:'${k}',dir:1,lev:1,frac:.25};renderModal()">做多</button><button class="btn sm short" onclick="M.pick={k:'${k}',dir:-1,lev:1,frac:.25};renderModal()">做空</button></div>`}).join('');
+     if(G.pos.length)h+=`<h2 style="margin:18px 0 4px">持仓</h2>`+G.pos.map(p=>{const pl=posVal(p)-p.margin;return `<div class="as"><div class="sp"><b class="${p.dir>0?'up':'down'}">${p.dir>0?'多':'空'}</b> <b>${ASSETS[p.k].n} ×${p.lev}</b><div class="dim" style="font-size:13px">本金 ${money(p.margin)}</div></div><div id="pp_${String(p.id).replace('.','_')}" class="num ${cls(pl)}" style="text-align:right;line-height:1.2">${posTxt(pl,p)}</div><button class="btn sm" onclick="closePos(${p.id});renderModal();renderHud()">平仓</button></div>`}).join('')}}
+   else h+='<div style="margin-top:10px">'+UPG.map(u=>{const o=own(u.id),lock=G.lvl<u.lv;return `<div class="upg ${o?'own':''}"><div class="g">${ic(u.id)}</div><div class="sp"><b>${u.n}</b><div class="dim" style="font-size:13px">${u.d}</div></div>${o?'<b class="gold" style="font-size:14px">已拥有</b>':`<button class="btn sm ${lock?'':'pri'} num" ${lock||G.cash<u.c?'disabled':''} onclick="buy('${u.id}')">${lock?u.lv+'级解锁':money(u.c)}</button>`}</div>`}).join('')+'</div>'}
+  else if(M.type==='event'){const e=M.ev;h=`<h3>${noE(M.title)}</h3><p style="margin-bottom:16px">${noE(M.desc)}</p>`+e.ch.map((c,i)=>{const ct=M.costs[i],no=ct>0&&ct>G.cash,s=[ct?money(ct):'',c.s||'',no?'钱不够':''].filter(Boolean).join(' · ');return `<button class="choice" ${no?'disabled':''} onclick="choose(${i})"><span class="sp">${c.t}${s?`<small>${s}</small>`:''}</span>${ic('go')}</button>`}).join('')}
+  else if(M.type==='result')h=`<h3>${noE(M.title)}</h3><p style="font-size:18px">${esc(noE(M.desc))}</p><button class="btn pri wide" style="margin-top:16px" onclick="ackResult()">好的</button>`
+  else if(M.type==='confirm')h=`<h3>${M.title}</h3><p>${noE(M.desc)}</p><div class="row" style="margin-top:18px"><button class="btn" style="flex:1" onclick="closeM()">再等等</button><button class="btn pri" style="flex:2" onclick="${M.yes}">确定</button></div>`
+  else if(M.type==='report'){h=`<h3>第 ${M.day} 天结束 · ${REG[M.reg]}</h3><div class="dim" style="margin-top:12px">交易盈亏</div><div class="row" style="align-items:baseline"><span class="hero num ${cls(M.tradePL)}">${smny(M.tradePL)}</span><span class="num ${cls(M.tradePL)}" style="font-size:20px">${spct(M.ret)}</span></div>
+   <div class="heat">${M.rows.map(r=>heatTile(r[0],r[1])).join('')}</div>
+   <div class="led"><span>收入${M.fundFee?'（含基金费 '+money(M.fundFee)+'）':''}</span><span>+${money(M.inc)}</span><span>房租和生活费</span><span>−${money(M.c)}</span><span style="color:var(--ink)">总资产</span><span class="t">${mny(nw())}</span></div>
+   ${M.lvUp?`<p><b class="gold">升到 ${G.lvl} 级！</b>去交易台的“升级”看看新设备。</p>`:''}${M.title?`<p>新称号：<b class="gold">${M.title}</b></p>`:''}<button class="btn pri wide" style="margin-top:18px" onclick="ackReport()">${G.over?'继续':'起床，新的一天'}</button>`}
+  else if(M.type==='status'){h=`<div class="row"><div class="sp"><h3 style="margin:0">${G.name}</h3><div class="dim">${title()} · ${G.age}岁 · ${G.city} · ${G.bg}出身 · ${G.lvl}级</div></div>${X('closeM()')}</div><div class="chips" style="margin:14px 0">${G.traits.map(t=>`<span class="chip g">${t}</span>`).join('')}</div>
+   <div class="hero num" style="margin-bottom:14px">${mny(nw())}</div>
+   <div class="led"><span>现金</span><span>${money(G.cash)}</span>${G.aum?`<span>基金规模</span><span>${money(G.aum)}</span>`:''}<span>每天收入 / 开销</span><span>${money(income())} / ${money(cost())}</span>
+   <span>健康 / 压力 / 家庭 / 合规</span><span>${G.health} / ${Math.round(G.stress)} / ${G.family} / ${G.comply}</span><span>研究准确率</span><span>${Math.round(acc()*100)}%</span><span>声望</span><span>${G.fame||0}</span><span>感情</span><span>${G.partner?(G.partner==='married'?'已婚 · ':'恋爱中 · ')+esc(G.pname):'单身'}${G.kids?' · 孩子×'+G.kids:''}</span><span>住房</span><span>${G.house?'自有房产 '+money(G.house)+(G.mort>0?'（房贷 '+money(G.mort)+'）':''):'租房'}</span><span>打工每单</span><span>${money(workPay())}</span></div>
+   <div class="log">${G.life.slice().reverse().map(lifeRow).join('')}</div>
+   <div class="row" style="margin-top:16px"><button class="btn" style="flex:1" onclick="M={type:'confirm',title:'金盆洗手？',desc:'现在退休，按当前身家结算人生结局。',yes:'retire()'};renderModal()">退休结算</button><button class="btn" style="flex:1" onclick="M={type:'confirm',title:'重开一局？',desc:'当前进度会丢失。',yes:'restart()'};renderModal()">重开</button></div>`}
+  else if(M.type==='music'){h=`<div class="row"><h3 style="margin:0">背景音乐</h3><span class="sp"></span>${X('M=MY.back||null;MY.back=null;renderModal()')}</div>
+   <p>当前：<b class="gold">${MY.audio?esc(MY.name):'游戏自带音乐'}</b> · ${SND.bgm?'播放中':'已关闭'}</p>
+   <button class="choice" onclick="toggleBgm()">${ic(SND.bgm?'pause':'play')}${SND.bgm?'关闭背景音乐':'打开背景音乐'}</button>
+   <label class="choice" style="position:relative;overflow:hidden">${ic('file')}<span>选择我的音乐<small>从手机里选一首 mp3 / m4a，循环播放，只保存在这台手机上</small></span><input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" onchange="onPickMusic(this)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:100px"></label>
+   ${MY.audio?`<div class="dim" style="margin:16px 0 8px">音量</div><div class="seg">${[.2,.4,.6,.8,1].map(v=>`<button class="num ${MY.vol===v?'on':''}" onclick="MY.vol=${v};bgmApply();renderModal()">${v*100}%</button>`).join('')}</div><button class="choice" onclick="clearMusic()">${ic('back')}恢复游戏自带音乐</button>`:''}`}
+  else if(M.type==='end'){const e=M.e;h=`<div class="dim">${G.name} · ${G.age}岁 · 第${G.day}天 · ${G.lvl}级</div><h3 style="font-size:36px;margin-top:4px">${e[1]}</h3><p style="font-size:17px">${e[2]}</p>
+   <div class="dim" style="margin-top:14px">最终资产</div><div class="hero num gold">${mny(nw())}</div><div class="led" style="margin-top:12px"><span>巅峰资产</span><span>${money(G.peak)}</span></div>
+   <div class="log" style="max-height:32vh;overflow:auto">${G.life.map(lifeRow).join('')}</div><button class="btn pri wide" style="margin-top:14px" onclick="restart()">再活一次</button>`}
+  const key=M.type+(M.title||''),a=key!==shownSheet,o=el.querySelector('.modal'),sk=key+(M.tab||'')+(M.pick?1:0),y=o&&sk===shownScroll?o.scrollTop:0;shownSheet=key;shownScroll=sk;
+  el.innerHTML=`<div class="modal ${a?'in':''}" role="dialog">${h}</div>`;if(y)el.firstChild.scrollTop=y}
 function ff(){if(!G||G.over||M||P.act)return;const tg=G.t<570?570:G.t<900?900:0;if(!tg){toast('已经收盘了，点「睡觉」进入下一天');return}
   let n=0;while(G.t<tg&&!G.ring&&!G.over&&!M&&n++<200)addTime(Math.min(6,tg-G.t+.01));sfx('turn');renderHud();
   if(G.ring)toast('⏩ 快进被电话打断了，先去接电话');else if(!M&&!G.over)toast(tg===570?'⏩ 快进到开盘':'⏩ 快进到收盘')}
@@ -537,14 +596,14 @@ function closeM(){M=null;sfx('tap');renderModal()}
 function openStatus(){if(!G||(M&&M.type!=='desk'))return;M={type:'status'};renderModal()}
 function buy(id){const u=UPG.find(x=>x.id===id);if(G.cash<u.c||G.lvl<u.lv||own(id))return;pay(-u.c);G.up[id]=1;if(id==='fund'){G.aum=5e7;life('成立私募基金')}else life('购入'+u.n);sfx('level');toast('✅ 已购买：'+u.n);buildWorld();save();renderModal();renderHud()}
 function start(){newGame(draft);draft=null;M=null;P.x=0;P.z=1.5;P.yaw=Math.PI;P.act=null;P.walk=null;sfx('level');renderModal();renderHud();P.z=1.2;toast(`☀️ 第1天 8:30 · 📰 ${G.news}。点「研究白板」让小人去研究，9:30 开盘`)}
-function restart(){try{localStorage.removeItem('trader3d_v1')}catch(e){}G=null;draft=genChar();M={type:'start'};buildWorld();renderModal();$('hud').innerHTML=$('bars').innerHTML=$('pnl').innerHTML=''}
+function restart(){try{localStorage.removeItem('trader3d_v1')}catch(e){}G=null;draft=genChar();M={type:'start'};buildWorld();renderModal();$('hud').innerHTML=''}
 // ============ 主循环 ============
 let last=0,hudT=0,fc=0;
 function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
   if(G&&!G.over){update(dt);if(!M||M.type==='desk'){addTime(dt*3);hudT+=dt;if(hudT>.5){hudT=0;renderHud()}}}
   camUpdate(dt);draw();if(G&&(fc++&1))updLabels();requestAnimationFrame(frame)}
 initGL();resize();addEventListener('resize',resize);
-$('sndBtn').textContent=SND.on?'🔊':'🔇';bgmApply();
+$('sndBtn').innerHTML=ic(SND.on?'snd':'mute');$('meBtn').innerHTML=ic('me');$('ffBtn').innerHTML=ic('ff');$('bgmBtn').innerHTML=ic('mus');bgmApply();
 try{const s=localStorage.getItem('trader3d_v1');if(s){const g=JSON.parse(s);if(g&&g.prices&&g.up)G=g}}catch(e){}
 if(G){buildWorld();renderHud()}else{draft=genChar();M={type:'start'};buildWorld();renderModal()}
 requestAnimationFrame(frame);
