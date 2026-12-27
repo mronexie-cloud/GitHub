@@ -49,8 +49,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp kabao/build/outputs/apk/debug/kabao-debug.apk kabao.apk
-          gh release delete kabao --yes --cleanup-tag || true
-          gh release create kabao "kabao.apk#卡包記賬.apk" --target "$GITHUB_SHA" --title "卡包記賬 下載" --notes "點中文名稱即可下載安裝。由 GitHub Actions 自動編譯。" --latest=false
+          # The public "kabao" download now holds the native 2.0 app; this older web-in-a-shell build goes to its own tag.
+          gh release delete kabao-web --yes --cleanup-tag || true
+          gh release create kabao-web "kabao.apk#卡包記賬-網頁版.apk" --target "$GITHUB_SHA" --title "卡包記賬 舊網頁版 (1.x)" --notes "舊的網頁版安卓包，只作備用。" --latest=false --prerelease
       - name: Screenshots of the page (check only)
         continue-on-error: true
         env:
