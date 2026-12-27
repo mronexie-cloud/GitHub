@@ -7,72 +7,85 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="五子棋">
-<meta name="theme-color" content="#EEF0EA">
+<meta name="theme-color" content="#E1DCD7">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>五子棋</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500&display=swap">
 <style>
-/* Layout: single centered column — title, status line, square wooden board, control row */
+/* Raked Gravel: a dry garden seen from above. Title and status on smooth sand, a full-width raked board,
+   then a small garden where the ringed stone shows whose turn it is. The maple leaf marks the last move. */
 :root{
-  --bg:#eef0ea; --fg:#22261f; --muted:#6c7366; --line:#d5d9cf;
-  --accent:#8a3b22; --surface:#f8f9f5;
-  --wood:#e3b878; --wood-dk:#c8955a; --grid:#5a3c1c;
-  --display:"Noto Serif SC","Songti SC",serif;
-  --body:"Noto Sans SC","PingFang SC",system-ui,sans-serif;
+  --ground:#D8DCDB; --ink:#1D2527; --soft:#4C595D; --leaf:#CF3F22;
+  --font:-apple-system,"SF Pro Text","PingFang SC","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#191b17; --fg:#e8e9e3; --muted:#9a9f93; --line:#33372f; --accent:#e08a66; --surface:#22251f; color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#191b17; --fg:#e8e9e3; --muted:#9a9f93; --line:#33372f; --accent:#e08a66; --surface:#22251f; color-scheme:dark}
+*{box-sizing:border-box}
 html,body{height:100%}
-body{background:var(--bg);color:var(--fg);font-family:var(--body);
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
-.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{font-family:var(--display);font-weight:900;font-size:1.9rem;margin:0;letter-spacing:.06em}
-h1 span{color:var(--accent)}
-.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
-.seg button{border:0;background:none;color:var(--muted);font:500 .85rem var(--body);padding:6px 14px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
-.status{display:flex;align-items:center;gap:10px;font-size:.98rem;min-height:28px}
-.dot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 1px 2px rgba(0,0,0,.4)}
-.dot.b{background:radial-gradient(circle at 35% 30%,#666,#111 60%)}
-.dot.w{background:radial-gradient(circle at 35% 30%,#fff,#d8d6cf 70%)}
-.status .moves{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85rem}
-.board{position:relative;width:100%;aspect-ratio:1;max-width:100%;border-radius:6px;
-  background:linear-gradient(135deg,var(--wood),var(--wood-dk));box-shadow:0 10px 30px -12px rgba(60,30,0,.55),inset 0 0 0 1px rgba(0,0,0,.15)}
-canvas{width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer}
-.banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.banner div{font-family:var(--display);font-weight:900;font-size:2.2rem;padding:12px 28px;border-radius:8px;
-  background:rgba(25,18,10,.82);color:#f4e4c8;letter-spacing:.15em;animation:pop .35s ease-out}
-@keyframes pop{from{transform:scale(.8);opacity:0}}
-@media (prefers-reduced-motion:reduce){.banner div{animation:none}}
-.controls{display:flex;gap:10px;flex-wrap:wrap}
-.controls button{flex:1;min-width:100px;font:500 .95rem var(--body);padding:11px 14px;border-radius:8px;cursor:pointer;
-  border:1px solid var(--line);background:var(--surface);color:var(--fg)}
-.controls button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.controls button:disabled{opacity:.45;cursor:default}
-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.note{color:var(--muted);font-size:.82rem;margin:0}
+body{margin:0;color:var(--ink);font-family:var(--font);overflow:hidden;
+  background:#D8DCDB linear-gradient(135deg,#E6DCD3 0%,#DBDEDC 42%,#C7D0D5 100%) fixed;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#grain{position:fixed;inset:0;pointer-events:none;opacity:.9}
+.wrap{position:relative;height:100%;max-width:600px;margin:0 auto;display:flex;flex-direction:column;
+  padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px}
+h1{font-weight:600;font-size:34px;line-height:44px;margin:0;letter-spacing:.01em}
+.glass,.seg{background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 1px 1px 0 rgba(255,255,255,.7),2px 4px 14px rgba(62,76,84,.14)}
+.seg{display:flex;border-radius:999px;padding:4px}
+.seg button{border:0;background:none;color:var(--soft);font:500 15px/36px var(--font);min-width:62px;padding:0 14px;border-radius:999px;cursor:pointer;
+  transition:background .25s,color .25s}
+.seg button[aria-pressed="true"]{background:rgba(255,255,255,.88);color:var(--ink);font-weight:600;box-shadow:1px 2px 6px rgba(62,76,84,.2)}
+.status{display:flex;align-items:center;gap:10px;font-size:16px;min-height:44px;padding:2px 20px 6px}
+.dot{width:18px;height:17px;border-radius:52% 48% 46% 54%/50% 54% 46% 50%;flex:none;box-shadow:1.5px 2px 3px rgba(40,52,58,.4);transition:background .25s}
+.dot.b{background:radial-gradient(circle at 34% 28%,#59646A,#262E31 70%)}
+.dot.w{background:radial-gradient(circle at 34% 28%,#FBFAF6,#C9CCC9 85%)}
+.status #msg{white-space:nowrap;letter-spacing:-.01em}.status .moves{margin-left:auto;white-space:nowrap;color:var(--soft);font-variant-numeric:tabular-nums;font-size:15px}
+.board{position:relative;flex:none;width:min(100%,calc(100vh - 330px));min-width:min(100%,280px);margin:0 auto;aspect-ratio:1}
+canvas{display:block;width:100%;height:100%}
+#cv{touch-action:manipulation;cursor:pointer}
+.garden{position:relative;flex:1 1 0;min-height:92px;overflow:hidden}
+.garden>canvas{position:absolute;inset:0}
+.who{position:absolute;transform:translate(-50%,0);text-align:center;font-size:15px;line-height:20px;color:var(--soft);white-space:nowrap;
+  transition:color .3s,opacity .3s}
+.who.on{color:var(--ink);font-weight:600}
+.banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:12%;pointer-events:none}
+.banner>div{text-align:center;padding:16px 26px;animation:settle .6s cubic-bezier(.3,.1,.2,1)}
+.banner.draw{justify-content:center;padding:0}
+#bannerText{font-weight:600;font-size:34px;line-height:42px;letter-spacing:.02em}
+.banner small{display:block;font-size:15px;line-height:22px;color:var(--soft);font-variant-numeric:tabular-nums}
+@keyframes settle{from{opacity:0;transform:translateY(8px)}}
+.controls{display:flex;gap:12px;padding:12px 20px 0}
+.controls button{height:54px;border:0;border-radius:999px;font:600 17px var(--font);cursor:pointer;color:var(--ink);transition:transform .18s,opacity .2s}
+.controls button:active{transform:scale(.97)}
+#undo{flex:0 0 116px}
+.controls button.primary{flex:1;background:var(--ink);color:#F3F5F4}
+.controls button:disabled{color:#6E7A7E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);cursor:default}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.note{color:var(--soft);font-size:12.5px;line-height:18px;margin:10px 20px 0;text-align:center;text-wrap:balance}
 [hidden]{display:none!important}
-body{margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-body{padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
+@media (max-height:640px){.note{display:none}h1{font-size:28px;line-height:40px}.status{min-height:36px}.board{width:min(100%,calc(100vh - 270px))}}
+@media (min-width:601px){.board,.garden{border-radius:20px;overflow:hidden}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-
+<canvas id="grain"></canvas>
 <div class="wrap">
   <header>
-    <h1>五子<span>棋</span></h1>
+    <h1>五子棋</h1>
     <div class="seg" role="group" aria-label="对战模式">
       <button id="m-ai" aria-pressed="true">人机</button>
       <button id="m-pvp" aria-pressed="false">双人</button>
     </div>
   </header>
   <div class="status"><span class="dot b" id="dot"></span><span id="msg">黑棋先行，点击棋盘落子</span><span class="moves" id="moves">第 0 手</span></div>
-  <div class="board"><canvas id="cv"></canvas><div class="banner" id="banner" hidden><div id="bannerText"></div></div></div>
+  <div class="board"><canvas id="cv"></canvas></div>
+  <div class="garden" id="garden"><canvas id="gd"></canvas>
+    <span class="who" id="who1"></span><span class="who" id="who2"></span>
+    <div class="banner" id="banner" hidden><div><div id="bannerText"></div><small id="bannerSub"></small></div></div>
+  </div>
   <div class="controls">
-    <button id="undo">悔棋</button>
+    <button id="undo" class="glass">悔棋</button>
     <button id="restart" class="primary">重新开始</button>
   </div>
   <p class="note">15×15 标准棋盘 · 横、竖、斜任意方向连成五子即胜 · 人机模式你执黑先手</p>
@@ -90,40 +103,165 @@ function reset(){
 }
 
 // ---------- drawing ----------
-let S, pad, cell;
-function resize(){
-  const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1;
-  S=r.width; cv.width=S*d; cv.height=S*d; ctx.setTransform(d,0,0,d,0,0);
-  cell=S/(N+1); pad=cell; draw();
-}
-function draw(){
-  if(!board||!S)return;
-  ctx.clearRect(0,0,S,S);
-  ctx.strokeStyle='#5a3c1c'; ctx.lineWidth=1;
-  for(let i=0;i<N;i++){
-    ctx.beginPath(); ctx.moveTo(pad,pad+i*cell); ctx.lineTo(pad+(N-1)*cell,pad+i*cell); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pad+i*cell,pad); ctx.lineTo(pad+i*cell,pad+(N-1)*cell); ctx.stroke();
+let S, pad, cell, ground=null, dropT=0, raf=0;
+const DPR=()=>window.devicePixelRatio||1;
+const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ease=t=>1-Math.pow(1-t,3);
+// repeatable pseudo-random numbers, so every pebble keeps its own shape
+const rnd=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};
+function speckle(c,w,h,n,seed){
+  for(let i=0;i<n;i++){
+    const r=rnd(i+seed), a=.05+rnd(i*3+seed)*.13;
+    c.fillStyle=r>.5?`rgba(255,255,255,${a*1.6})`:`rgba(52,64,70,${a})`;
+    const s=.5+rnd(i*7+seed)*1.1;
+    c.fillRect(rnd(i*1.7+seed)*w,rnd(i*2.3+seed+9)*h,s,s);
   }
-  ctx.lineWidth=2; ctx.strokeRect(pad,pad,(N-1)*cell,(N-1)*cell);
-  ctx.fillStyle='#5a3c1c';
-  [[3,3],[3,11],[11,3],[11,11],[7,7]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(pad+x*cell,pad+y*cell,cell*.12,0,7);ctx.fill();});
-  const rad=cell*.44;
+}
+// one raked furrow: a soft shaded side and a lit side
+function furrow(c,path,w,k=1){
+  c.save(); c.lineCap='butt';
+  c.translate(-w*.45,-w*.45); c.strokeStyle=`rgba(255,255,255,${.62*k})`; c.lineWidth=w; c.beginPath(); path(c); c.stroke();
+  c.translate(w*.9,w*.9); c.strokeStyle=`rgba(58,72,79,${.40*k})`; c.beginPath(); path(c); c.stroke();
+  c.restore();
+}
+function pebblePath(c,cx,cy,r,seed){
+  const p1=rnd(seed)*6.28,p2=rnd(seed+1)*6.28,p3=rnd(seed+2)*6.28,sq=.965+rnd(seed+3)*.05;
+  c.beginPath();
+  for(let i=0;i<=40;i++){
+    const a=i/40*Math.PI*2, k=1+.022*Math.sin(2*a+p1)+.016*Math.sin(3*a+p2)+.008*Math.sin(5*a+p3);
+    const x=cx+Math.cos(a)*r*k, y=cy+Math.sin(a)*r*k*sq;
+    i?c.lineTo(x,y):c.moveTo(x,y);
+  }
+  c.closePath();
+}
+function pebble(c,cx,cy,r,v,seed,lift=0){
+  c.save();
+  c.shadowColor='rgba(34,46,52,.5)'; c.shadowBlur=r*(.32+lift)*DPR(); c.shadowOffsetX=r*(.13+lift*.6)*DPR(); c.shadowOffsetY=r*(.2+lift)*DPR();
+  const g=c.createRadialGradient(cx-r*.38,cy-r*.45,r*.08,cx-r*.05,cy-r*.05,r*1.12);
+  if(v===1){g.addColorStop(0,'#667278');g.addColorStop(.45,'#3A4549');g.addColorStop(1,'#1B2224');}
+  else{g.addColorStop(0,'#FFFEFA');g.addColorStop(.55,'#EFEEE9');g.addColorStop(1,'#BFC4C2');}
+  c.fillStyle=g; pebblePath(c,cx,cy,r,seed); c.fill(); c.restore();
+  c.save(); pebblePath(c,cx,cy,r,seed); c.clip();
+  const n=Math.min(260,Math.round(r*r*.16));
+  for(let i=0;i<n;i++){
+    const light=rnd(seed+i*5)>.5;
+    c.fillStyle=v===1?(light?'rgba(255,255,255,.10)':'rgba(0,0,0,.22)'):(light?'rgba(255,255,255,.7)':'rgba(90,100,104,.18)');
+    c.fillRect(cx-r+rnd(seed+i*1.3)*r*2,cy-r+rnd(seed+i*2.9+4)*r*2,Math.max(.6,r*.035),Math.max(.6,r*.035));
+  }
+  c.restore();
+}
+// the single red maple leaf
+function leaf(c,cx,cy,r,rot){
+  c.save(); c.translate(cx,cy); c.rotate(rot);
+  c.shadowColor='rgba(20,14,12,.45)'; c.shadowBlur=r*.25*DPR(); c.shadowOffsetX=r*.1*DPR(); c.shadowOffsetY=r*.16*DPR();
+  c.fillStyle='#D9482A'; c.beginPath();
+  const tips=[[-90,1],[-38,.98],[14,.8],[52,.5],[128,.5],[166,.8],[218,.98]];
+  tips.forEach(([a,l],i)=>{
+    const t=a*Math.PI/180, x=Math.cos(t)*r*l, y=Math.sin(t)*r*l;
+    const next=tips[(i+1)%7], b=(i===6?a+52:(a+next[0])/2)*Math.PI/180, d=i===3?.24:.36;
+    const s=.13, sx=Math.cos(t)*r*l*.55, sy=Math.sin(t)*r*l*.55, nx=-Math.sin(t)*r*s, ny=Math.cos(t)*r*s;
+    c.lineTo(sx-nx,sy-ny); c.lineTo(x,y); c.lineTo(sx+nx,sy+ny); c.lineTo(Math.cos(b)*r*d,Math.sin(b)*r*d);
+  });
+  c.closePath(); c.fill(); c.shadowColor='transparent';
+  c.strokeStyle='#A32E16'; c.lineWidth=Math.max(.8,r*.09); c.lineCap='round'; c.beginPath(); c.moveTo(0,r*.1); c.quadraticCurveTo(r*.05,r*.6,-r*.12,r*1.02); c.stroke();
+  c.restore();
+}
+function resize(){
+  const r=cv.getBoundingClientRect(), d=DPR();
+  if(!r.width)return;
+  S=r.width; cv.width=S*d; cv.height=S*d; ctx.setTransform(d,0,0,d,0,0);
+  cell=S/(N+1); pad=cell; paintGround(); draw();
+}
+function paintGround(){
+  const d=DPR(); ground=document.createElement('canvas'); ground.width=cv.width; ground.height=cv.height;
+  const c=ground.getContext('2d'); c.setTransform(d,0,0,d,0,0);
+  const g=c.createLinearGradient(0,0,S,S); g.addColorStop(0,'#CFC9C3'); g.addColorStop(.45,'#BFC7CA'); g.addColorStop(1,'#A9B6BD');
+  c.fillStyle=g; c.fillRect(0,0,S,S); speckle(c,S,S,Math.round(S*S/16),3);
+  const w=Math.max(1,cell*.055), a=pad, b=pad+(N-1)*cell;
+  for(let i=0;i<N;i++){
+    const t=pad+i*cell, edge=(i===0||i===N-1)?1.35:1;
+    furrow(c,p=>{p.moveTo(a,t);p.lineTo(b,t);},w*edge,edge>1?1.35:1);
+    furrow(c,p=>{p.moveTo(t,a);p.lineTo(t,b);},w*edge,edge>1?1.35:1);
+  }
+  [[3,3],[3,11],[11,3],[11,11],[7,7]].forEach(([x,y])=>{
+    const cx=pad+x*cell, cy=pad+y*cell;
+    c.fillStyle='rgba(255,255,255,.6)'; c.beginPath(); c.arc(cx-.6,cy-.6,cell*.13,0,7); c.fill();
+    c.fillStyle='#5C6A70'; c.beginPath(); c.arc(cx+.4,cy+.4,cell*.12,0,7); c.fill();
+  });
+}
+function ring(cx,cy,r,k){ctx.save();furrow(ctx,p=>p.arc(cx,cy,r,0,Math.PI*2),Math.max(1,cell*.05),k);ctx.restore();}
+function draw(){
+  if(!board||!S||!ground)return;
+  const el=performance.now()-dropT, t=calm?1:Math.min(1,el/620);
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.drawImage(ground,0,0);
+  const d=DPR(); ctx.setTransform(d,0,0,d,0,0);
+  const last=history[history.length-1], rad=cell*.445;
+  // rake rings: round the winning five, otherwise round the last stone
+  const lit=winLine?winLine:(last?[[last.x,last.y]]:[]);
+  lit.forEach(([x,y],i)=>{
+    const cx=pad+x*cell, cy=pad+y*cell, n=winLine?1:3;
+    for(let q=0;q<n;q++){
+      const p=Math.max(0,Math.min(1,(t*1.5-q*.25-(winLine?i*.08:0))/.6)); if(!p)continue;
+      const r=cell*(.62+q*.22);
+      ctx.save(); ctx.globalAlpha=p; ctx.strokeStyle='rgba(190,199,203,.55)'; ctx.lineWidth=cell*.17; ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.stroke(); ctx.restore();
+      ring(cx,cy,r,p*(winLine?1.4:1.1-q*.25));
+    }
+  });
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     const v=board[y][x]; if(!v)continue;
-    const cx=pad+x*cell, cy=pad+y*cell;
-    ctx.save(); ctx.shadowColor='rgba(0,0,0,.35)'; ctx.shadowBlur=cell*.15; ctx.shadowOffsetY=cell*.06;
-    const g=ctx.createRadialGradient(cx-rad*.35,cy-rad*.35,rad*.1,cx,cy,rad);
-    if(v===1){g.addColorStop(0,'#6a6a6a');g.addColorStop(1,'#0e0e0e');}
-    else{g.addColorStop(0,'#ffffff');g.addColorStop(1,'#cfccc3');}
-    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,rad,0,7); ctx.fill(); ctx.restore();
+    const isLast=last&&last.x===x&&last.y===y, p=isLast?ease(Math.min(1,t*2.2)):1;
+    ctx.save(); if(p<1)ctx.globalAlpha=.25+.75*p;
+    pebble(ctx,pad+x*cell,pad+y*cell,rad*(1+(1-p)*.22),v,y*31+x*7+1,(1-p)*.5); ctx.restore();
   }
-  const last=history[history.length-1];
-  if(last){ctx.fillStyle='#d2462a';ctx.beginPath();ctx.arc(pad+last.x*cell,pad+last.y*cell,cell*.11,0,7);ctx.fill();}
-  if(winLine){
-    ctx.strokeStyle='rgba(210,70,42,.85)'; ctx.lineWidth=cell*.12; ctx.lineCap='round';
-    const a=winLine[0], b=winLine[winLine.length-1];
-    ctx.beginPath(); ctx.moveTo(pad+a[0]*cell,pad+a[1]*cell); ctx.lineTo(pad+b[0]*cell,pad+b[1]*cell); ctx.stroke();
+  if(last){
+    const p=calm?1:ease(Math.max(0,Math.min(1,(t-.2)/.8)));
+    if(p>0){ctx.save();ctx.globalAlpha=Math.min(1,p*1.6);
+      leaf(ctx,pad+last.x*cell+(1-p)*cell*.9,pad+last.y*cell-(1-p)*cell*1.1,cell*.37,-.35+(1-p)*1.6);ctx.restore();}
   }
+  if(t<1&&!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});
+}
+// the turn garden under the board
+const gd=$('gd'), gctx=gd.getContext('2d');
+let turnMix=null, gFrom=0, gT=0, graf=0;
+function gardenTarget(){return over?(winLine?(turn===1?0:1):.5):(turn===1?0:1);}
+function garden(){
+  const r=$('garden').getBoundingClientRect(), d=DPR(); if(!r.height)return;
+  const W=r.width,H=r.height;
+  if(gd.width!==Math.round(W*d)||gd.height!==Math.round(H*d)){gd.width=Math.round(W*d);gd.height=Math.round(H*d);}
+  const target=gardenTarget();
+  if(turnMix===null)turnMix=gFrom=target;
+  const t=calm?1:Math.min(1,(performance.now()-gT)/600); turnMix=gFrom+(target-gFrom)*ease(t);
+  const c=gctx; c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,W,H);
+  const won=over&&winLine, R=Math.min(H*.24,34), step=9;
+  const xs=[W*.27,W*.73], cy=H*.46, rings=[];
+  if(won) rings.push({x:W*.27,on:1,v:turn,n:5});
+  else [1,2].forEach((v,i)=>rings.push({x:xs[i],on:over?0:(i?turnMix:1-turnMix),v,n:3}));
+  const reach=o=>R+step*(1.1+o.on*o.n);
+  // straight furrows, stopped where the rings begin and where words need smooth sand
+  const lines=[]; for(let y=step;y<H-2;y+=step)lines.push(y);
+  c.save(); c.beginPath(); c.rect(0,0,W,H);
+  rings.forEach(o=>{const q=reach(o)+step*.3;c.moveTo(o.x+q,cy);c.arc(o.x,cy,q,0,Math.PI*2,true);});
+  if(over){const bw=won?92:70,bx=won?W*.71:W*.5,bh=46;c.moveTo(bx-bw,cy-bh);c.lineTo(bx-bw,cy+bh);c.lineTo(bx+bw,cy+bh);c.lineTo(bx+bw,cy-bh);c.closePath();}
+  else rings.forEach(o=>{const y=labelY(H,cy,R,step);c.moveTo(o.x-52,y-3);c.lineTo(o.x-52,y+23);c.lineTo(o.x+52,y+23);c.lineTo(o.x+52,y-3);c.closePath();});
+  c.clip('evenodd');
+  lines.forEach(y=>furrow(c,p=>{p.moveTo(0,y);p.lineTo(W,y);},1.3,.75)); c.restore();
+  rings.forEach(o=>{
+    c.save(); c.beginPath(); c.rect(0,0,W,H);
+    if(!over){const y=labelY(H,cy,R,step);c.moveTo(o.x-52,y-3);c.lineTo(o.x-52,y+23);c.lineTo(o.x+52,y+23);c.lineTo(o.x+52,y-3);c.closePath();}
+    c.clip('evenodd');
+    for(let q=0;q<=o.n;q++){const k=q===0?.8:Math.max(0,Math.min(1,o.on*o.n-q+1)); if(k>0)furrow(c,p=>p.arc(o.x,cy,R+step*(.9+q),0,Math.PI*2),1.4,k*.95);}
+    c.restore();
+    pebble(c,o.x,cy,R,o.v,o.v*77);
+  });
+  [1,2].forEach((v,i)=>{const e=$('who'+v); e.hidden=!!over; e.style.left=xs[i]+'px'; e.style.top=labelY(H,cy,R,step)+'px';
+    e.textContent=mode==='ai'?(v===1?'你':'电脑'):(v===1?'黑棋':'白棋'); e.classList.toggle('on',turn===v);});
+  if(t<1&&!graf)graf=requestAnimationFrame(()=>{graf=0;garden();});
+}
+const labelY=(H,cy,R,step)=>Math.min(H-24,cy+R+step*1.7);
+function gardenGo(){if(turnMix!==null&&gardenTarget()!==turnMix){gFrom=turnMix;gT=performance.now();}garden();}
+function grain(){
+  const g=$('grain'), d=DPR(), w=innerWidth, h=innerHeight; g.width=w*d; g.height=h*d; g.style.width=w+'px'; g.style.height=h+'px';
+  const c=g.getContext('2d'); c.setTransform(d,0,0,d,0,0); speckle(c,w,h,Math.round(w*h/26),11);
 }
 
 // ---------- rules ----------
@@ -141,7 +279,7 @@ function checkWin(x,y,p){
 const buzz=ms=>{try{if(window.Android)Android.vibrate(ms);else if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}};
 function save(){try{localStorage.setItem('gomoku',JSON.stringify({history,mode}));}catch(e){}}
 function place(x,y){
-  board[y][x]=turn; history.push({x,y,p:turn}); buzz(12);
+  board[y][x]=turn; history.push({x,y,p:turn}); dropT=performance.now(); buzz(12);
   const w=checkWin(x,y,turn);
   if(w){over=true;winLine=w;showWin(turn);buzz(150);}
   else if(history.length===N*N){over=true;showBanner('平局');}
@@ -152,7 +290,7 @@ function showWin(p){
   const name=p===1?'黑棋':'白棋';
   showBanner(mode==='ai'?(p===1?'你赢了':'电脑胜'):name+'胜');
 }
-function showBanner(t){$('bannerText').textContent=t;$('banner').hidden=false;}
+function showBanner(t){$('bannerText').textContent=t;$('bannerSub').textContent='第 '+history.length+' 手';$('banner').className='banner'+(winLine?'':' draw');$('banner').hidden=false;}
 
 // ---------- AI: pattern scoring ----------
 function lineScore(count,open){
@@ -215,6 +353,7 @@ function update(){
   else m=(turn===1?'黑棋':'白棋')+'落子';
   $('msg').textContent=m;
   $('undo').disabled=!history.length||thinking;
+  gardenGo();
 }
 $('undo').onclick=()=>{
   if(thinking)return;
@@ -239,6 +378,7 @@ function restore(d){
   }catch(e){}
 }
 new ResizeObserver(resize).observe(cv);
+new ResizeObserver(garden).observe($('garden')); addEventListener('resize',grain); grain();
 let saved=null; try{saved=JSON.parse(localStorage.getItem('gomoku')||'null');}catch(e){}
 reset(); restore(saved); resize();
 </script>
