@@ -711,6 +711,18 @@ html{touch-action:manipulation}
   @keyframes wy{0%{scale:.8}50%{scale:1.07}100%{scale:.8}}
   @keyframes wx{0%{scale:.82}50%{scale:1.05}100%{scale:.82}}
 }
+
+/* 1.8.1: flat stacking (no shared 3D space, so cards can never cut through each other), fewer layers */
+.f3d,.fitem{transform-style:flat}
+.fitem{will-change:auto}
+.fscroll.sda .fitem .shade,.ftint{display:none}
+.fcard .bc{box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.ov .flabel{max-width:calc(100% - 140px)}
+.ov .flabel b,.ov .flabel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@supports (animation-timeline: view()){
+  .ov .wscroll .wtile{animation:wy linear both;animation-timeline:view(block)}
+  @keyframes wy{0%{scale:.84}50%{scale:1.05}100%{scale:.84}}
+}
 </style>
 </head>
 <body>
@@ -1820,7 +1832,7 @@ function drawSettings(){
       <div class="fr">${si("trash","#C2452D")}<button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
     </div>
     <div class="safe">${svgI("lock","si")}<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
-    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.8 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.8.1 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
 }
 /* light / dark: follow the phone, or the choice made in settings */
 const DARKQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
@@ -2280,7 +2292,7 @@ function buildWall(){
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
     const card=cards[n++ % cards.length];
     const x=c*(W+G)+(r%2?(W+G)/2:0), y=r*(H+G);
-    tiles+=`<div class="wtile" data-id="${card.id}" style="width:${W}px;height:${H}px;left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"><div class="wsx"><div class="wface" style="transform:scale(${(W/340).toFixed(4)})">${faceHtml(card,"position:relative")}</div></div></div>`;
+    tiles+=`<div class="wtile" data-id="${card.id}" style="width:${W}px;height:${H}px;left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"><div class="wface" style="transform:scale(${(W/340).toFixed(4)})">${faceHtml(card,"position:relative")}</div></div>`;
   }
   st.innerHTML=`<div class="wscroll" id="wscroll"><div class="wspace" style="width:${SW}px;height:${SH}px">
     <div class="plane in" style="width:${pw}px;height:${ph}px;left:${((SW-pw)/2).toFixed(1)}px;top:${((SH-ph)/2).toFixed(1)}px">${tiles}</div></div></div>`;
@@ -2302,7 +2314,7 @@ function flowShape(y, unit, H){
   const off=H*(.64*Math.min(a,1) + (a>1 ? (1-Math.exp(-(a-1)*.9))*(d>0?.5:.62) : 0));
   const sc=1-.1*Math.min(a,1) - (a>1 ? (1-Math.exp(-(a-1)*.7))*.22 : 0);
   // cards turn like a drum: tops lean back above the middle, bottoms below it
-  const rx=Math.max(-30,Math.min(30,-d*10));
+  const rx=Math.max(-16,Math.min(16,-d*6));
   return {ty:s*off-y, sc, rx, op: a>2.9 ? Math.max(0,1-(a-2.9)*1.1) : 1, z:-a*20, sh:Math.min(.55,a*.2)};
 }
 const SCROLL_ANIM = !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: view()"));
@@ -2315,24 +2327,21 @@ function buildFlow(){
   let keys="", skeys="";
   if(SCROLL_ANIM){
     for(let k=0;k<=40;k++){ const p=k/40, y=(.5-p)*(VH+unit), f=flowShape(y,unit,H);
-      keys+=`${(p*100).toFixed(1)}%{transform:translate3d(0,${f.ty.toFixed(1)}px,${f.z.toFixed(1)}px) perspective(900px) rotateX(${f.rx.toFixed(2)}deg) scale(${f.sc.toFixed(4)});opacity:${f.op.toFixed(3)}}`;
-      skeys+=`${(p*100).toFixed(1)}%{opacity:${f.sh.toFixed(3)}}`; }
+      keys+=`${(p*100).toFixed(1)}%{transform:translateY(${f.ty.toFixed(1)}px) perspective(900px) rotateX(${f.rx.toFixed(2)}deg) scale(${f.sc.toFixed(4)});opacity:${f.op.toFixed(3)}}`; }
   }
-  st.innerHTML = (SCROLL_ANIM?`<style>@keyframes flowk{${keys}}@keyframes flows{${skeys}}</style>`:"")
+  st.innerHTML = (SCROLL_ANIM?`<style>@keyframes flowk{${keys}}</style>`:"")
     + `<div class="fscroll ${SCROLL_ANIM?"sda":""}" id="fscroll"><div class="f3d"><div style="height:${pad}px"></div>`
-    + cards.map((c,i)=>`<div class="fitem" data-i="${i}" style="height:${unit}px"><div class="fcard" style="width:${W}px;margin-left:${(-W/2).toFixed(1)}px;top:${((unit-H)/2).toFixed(1)}px">${faceHtml(c,"position:relative")}<i class="shade"></i></div></div>`).join("")
+    + cards.map((c,i)=>`<div class="fitem" data-i="${i}" style="height:${unit}px"><div class="fcard" style="width:${W}px;margin-left:${(-W/2).toFixed(1)}px;top:${((unit-H)/2).toFixed(1)}px">${faceHtml(c,"position:relative")}</div></div>`).join("")
     + `<div style="height:${pad}px"></div></div></div><div class="flabel" id="flabel"></div>`;
-  st.insertAdjacentHTML("afterbegin", `<i class="ftint" id="ftA"></i><i class="ftint" id="ftB"></i>`);
-  let tintFlip=false;
-  const tint=c=>{ const m=(skinOf(c.skin).bg.match(/#[0-9a-fA-F]{6}/)||["#B4791F"])[0];
-    const on=$(tintFlip?"ftA":"ftB"), off=$(tintFlip?"ftB":"ftA"); tintFlip=!tintFlip;
-    on.style.background=`radial-gradient(70% 45% at 50% 42%, ${m}55, ${m}00 72%)`; on.style.opacity=1; off.style.opacity=0; };
-  const sc=$("fscroll"), items=[...sc.querySelectorAll(".fitem")], shades=items.map(e=>e.querySelector(".shade"));
-  let last=-1;
+  const sc=$("fscroll"), items=[...sc.querySelectorAll(".fitem")];
+  let last=-1, lastBuzz=0;
+  // the card in the middle is on top; the further a card is from it, the lower it sits
+  const stack=k=>{ for(let i=0;i<n;i++) items[i].style.zIndex=100-Math.abs(i-k); };
   const label=()=>{
     const k=Math.max(0,Math.min(n-1,Math.round(sc.scrollTop/unit)));
     if(k!==last){ last=k; OV.flowPos=k; const c=cards[k];
-      $("flabel").innerHTML=`<b>${esc(cardTitle(c))}</b><span>${esc(kindOf(c.kind).name)}${c.last4?" · "+esc(c.last4):""} · ${money(c.kind==="credit"?-c.bal:c.bal)}</span>`; buzz(4); tint(c); }
+      stack(k); $("flabel").innerHTML=`<b>${esc(cardTitle(c))}</b><span>${esc(kindOf(c.kind).name)}${c.last4?" · "+esc(c.last4):""} · ${money(c.kind==="credit"?-c.bal:c.bal)}</span>`;
+      const t=performance.now(); if(t-lastBuzz>90){ lastBuzz=t; buzz(4); } }
   };
   // fallback for WebViews without scroll-driven animations: place cards from the scroll position, once a frame
   let pend=false;
@@ -2341,8 +2350,8 @@ function buildFlow(){
       if(Math.abs(y)>VH){ if(!items[i]._h){ items[i].style.visibility="hidden"; items[i]._h=1; } continue; }
       if(items[i]._h){ items[i].style.visibility=""; items[i]._h=0; }
       const f=flowShape(y,unit,H);
-      items[i].style.transform=`translate3d(0,${f.ty.toFixed(1)}px,${f.z.toFixed(1)}px) perspective(900px) rotateX(${f.rx.toFixed(2)}deg) scale(${f.sc.toFixed(4)})`;
-      items[i].style.opacity=f.op; shades[i].style.opacity=f.sh; } };
+      items[i].style.transform=`translateY(${f.ty.toFixed(1)}px) perspective(900px) rotateX(${f.rx.toFixed(2)}deg) scale(${f.sc.toFixed(4)})`;
+      items[i].style.opacity=f.op; } };
   sc.addEventListener("scroll",()=>{ label(); if(!SCROLL_ANIM && !pend){ pend=true; requestAnimationFrame(place); } },{passive:true});
   sc.scrollTop=Math.min(OV.flowPos||0, n-1)*unit;
   if(!SCROLL_ANIM) place();
