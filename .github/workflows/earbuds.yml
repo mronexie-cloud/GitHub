@@ -46,3 +46,37 @@ jobs:
           cp earbuds/build/outputs/apk/debug/earbuds-debug.apk earbuds.apk
           gh release delete ui-earbuds --yes --cleanup-tag || true
           gh release create ui-earbuds "earbuds.apk#耳机翻译（新界面测试）.apk" --target "$GITHUB_SHA" --title "耳机翻译 新界面测试" --notes "UI redesign test build" --prerelease --latest=false
+
+
+  # 新界面分支：在模拟器里打开 App 截图，放进同一个测试版下载里
+  shots:
+    needs: build
+    if: github.ref == 'refs/heads/ui/earbuds'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Get APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download ui-earbuds -p earbuds.apk
+      - name: Run in emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tests/earbuds-shots.sh
+      - name: Attach pictures
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd earbuds-shots && zip -q ../earbuds-shots.zip *)
+          gh release upload ui-earbuds earbuds-shots.zip --clobber
