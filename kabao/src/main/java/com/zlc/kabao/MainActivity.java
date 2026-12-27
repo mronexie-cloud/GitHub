@@ -25,6 +25,7 @@ import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.view.Display;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -63,6 +64,26 @@ public class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private TextRecognizer recognizer;
 
+    /**
+     * Ask for the screen's fastest refresh rate (90 / 120 Hz where the phone has it). Without this many
+     * phones run an app at 60 Hz even on a faster screen, which makes scrolling look less smooth.
+     */
+    private void useHighestRefreshRate() {
+        try {
+            if (Build.VERSION.SDK_INT < 23) return;
+            Display d = getWindowManager().getDefaultDisplay();
+            Display.Mode cur = d.getMode(), best = cur;
+            for (Display.Mode m : d.getSupportedModes()) {
+                if (m.getPhysicalWidth() == cur.getPhysicalWidth() && m.getPhysicalHeight() == cur.getPhysicalHeight()
+                        && m.getRefreshRate() > best.getRefreshRate()) best = m;
+            }
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.preferredDisplayModeId = best.getModeId();
+            lp.preferredRefreshRate = best.getRefreshRate();
+            getWindow().setAttributes(lp);
+        } catch (Throwable ignored) { }
+    }
+
     private void applyBars(boolean dark) {
         Window w = getWindow();
         int top = dark ? 0xFF161E26 : 0xFFDCE5EB, bottom = dark ? 0xFF0B0B0D : 0xFFF6F6F4;
@@ -95,6 +116,8 @@ public class MainActivity extends Activity {
             }
         });
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+        if (Build.VERSION.SDK_INT >= 23) s.setOffscreenPreRaster(true);
+        useHighestRefreshRate();
         web.addJavascriptInterface(new Bridge(this), "Android");
         setContentView(web);
         if (savedInstanceState != null) {
