@@ -95,6 +95,7 @@ import com.gameocr.app.glossary.GlossaryTermCategory
 import com.gameocr.app.glossary.GlossaryTermEntity
 import com.gameocr.app.translate.TranslationMemoryEntity
 import kotlinx.coroutines.launch
+import com.gameocr.app.ui.theme.ApricotEmptyText
 
 private data class PendingGlossaryConflict(
     val pending: GlossaryTermEntity,
@@ -343,7 +344,7 @@ fun GlossaryScreen(
                     }
                     if (visibleTerms.isEmpty()) {
                         item {
-                            Text(
+                            ApricotEmptyText(
                                 text = stringResource(
                                     if (glossaryTerms.isEmpty()) {
                                         R.string.glossary_empty
@@ -385,7 +386,7 @@ fun GlossaryScreen(
                     }
                     if (visiblePreservationTerms.isEmpty()) {
                         item {
-                            Text(
+                            ApricotEmptyText(
                                 text = stringResource(
                                     if (preservationTerms.isEmpty()) {
                                         R.string.source_preservation_empty

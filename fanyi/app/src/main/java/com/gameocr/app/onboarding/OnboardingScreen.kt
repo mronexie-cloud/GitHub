@@ -744,7 +744,7 @@ private fun OnboardingPageSurface(
 @Composable
 private fun WelcomePage() {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        ApricotOrb(size = 180.dp)
+        ApricotOrb(size = 140.dp)
     }
     Box(
         modifier = Modifier

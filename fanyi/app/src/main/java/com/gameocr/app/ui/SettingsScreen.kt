@@ -10162,19 +10162,26 @@ private fun UnsavedTranslationPresetRow(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            translationPresetDisplayName(preset),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                translationPresetDisplayName(preset),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Button(onClick = onSave) {
+                Text(stringResource(R.string.settings_translation_preset_save))
+            }
+        }
         Text(
             translationPresetSummary(preset),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Button(onClick = onSave) {
-            Text(stringResource(R.string.settings_translation_preset_save))
-        }
     }
 }
 

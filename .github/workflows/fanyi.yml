@@ -97,6 +97,7 @@ jobs:
       - name: Unit tests
         working-directory: fanyi
         run: |
+          set +e # failures are listed below; "base" shows which ones were there before
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           for i in 1 2; do ./gradlew :app:testDebugUnitTest --continue --no-daemon > test.log 2>&1; grep -qE "Could not (resolve|GET|HEAD)|timed out" test.log || break; sleep 20; done

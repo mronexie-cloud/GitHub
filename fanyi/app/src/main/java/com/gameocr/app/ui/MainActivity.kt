@@ -40,6 +40,7 @@ import com.gameocr.app.ui.theme.GameOcrTheme
 import com.gameocr.app.ui.theme.LocalThemeMode
 import com.gameocr.app.ui.theme.ThemeModeController
 import dagger.hilt.android.AndroidEntryPoint
+import android.os.Build
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -64,6 +65,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         acceptLaunchIntent(intent)
         enableEdgeToEdge()
+        // let the warm glow run under the navigation buttons instead of a grey-white strip
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         setContent {
             val context = LocalContext.current
             // 主题模式：从 prefs 初始化；切换后通过 CompositionLocal 透传到 GameOcrTheme，

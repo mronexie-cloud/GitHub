@@ -270,6 +270,7 @@ internal fun QuickStartCard(
                             .height(52.dp),
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Row(
