@@ -1,6 +1,7 @@
 package com.zlc.bilingual.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -98,7 +99,7 @@ fun BilingualTheme(content: @Composable () -> Unit) {
         inverseSurface = Color(0xFF3A2E26), inverseOnSurface = Color(0xFFFBF6EF),
         scrim = Color(0xFF2F1E12),
     )
-    CompositionLocalProvider(LocalPalette provides p) {
+    CompositionLocalProvider(LocalPalette provides p, LocalContentColor provides p.ink) {
         MaterialTheme(colorScheme = scheme, typography = Type, content = content)
     }
 }

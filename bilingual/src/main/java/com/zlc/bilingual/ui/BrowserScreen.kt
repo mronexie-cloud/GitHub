@@ -331,13 +331,13 @@ private fun HomePage(onOpen: (String) -> Unit) {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .background(p.tint, RoundedCornerShape(12.dp)),
+                        .size(36.dp)
+                        .background(p.tint, RoundedCornerShape(11.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(text = site.name.take(1), style = MaterialTheme.typography.titleLarge, color = p.tintInk)
                 }
-                Spacer(Modifier.width(11.dp))
+                Spacer(Modifier.width(9.dp))
                 Column {
                     Text(
                         text = site.name,

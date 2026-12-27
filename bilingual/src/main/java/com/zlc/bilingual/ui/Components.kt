@@ -144,7 +144,7 @@ fun Horizon(tall: Boolean, modifier: Modifier = Modifier) {
             lineTo(w, size.height); lineTo(0f, size.height); close()
         }
         drawPath(ridge(.24f, -.14f, .02f), Brush.verticalGradient(
-            0f to p.peach.copy(alpha = .05f), .4f to p.peach.copy(alpha = .75f), 1f to p.peach, startY = top, endY = size.height))
+            0f to p.peach.copy(alpha = 0f), .5f to p.peach.copy(alpha = .7f), 1f to p.peach, startY = top, endY = size.height))
         drawPath(ridge(.28f, .16f, .46f), Brush.verticalGradient(
             0f to p.peach.copy(alpha = 0f), .55f to p.wash.copy(alpha = .22f), 1f to p.wash.copy(alpha = .6f), startY = top + band * .1f, endY = size.height))
     }

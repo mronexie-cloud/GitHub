@@ -190,7 +190,7 @@ private fun StylePreview() {
     val only = AppSettings.mode == "only"
     val style = AppSettings.style
     val sample = "这是一段示例译文，显示在原文的下面。"
-    val transStyle: TextStyle = MaterialTheme.typography.bodyMedium.let {
+    val transStyle: TextStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalPalette.current.ink).let {
         when (style) {
             "underline" -> it.copy(textDecoration = TextDecoration.Underline)
             "soft" -> it.copy(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
