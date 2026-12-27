@@ -46,6 +46,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.gameocr.app.R
 import com.gameocr.app.data.Languages
 import com.gameocr.app.translate.TranslationMemoryEntity
+import com.gameocr.app.ui.theme.ApricotEmptyText
 
 @Composable
 internal fun TranslationMemoryPane(
@@ -70,7 +71,7 @@ internal fun TranslationMemoryPane(
             item(key = "memory-master") { masterSwitch() }
             if (visibleEntries.isEmpty()) {
                 item {
-                    Text(
+                    ApricotEmptyText(
                         text = stringResource(
                             if (entries.isEmpty()) {
                                 R.string.translation_memory_empty

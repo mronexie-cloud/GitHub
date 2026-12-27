@@ -77,6 +77,7 @@ import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
+import com.gameocr.app.ui.theme.ApricotEmptyText
 
 /**
  * 运行日志页：倒序显示 [LogRepository.entries]。
@@ -227,7 +228,7 @@ fun LogScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    ApricotEmptyText(
                         stringResource(if (entries.isEmpty()) R.string.log_empty_no_logs else R.string.log_empty_no_match),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

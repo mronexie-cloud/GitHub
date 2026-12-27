@@ -165,6 +165,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.floor
+import com.gameocr.app.ui.theme.ApricotEmptyText
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -937,7 +938,7 @@ fun GalleryTranslationTasksScreen(
                     .padding(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                ApricotEmptyText(
                     stringResource(R.string.gallery_tasks_empty),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

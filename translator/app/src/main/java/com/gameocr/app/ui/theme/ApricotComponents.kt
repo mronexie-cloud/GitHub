@@ -39,6 +39,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 
 /** Glow strength at the bottom of a screen: full on the main screens, a soft hint on dense ones. */
 internal const val HORIZON_FULL = 1f
@@ -242,4 +245,17 @@ internal fun ApricotTabRow(
         contentColor = MaterialTheme.colorScheme.onBackground,
         tabs = tabs,
     )
+}
+
+/** Empty list: a dimmed orb above the text. */
+@Composable
+internal fun ApricotEmptyText(text: String, color: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ApricotOrb(size = 72.dp, alpha = 0.6f)
+        Text(text, color = color, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+    }
 }

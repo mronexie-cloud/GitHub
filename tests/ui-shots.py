@@ -80,8 +80,7 @@ sh(f"am start -n {ACT}"); time.sleep(18)
 tap("關閉應用程式", "等待", "Wait", wait=2)
 for i in range(1, 6):
     shot(f"onboarding-{i}")
-    if i == 2:
-        tap("English", "英", wait=1)
+    swipe()
     if not tap("我已瞭解", "繼續", "保存並開始使用", wait=4):
         break
 sh(f"am force-stop {pkg}")
@@ -94,7 +93,9 @@ sh(f"appops set {pkg} SYSTEM_ALERT_WINDOW allow")
 for mode in ("light", "dark"):
     s = "" if mode == "light" else "-dark"
     sh(f"cmd uimode night {'yes' if s else 'no'}"); time.sleep(3)
-    route("Main"); shot(f"home{s}")
+    route("Main")
+    tap("不分享", wait=2)
+    shot(f"home{s}")
     if tap("更多功能與設置"):
         shot(f"home-more{s}")
         swipe(); shot(f"home-more2{s}")
@@ -116,10 +117,13 @@ for mode in ("light", "dark"):
 # a dialog, a menu and the floating button
 sh("cmd uimode night no"); time.sleep(2)
 route("Main")
+tap("不分享", wait=2)
 tap("更多功能與設置")
+swipe()
 if tap("幫助"):
     shot("dialog"); sh("input keyevent 4")
 route("Main")
+tap("不分享", wait=2)
 if tap("開始", wait=6):
     shot("start-1")
     tap("立即開始", "Start now", wait=8)
@@ -128,13 +132,14 @@ if tap("開始", wait=6):
     shot("floating-home")
     win = sh("dumpsys window windows")
     for m in re.finditer(r"Window #\d+ Window\{[^}]*" + re.escape(pkg) + r"\}.*?(?=Window #|\Z)", win, re.S):
-        f = re.search(r"frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", m[0])
+        f = re.search(r"(?i)frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", m[0])
         if f:
             x1, y1, x2, y2 = map(int, f.groups())
             print("window", x1, y1, x2, y2, flush=True)
             if 40 < x2 - x1 < 400 and 40 < y2 - y1 < 400:
                 x, y = (x1 + x2) // 2, (y1 + y2) // 2
-                sh(f"input swipe {x} {y} {x} {y} 900"); time.sleep(2)
+                sh(f"input tap {x} {y}"); time.sleep(2)
+                sh(f"input swipe {x} {y} {x} {y} 900"); time.sleep(3)
                 shot("floating-menu")
                 break
 
