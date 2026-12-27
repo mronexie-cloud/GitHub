@@ -6,65 +6,100 @@
 <meta name="theme-color" content="#000000">
 <title>死亡倒计时</title>
 <style>
-/* 死亡倒计时：设定现在的年龄和想倒数到的年龄，实时显示剩余的年月日时分秒，每年发一封提醒到 Gmail。 */
-:root{--bg:#000;--card:#111114;--card2:#1b1b20;--line:#26262d;--ink:#F2F2F5;--muted:#8a8a95;--red:#FF3B30;--green:#34C759}
+/* 死亡倒计时：设定现在的年龄和想倒数到的年龄，实时显示剩余的年月日时分秒，每年发一封提醒到 Gmail。
+   界面：纯黑夜空 + 一颗月球（亮面 = 剩下的人生）+ 等宽账目；只有黑白灰。 */
+:root{--bg:#000;--raise:#1C1C1C;--track:#2A2A2A;--lead:#4A4A4A;--ink:#fff;--text:#E4E4E4;--sub:#9A9A9A;--ter:#6E6E6E;
+  --mono:ui-monospace,"SF Mono","Roboto Mono","Droid Sans Mono","DejaVu Sans Mono",monospace;
+  --sans:-apple-system,"PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.6 var(--sans)}
 button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;transition:transform .16s,opacity .16s}
+button:active{transform:scale(.97)}
 #app{max-width:520px;margin:0 auto;min-height:100vh}
-.scr{padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 28px);display:flex;flex-direction:column;gap:16px}
-.top{display:flex;align-items:center;gap:10px;min-height:44px}
-.top h1{margin:0;font-size:20px;flex:1;letter-spacing:2px;font-weight:800}
-.top h1 i{font-style:normal;color:var(--red)}
-.ib{border:0;background:var(--card2);width:42px;height:42px;border-radius:12px;font-size:19px;cursor:pointer}
-.lead{color:var(--muted);font-size:15px;margin:8px 0 -6px;letter-spacing:1px}
-.lead b{color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.cell{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 6px 10px;text-align:center}
-.num{font-family:"SF Mono","Roboto Mono","DejaVu Sans Mono",ui-monospace,monospace;font-weight:800;font-size:44px;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-.cell.big .num{font-size:56px}
-.cell small{display:block;color:var(--muted);font-size:13px;margin-top:4px;letter-spacing:2px}
-.cell.sec .num{color:var(--red)}
-.tick{animation:tick .35s ease-out}
-@keyframes tick{from{opacity:.35;transform:translateY(-3px)}}
-.prog-h{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
-.prog-h b{color:var(--ink);font-family:ui-monospace,monospace;font-size:16px}
-.bar{height:10px;border-radius:99px;background:var(--card2);overflow:hidden;margin-top:8px}
-.bar i{display:block;height:100%;background:var(--red);border-radius:99px}
-.facts{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.6}
-.facts b{color:var(--ink);font-weight:700}
-.years{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
-.y{aspect-ratio:1;border-radius:4px;border:1px solid #2a2a31}
-.y.on{background:#d9d9de;border-color:#d9d9de}
-.y.now{background:var(--red);border-color:var(--red);animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.35}}
-.cap{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;margin-top:6px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-.card h3{margin:0;font-size:15px}
-.mut{color:var(--muted);font-size:13px;line-height:1.6}
-.ok{color:var(--green)}.bad{color:var(--red)}
-.note{white-space:pre-wrap;font-size:14px;line-height:1.6;border-left:3px solid var(--red);padding-left:12px;color:#ddd}
-.btn{border:0;border-radius:14px;padding:14px;font-weight:800;font-size:16px;background:var(--card2);cursor:pointer;width:100%}
-.btn.red{background:var(--red);color:#fff}
+.scr{padding:calc(env(safe-area-inset-top) + 16px) 28px calc(env(safe-area-inset-bottom) + 48px);animation:in .5s ease-out}
+@keyframes in{from{opacity:0}}
+.top{display:flex;align-items:center;gap:12px;min-height:44px}
+.top h1{margin:0;flex:1;font:500 13px/1.4 var(--mono),var(--sans);letter-spacing:.22em;color:var(--sub)}
+.ib{border:0;background:none;height:44px;padding:0 0 0 16px;font:500 13px var(--mono),var(--sans);letter-spacing:.16em;color:var(--ink);display:flex;align-items:center;gap:8px}
+.ib.back{padding:0 16px 0 0}
+h2.hd{margin:0;font-size:40px;line-height:1.14;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+/* moon */
+.moon{display:block;width:min(76vw,300px);aspect-ratio:1;margin:8px auto -34px;overflow:visible}
+#lead{position:relative;font-size:38px;line-height:1.16;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+#lead small{display:block;font:500 13px/1.6 var(--mono),var(--sans);letter-spacing:.14em;color:var(--sub);margin-bottom:6px}
+.fig{display:grid;grid-template-columns:1.12fr 1fr 1fr;margin:20px 0 22px}
+.fig>div{display:flex;align-items:baseline;gap:5px}
+.num{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;color:var(--ink)}
+.fig .num{font-size:58px;line-height:1;letter-spacing:-.06em}
+.fig small{font-size:14px;color:var(--sub)}
+.fig.xl .num{font-size:46px}
+/* the one white pill: hours, minutes, seconds */
+.pill{display:flex;align-items:center;justify-content:space-between;height:52px;border-radius:26px;background:#fff;color:#000;padding:0 22px;margin:0 -8px 12px}
+.pill span{font:500 15px var(--mono),var(--sans);letter-spacing:.12em}
+.pill>div{display:flex;align-items:baseline}
+.pill .num{color:#000;font-size:24px;letter-spacing:.02em;min-width:2ch;text-align:center;display:inline-block}
+.pill small{font-size:12.5px;color:#4a4a4a;margin:0 9px 0 3px}.pill small:last-child{margin-right:0}
+.tick{animation:tick .3s ease-out}
+@keyframes tick{from{opacity:.25}}
+/* ledger */
+.lg{display:flex;align-items:baseline;gap:8px;min-height:40px;padding:8px 14px;font-size:15px;line-height:1.55}
+.lg>span{color:var(--sub);flex:none;letter-spacing:.06em}
+.lg>i{flex:1;min-width:18px;height:1px;border-bottom:1.5px dotted var(--lead);transform:translateY(-4px)}
+.lg>b{font:500 15.5px/1.5 var(--mono),var(--sans);color:var(--ink);text-align:right;letter-spacing:.02em;word-break:break-word;max-width:66%}
+.lead-n{padding:4px 14px;color:var(--text)}
+.sec{margin-top:38px}
+.sec>h3,.caps{margin:0 0 12px;font:500 12.5px/1.5 var(--mono),var(--sans);letter-spacing:.2em;color:var(--sub);display:flex;justify-content:space-between}
+.sec>h3 b,.caps b{font-weight:500;color:var(--ink);letter-spacing:.04em}
+/* progress track with one thumb */
+.track{position:relative;height:36px;border-radius:18px;background:var(--raise);margin:0 -4px;
+  background-image:radial-gradient(circle,#5a5a5a 1.2px,transparent 1.6px);background-size:calc((100% - 28px)/9) 100%;background-position:14px 0;background-origin:content-box}
+.track i{position:absolute;top:4px;left:calc(4px + (100% - 36px)*var(--p,0));width:28px;height:28px;border-radius:50%;background:#fff}
+/* one small moon per year */
+.years{display:grid;grid-template-columns:repeat(10,1fr);gap:11px 0;justify-items:center;margin:0 -6px}
+.y{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 0 0 1.2px #4a4a4a}
+.y.on{background:#5d5f61;box-shadow:none}
+.y.now{background:#fff;box-shadow:0 0 0 4px #000,0 0 0 5px #8c8c8c;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.cap{font-size:12.5px;color:var(--sub);display:flex;justify-content:space-between;margin-top:16px;letter-spacing:.04em}
+.mut{color:var(--sub);font-size:14px;line-height:1.7}
+.ok,.bad{color:var(--ink)}
+.bad{border-left:2px solid #fff;padding-left:12px;margin:10px 14px 0}
+.note{white-space:pre-wrap;font-size:22px;line-height:1.5;font-weight:700;color:var(--ink);letter-spacing:-.005em}
+.btn{border:0;border-radius:27px;min-height:54px;padding:12px 22px;font-weight:700;font-size:16px;letter-spacing:.04em;background:var(--raise);color:var(--ink);width:100%;margin-top:12px}
+.btn.pri{background:#fff;color:#000}
 .btn:disabled{opacity:.5}
-label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
-input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none;font-size:16px}
-input:focus,select:focus,textarea:focus{border-color:var(--red)}
-textarea{resize:vertical;min-height:90px;line-height:1.5}
-.row{display:flex;gap:10px}.row>*{flex:1}
-.sw{display:flex;align-items:center;gap:12px;cursor:pointer}
-.sw .tx{flex:1}
-.tg{width:50px;height:30px;border-radius:99px;background:#3a3a42;position:relative;flex:none;transition:background .2s}
-.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
-.tg.on{background:var(--green)}.tg.on::after{left:23px}
-.steps{margin:0;padding-left:20px;color:#cfcfd6;font-size:14px;line-height:1.75}
-.msg{border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55}
-.msg.e{background:rgba(255,59,48,.12);border:1px solid rgba(255,59,48,.4)}
-.msg.g{background:rgba(52,199,89,.12);border:1px solid rgba(52,199,89,.4)}
-.spin{display:inline-block;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
+/* form */
+.f{display:block;border-bottom:1px solid #333;padding:14px 0 0;transition:border-color .2s}
+.f:focus-within{border-color:#fff}
+.f label{display:block;font-size:13px;color:var(--sub);letter-spacing:.03em}
+input,select,textarea{width:100%;background:none;border:0;border-radius:0;padding:8px 0 13px;outline:none;font-size:17px;color:var(--ink);caret-color:#fff}
+input::placeholder,textarea::placeholder{color:var(--ter)}
+textarea{resize:vertical;min-height:92px;line-height:1.6;display:block}
+select{-webkit-appearance:none;appearance:none;font-family:var(--mono);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239a9a9a' stroke-width='1.6'%3E%3Cpath d='m1.500 1.500 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E") no-repeat right 4px center}
+select option{background:#1c1c1c}
+.ages{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:22px 0 14px}
+.ages input{font:500 60px/1 var(--mono);letter-spacing:-.05em;padding:10px 0 14px;-moz-appearance:textfield;appearance:textfield}
+.ages input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.ages input::placeholder{color:#333}
+.row{display:flex;gap:28px}.row>*{flex:1}
+.sw{display:flex;align-items:center;gap:12px;cursor:pointer;min-height:56px;border-bottom:1px solid #333}
+.sw .tx{flex:1;font-size:17px;color:var(--ink)}
+.tg{width:60px;height:36px;border-radius:99px;background:var(--raise);position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:5px;left:5px;width:26px;height:26px;border-radius:50%;background:#5d5f61;transition:transform .24s cubic-bezier(.2,.8,.2,1),background .2s}
+.tg.on::after{transform:translateX(24px);background:#fff}
+.steps{margin:0 0 14px;padding:0;list-style:none;counter-reset:n;color:var(--text);font-size:15px;line-height:1.7}
+.steps li{counter-increment:n;position:relative;padding:0 0 14px 42px}
+.steps li::before{content:"0" counter(n);position:absolute;left:0;top:1px;font:500 13px/1.8 var(--mono);color:var(--sub)}
+.steps b{color:var(--ink)}
+#msg{margin-top:22px}
+.msg{border-left:2px solid #fff;padding:4px 0 4px 16px;font-size:15px;line-height:1.6;color:var(--ink)}
+.msg.g{border-left-color:var(--sub)}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
-a{color:#ff6b61}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 40px);transform:translateX(-50%);background:#2a2a31;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:50}
+a{color:var(--ink);text-underline-offset:4px;word-break:break-all}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 40px);transform:translateX(-50%);background:#fff;color:#000;padding:12px 22px;border-radius:999px;font-weight:700;z-index:50;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
 </head>
 <body>
@@ -121,33 +156,43 @@ window.refreshStatus=()=>{if(screen==='main'){cfg=loadCfg();const s=$('#status')
 
 // ---------- 主界面：倒计时 ----------
 const V={},after={};
+const lg=(k,v)=>`<div class="lg"><span>${k}</span><i></i><b>${v}</b></div>`;
+/** 月球：亮面的比例 = 剩下的人生 */
+function moon(f){
+  f=Math.min(1,Math.max(0,f));const R=100,rx=Math.abs(1-2*f)*R;
+  const lit=f<=0?'':f>=1?`M0-100A100 100 0 1 1 0 100A100 100 0 1 1 0-100Z`:`M0-100A100 100 0 0 1 0 100A${rx.toFixed(2)} 100 0 0 ${f<.5?0:1} 0-100Z`;
+  return `<svg class="moon" viewBox="-104 -104 208 208" aria-hidden="true"><defs>
+    <radialGradient id="mb" cx=".36" cy=".34" r=".78"><stop offset="0" stop-color="#1d1d1d"/><stop offset=".6" stop-color="#121212"/><stop offset="1" stop-color="#060606"/></radialGradient>
+    <linearGradient id="ml" gradientUnits="userSpaceOnUse" x1="${(100-200*f).toFixed(1)}" y1="22" x2="100" y2="-22"><stop offset="0" stop-color="#3c3e40"/><stop offset=".45" stop-color="#8d9194"/><stop offset="1" stop-color="#C9CDD0"/></linearGradient>
+    <clipPath id="mc"><circle r="100"/></clipPath><filter id="mf" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+    <circle r="100" fill="url(#mb)"/><g clip-path="url(#mc)"><path d="${lit}" fill="url(#ml)" filter="url(#mf)"/></g><circle r="99.600" fill="none" stroke="#2a2a2a" stroke-width=".8"/></svg>`;
+}
 V.main=()=>{
-  const c=cfg;
+  const c=cfg,left=1-ageFloat(c,Date.now())/c.deathAge;
   return `<div class="scr">
-  <div class="top"><h1>死亡<i>倒计时</i></h1><button class="ib" data-act="setup" aria-label="设置">⚙️</button></div>
-  <div class="lead" id="lead"></div>
-  <div class="grid">
-    <div class="cell big"><div class="num" id="Y">0</div><small>年</small></div>
-    <div class="cell big"><div class="num" id="M">0</div><small>月</small></div>
-    <div class="cell big"><div class="num" id="D">0</div><small>天</small></div>
-    <div class="cell"><div class="num" id="h">00</div><small>时</small></div>
-    <div class="cell"><div class="num" id="m">00</div><small>分</small></div>
-    <div class="cell sec"><div class="num" id="s">00</div><small>秒</small></div>
+  <div class="top"><h1>死亡倒计时</h1><button class="ib" data-act="setup" aria-label="设置">设置</button></div>
+  ${moon(left)}
+  <div id="lead"></div>
+  <div class="fig">
+    <div><span class="num" id="Y">0</span><small>年</small></div>
+    <div><span class="num" id="M">0</span><small>月</small></div>
+    <div><span class="num" id="D">0</span><small>天</small></div>
   </div>
-  <div><div class="prog-h"><span>人生进度</span><b id="pct">0%</b></div><div class="bar"><i id="pbar"></i></div><div class="facts" id="facts"></div></div>
-  <div><div class="years" id="years"></div><div class="cap"><span>每一格 = 1 年</span><span id="ycap"></span></div></div>
-  <div class="card" id="status">${statusHtml()}</div>
-  ${c.note?`<div class="card"><h3>写给自己的话</h3><div class="note">${esc(c.note)}</div></div>`:''}
+  <div class="pill"><span>${left<0?'累计中':'倒数中'}</span><div><b class="num" id="h">00</b><small>时</small><b class="num" id="m">00</b><small>分</small><b class="num" id="s">00</b><small>秒</small></div></div>
+  <div id="facts"></div>
+  <div class="sec"><h3>人生进度<b id="pct">0%</b></h3><div class="track" id="pbar"><i></i></div></div>
+  <div class="sec"><h3>每一格 = 1 年<b id="ycap"></b></h3><div class="years" id="years"></div></div>
+  <div class="sec" id="status">${statusHtml()}</div>
+  ${c.note?`<div class="sec"><h3>写给自己的话</h3><div class="note">${esc(c.note)}</div></div>`:''}
   </div>`;
 };
 function statusHtml(){
   const c=cfg;
-  if(!c.email||!c.hasPass)return `<h3>📧 每年提醒邮件</h3><div class="mut">还没设置 Gmail，设置后每年 ${c.month||'?'} 月 ${c.day||'?'} 日会自动发一封提醒到你的邮箱。</div><button class="btn red" data-act="setup">去设置邮箱</button>`;
-  if(c.enabled===false)return `<h3>📧 每年提醒邮件</h3><div class="mut">已关闭。可以在设置里打开。</div>`;
-  const last=c.lastSentAt?`上次发送：${fmtDate(c.lastSentAt,true)} <span class="ok">成功</span>`:'还没发送过（可以先在设置里发一封测试邮件）';
+  if(!c.email||!c.hasPass)return `<h3>每年提醒邮件</h3><div class="mut">还没设置 Gmail，设置后每年 ${c.month||'?'} 月 ${c.day||'?'} 日会自动发一封提醒到你的邮箱。</div><button class="btn" data-act="setup">去设置邮箱</button>`;
+  if(c.enabled===false)return `<h3>每年提醒邮件</h3><div class="mut">已关闭。可以在设置里打开。</div>`;
   const err=c.lastResult&&c.lastResult!=='ok'?`<div class="mut bad">最近一次自动发送失败：${esc(c.lastResult)}（有网时会自动重试）</div>`:'';
-  return `<h3>📧 每年提醒邮件</h3>
-    <div class="mut">下一封：<b style="color:var(--ink)">${c.nextAt?fmtDate(c.nextAt,true):'—'}</b><br>发到：${esc(c.to||c.email)}<br>${last}</div>${err}`;
+  return `<h3>每年提醒邮件</h3>${lg('下一封',c.nextAt?fmtDate(c.nextAt,true):'—')}${lg('发到',esc(c.to||c.email))}
+    ${c.lastSentAt?lg('上次发送',fmtDate(c.lastSentAt,true)+' 成功'):'<div class="mut" style="padding:8px 14px 0">还没发送过（可以先在设置里发一封测试邮件）</div>'}${err}`;
 }
 after.main=()=>{
   const c=cfg,death=deathTime(c);
@@ -157,17 +202,18 @@ after.main=()=>{
   const set=(id,v)=>{if(prev[id]===v)return;prev[id]=v;const el=$('#'+id);el.textContent=v;el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');};
   const tick=()=>{
     const now=Date.now(),r=remaining(now,death),age=wholeAge(c,now),af=ageFloat(c,now);
-    $('#lead').innerHTML=r.passed?`已经超过设定的 <b>${c.deathAge}</b> 岁，多出来`:`你 <b>${age}</b> 岁 · 距离 <b>${c.deathAge}</b> 岁还剩`;
+    $('#lead').innerHTML=`<small>你 ${age} 岁</small>`+(r.passed?`已经超过 ${c.deathAge} 岁，<br>多出来`:`距离 ${c.deathAge} 岁<br>还剩`);
     set('Y',String(r.years));set('M',String(r.months));set('D',String(r.days));set('h',pad(r.hours));set('m',pad(r.minutes));set('s',pad(r.seconds));
     const pct=Math.min(100,Math.max(0,af/c.deathAge*100));
-    $('#pct').textContent=pct.toFixed(4)+'%';$('#pbar').style.width=pct+'%';
+    $('#pct').textContent=pct.toFixed(4)+'%';$('#pbar').style.setProperty('--p',pct/100);
     const lived=Math.floor(af*365.2425);
-    $('#facts').innerHTML=r.passed?`多活了 <b>${fmtN(r.totalDays)}</b> 天，每一天都是赚的。`
-      :`已经过了约 <b>${fmtN(lived)}</b> 天 · 还剩约 <b>${fmtN(r.totalDays)}</b> 天 · 约 <b>${fmtN(Math.floor(r.totalDays/7))}</b> 个周末`;
+    $('#facts').innerHTML=r.passed?`<div class="lead-n">多活了 ${fmtN(r.totalDays)} 天，每一天都是赚的。</div>`+lg('已经过了',`约 ${fmtN(lived)} 天`)
+      :lg('已经过了',`约 ${fmtN(lived)} 天`)+lg('还剩',`约 ${fmtN(r.totalDays)} 天`)+lg('周末',`约 ${fmtN(Math.floor(r.totalDays/7))} 个`);
     if(prev.age!==age){prev.age=age;yb.querySelectorAll('.y').forEach((el,i)=>{el.className='y'+(i<age?' on':i===age?' now':'');});
       $('#ycap').textContent=r.passed?'':`剩 ${Math.max(0,c.deathAge-age)} 格`;}
   };
   tick();timer=setInterval(tick,1000);
+  if(String(prev.Y).length>2)$('.fig').classList.add('xl');
 };
 
 // ---------- 设置 ----------
@@ -176,23 +222,24 @@ V.setup=()=>{
   const month=c.month||d.getMonth()+1,day=c.day||d.getDate();
   const opts=(n,from,sel)=>Array.from({length:n},(_,i)=>i+from).map(v=>`<option value="${v}" ${v===sel?'selected':''}>${v}</option>`).join('');
   return `<div class="scr">
-  <div class="top">${first?'':'<button class="ib" data-act="main" aria-label="返回">‹</button>'}<h1>${first?'设定你的<i>倒计时</i>':'设置'}</h1></div>
-  ${first?'<div class="mut">填两个数字就能开始。邮箱可以现在填，也可以以后再填。</div>':''}
-  <div class="row"><div><label>现在几岁</label><input id="age" type="number" inputmode="numeric" min="1" max="120" value="${c.age||''}" placeholder="30"></div>
-    <div><label>倒数到几岁</label><input id="deathAge" type="number" inputmode="numeric" min="2" max="150" value="${c.configured?c.deathAge:''}" placeholder="80"></div></div>
+  <div class="top">${first?'<h1>死亡倒计时</h1>':'<button class="ib back" data-act="main" aria-label="返回">‹ 返回</button><h1></h1>'}</div>
+  <h2 class="hd" style="margin-top:22px">${first?'设定你的<br>倒计时':'设置'}</h2>
+  ${first?'<div class="mut" style="margin-top:14px">填两个数字就能开始。邮箱可以现在填，也可以以后再填。</div>':''}
+  <div class="ages"><div class="f"><label for="age">现在几岁</label><input id="age" type="number" inputmode="numeric" min="1" max="120" value="${c.age||''}" placeholder="30"></div>
+    <div class="f"><label for="deathAge">倒数到几岁</label><input id="deathAge" type="number" inputmode="numeric" min="2" max="150" value="${c.configured?c.deathAge:''}" placeholder="80"></div></div>
   ${c.configured?`<div class="mut">倒计时从 ${fmtDate(c.setupAt,true)} 开始算。只有改了这两个年龄，才会从现在重新开始算。</div>`:''}
-  <div class="card"><h3>📧 每年发提醒到 Gmail</h3>
+  <div class="sec"><h3>每年发提醒到 Gmail</h3>
     <div class="sw" data-act="toggle"><div class="tx">每年发送提醒邮件</div><span class="tg ${c.enabled===false?'':'on'}" id="en"></span></div>
-    <div><label>Gmail 邮箱（用它来发信）</label><input id="email" type="email" autocomplete="email" placeholder="you@gmail.com" value="${esc(c.email||'')}"></div>
-    <div><label>应用专用密码（16 位，不是 Gmail 登录密码）</label><input id="pass" type="password" autocomplete="off" placeholder="${c.hasPass?'已保存，不改就留空':'xxxx xxxx xxxx xxxx'}"></div>
-    <div><label>收件邮箱（可不填，默认发给自己）</label><input id="to" type="email" placeholder="${esc(c.email||'默认同上')}" value="${esc(c.to||'')}"></div>
-    <div><label>每年哪一天发（当天上午 9 点）</label><div class="row"><select id="month">${opts(12,1,month)}</select><select id="day">${opts(31,1,day)}</select></div></div>
-    <div><label>写给自己的话（会写进每年的邮件，可不填）</label><textarea id="note" placeholder="比如：今年想做完的三件事……">${esc(c.note||'')}</textarea></div>
+    <div class="f"><label for="email">Gmail 邮箱（用它来发信）</label><input id="email" type="email" autocomplete="email" placeholder="you@gmail.com" value="${esc(c.email||'')}"></div>
+    <div class="f"><label for="pass">应用专用密码（16 位，不是 Gmail 登录密码）</label><input id="pass" type="password" autocomplete="off" placeholder="${c.hasPass?'已保存，不改就留空':'xxxx xxxx xxxx xxxx'}"></div>
+    <div class="f"><label for="to">收件邮箱（可不填，默认发给自己）</label><input id="to" type="email" placeholder="${esc(c.email||'默认同上')}" value="${esc(c.to||'')}"></div>
+    <div class="row"><div class="f"><label for="month">每年哪一天发 · 月</label><select id="month">${opts(12,1,month)}</select></div><div class="f"><label for="day">日（当天上午 9 点）</label><select id="day">${opts(31,1,day)}</select></div></div>
+    <div class="f"><label for="note">写给自己的话（会写进每年的邮件，可不填）</label><textarea id="note" placeholder="比如：今年想做完的三件事……">${esc(c.note||'')}</textarea></div>
   </div>
   <div id="msg"></div>
-  <button class="btn red" data-act="save">${first?'开始倒计时':'保存'}</button>
+  <button class="btn pri" data-act="save">${first?'开始倒计时':'保存'}</button>
   <button class="btn" data-act="test">保存并发一封测试邮件</button>
-  <div class="card"><h3>怎么拿到“应用专用密码”？</h3>
+  <div class="sec"><h3>怎么拿到“应用专用密码”？</h3>
     <ol class="steps"><li>打开 Google 账号 → 安全性 → 开启<b>两步验证</b>（必须先开）。</li>
       <li>打开 <a href="#" data-act="open" data-url="https://myaccount.google.com/apppasswords">myaccount.google.com/apppasswords</a>，随便起个名字（如“死亡倒计时”）→ 创建。</li>
       <li>把显示的 16 位密码复制到上面。它只能用来发邮件，随时可以在同一页删掉。</li></ol>
@@ -223,7 +270,7 @@ const ACT={
     if(!o.email){msg('先填 Gmail 邮箱');return;}if(!o.pass&&!cfg.hasPass){msg('先填应用专用密码');return;}
     const r=saveCfg(o);if(r!=='ok'){msg(esc(r));return;}cfg=loadCfg();
     el.disabled=true;el.innerHTML='<span class="spin"></span> 正在发送…';msg('');
-    try{await sendTest();vib(40);msg(`✅ 已发出，去 ${esc(o.to||o.email)} 的收件箱看看（没看到的话查一下垃圾邮件）。`,'g');}
+    try{await sendTest();vib(40);msg(`已发出，去 ${esc(o.to||o.email)} 的收件箱看看（没看到的话查一下垃圾邮件）。`,'g');}
     catch(e){msg(esc(e.message));}
     el.disabled=false;el.textContent='保存并发一封测试邮件';$('#pass').value='';$('#pass').placeholder='已保存，不改就留空';},
 };

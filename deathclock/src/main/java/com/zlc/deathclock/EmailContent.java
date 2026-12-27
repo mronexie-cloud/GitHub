@@ -74,10 +74,10 @@ final class EmailContent {
         h.append("<div style=\"margin:22px 0 6px;font-size:13px;color:#aaa\">人生进度 ")
                 .append(String.format(Locale.CHINA, "%.1f%%", pct)).append("</div>");
         h.append("<div style=\"height:10px;background:#222;border-radius:99px;overflow:hidden\"><div style=\"height:10px;width:")
-                .append(String.format(Locale.US, "%.1f", pct)).append("%;background:#ff3b30\"></div></div>");
+                .append(String.format(Locale.US, "%.1f", pct)).append("%;background:#ffffff\"></div></div>");
         h.append("<p style=\"font-size:18px;margin:26px 0 0;color:#fff\">").append(esc(line)).append("</p>");
         if (!n.isEmpty()) {
-            h.append("<div style=\"margin-top:20px;padding:14px 16px;border-left:3px solid #ff3b30;background:#111;color:#ddd\">")
+            h.append("<div style=\"margin-top:20px;padding:14px 16px;border-left:3px solid #ffffff;background:#111;color:#ddd\">")
                     .append("<div style=\"font-size:12px;color:#888\">你写给自己的话</div>")
                     .append(esc(n).replace("\n", "<br>")).append("</div>");
         }
