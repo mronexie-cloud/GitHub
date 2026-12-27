@@ -4,8 +4,8 @@ package com.zlc.kabao.nat;
 final class Kinds {
     static final String[] IDS = {"debit", "credit", "invest", "wallet", "crypto"};
     static final String[] NAMES = {"儲蓄卡", "信用卡", "理財投資", "電子錢包", "加密貨幣"};
-    static final int[] COLORS_DARK = {0xFF3B7BFF, 0xFFFF8A7A, 0xFF6FE3A5, 0xFFF5B754, 0xFFB48CFF};
-    static final int[] COLORS_LIGHT = {0xFF2F6BF0, 0xFFD2483A, 0xFF2BB673, 0xFFE9A23B, 0xFF9B6BF2};
+    static final int[] COLORS_DARK = {0xFFFFFFFF, 0xFFFFD3CB, 0xFFB9E3FF, 0xFF78C2F2, 0xFF4FA3E6};   // white and light-blue tones; credit (debt) keeps a soft red
+    static final int[] COLORS_LIGHT = {0xFF12305F, 0xFFB23A2C, 0xFF3E79B8, 0xFF7FB3E0, 0xFFB7D7F2};
     static int[] COLORS = COLORS_DARK;
     static int idx(String k) { for (int i = 0; i < IDS.length; i++) if (IDS[i].equals(k)) return i; return 0; }
     static String name(String k) { return NAMES[idx(k)]; }

@@ -78,7 +78,7 @@ final class BillSheet {
             TextView e = Ui.text(a, 14, Ui.sub, false); e.setGravity(Gravity.CENTER);
             e.setText("沒有找到可以匯入的賬單。\n可以試試銀行 App 匯出的 Excel、CSV 或 PDF，或賬單頁面的截圖。");
             e.setLineSpacing(0, 1.3f); b.addView(e, Ui.lpm(-1, -2, 0, 40, 0, 10));
-            for (String n : notes) { TextView t = Ui.text(a, 12, 0xFFC2410C, false); t.setText(n); b.addView(t, Ui.lpm(-1, -2, 0, 6, 0, 0)); }
+            for (String n : notes) { TextView t = Ui.text(a, 12, Ui.red, false); t.setText(n); b.addView(t, Ui.lpm(-1, -2, 0, 6, 0, 0)); }
             return;
         }
         int on = 0, dups = 0; double inc = 0, exp = 0;
@@ -88,16 +88,16 @@ final class BillSheet {
         s1.setText("收入 " + Store.money(inc) + " · 支出 " + Store.money(exp) + (dups > 0 ? " · " + dups + " 筆可能已經記過，沒有勾選" : "")
             + (l4 != null ? "\n賬單裡的卡號尾號：" + l4 + (matched ? "，已自動選好這張卡" : "，卡包裡沒有這張卡") : ""));
         s1.setLineSpacing(0, 1.3f); top.addView(s1);
-        for (String n : notes) { TextView t = Ui.text(a, 12, 0xFFC2410C, false); t.setText(n); top.addView(t, Ui.lpm(-1, -2, 0, 6, 0, 0)); }
+        for (String n : notes) { TextView t = Ui.text(a, 12, Ui.red, false); t.setText(n); top.addView(t, Ui.lpm(-1, -2, 0, 6, 0, 0)); }
         b.addView(top);
         sh.label("記到哪張卡或賬戶");
         LinearLayout pick = Ui.row(a);
         for (Card c : Store.cards) {
             boolean sel = c.id.equals(card);
             LinearLayout chip = Ui.row(a); chip.setPadding(Ui.dp(8), Ui.dp(7), Ui.dp(12), Ui.dp(7));
-            chip.setBackground(sel ? Ui.round(Ui.accent, 16) : Ui.panel(Ui.glass, 16, true));
+            chip.setBackground(sel ? Ui.round(Ui.accent, 18) : Ui.outline(18));
             chip.addView(Ui.swatch(a, c, 18));
-            TextView t = Ui.text(a, 13, sel ? 0xFFFFFFFF : Ui.ink, sel); t.setText(c.bank + (c.isCard() && !c.last4.isEmpty() ? " " + c.last4 : "")); chip.addView(t, Ui.lpm(-2, -2, 7, 0, 0, 0));
+            TextView t = Ui.text(a, 13, sel ? Ui.onAccent : Ui.ink, sel); t.setText(c.bank + (c.isCard() && !c.last4.isEmpty() ? " " + c.last4 : "")); chip.addView(t, Ui.lpm(-2, -2, 7, 0, 0, 0));
             chip.setOnClickListener(v -> { card = c.id; markDups(); draw(); });
             pick.addView(chip, Ui.lpm(-2, -2, 0, 0, 8, 0));
         }
@@ -115,7 +115,7 @@ final class BillSheet {
         LinearLayout list = Ui.section(a, null, null);
         for (int i = 0; i < Math.min(500, rows.size()); i++) {
             Row x = rows.get(i);
-            TextView ck = Ui.text(a, 14, 0xFFFFFFFF, true); ck.setGravity(Gravity.CENTER); ck.setText(x.on ? "✓" : "");
+            TextView ck = Ui.text(a, 14, Ui.onAccent, true); ck.setGravity(Gravity.CENTER); ck.setText(x.on ? "✓" : "");
             ck.setBackground(Ui.round(x.on ? Ui.accent : Ui.well, 13)); ck.setLayoutParams(Ui.lp(Ui.dp(26), Ui.dp(26)));
             ck.setOnClickListener(v -> { x.on = !x.on; x.touched = true; v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); draw(); });
             boolean in = "income".equals(x.kind);

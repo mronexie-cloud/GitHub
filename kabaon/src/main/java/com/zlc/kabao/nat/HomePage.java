@@ -30,20 +30,24 @@ final class HomePage {
 
     private void build() {
         Context c = a; body.removeAllViews();
-        body.addView(a.header("資產", new String[]{"eye", "gear"}, new Runnable[]{a::toggleHide, a::openSettings}));
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        String hsub = (now.get(java.util.Calendar.MONTH) + 1) + "月" + now.get(java.util.Calendar.DAY_OF_MONTH) + "日 · " + Store.cards.size() + " 個賬戶";
+        body.addView(a.header("資產", hsub, new String[]{"eye"}, new Runnable[]{a::toggleHide}));
         double[] T = Store.totals();
         // net worth first: the big figure, this month's balance, assets and debt
         double[] M0 = Store.month(Store.ymNow());
-        LinearLayout net = Ui.section(c, null, null); net.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(18), Ui.dp(16));
-        TextView nk = Ui.text(c, 13, Ui.sub, false); nk.setText("淨資產"); net.addView(nk);
-        TextView nv = Ui.line1(c, 34, Ui.ink, true); nv.setText(Store.money(T[2])); net.addView(nv, Ui.lpm(-1, -2, 0, 6, 0, 0));
+        LinearLayout net = Ui.section(c, null, null); net.setPadding(Ui.dp(16), Ui.dp(16), Ui.dp(16), Ui.dp(16));
+        TextView nk = Ui.text(c, 12, Ui.faint, false); nk.setText("淨資產"); nk.setLetterSpacing(0.04f); net.addView(nk);
+        TextView nv = Ui.line1(c, 38, Ui.ink, true); nv.setText(Store.money(T[2])); net.addView(nv, Ui.lpm(-1, -2, 0, 6, 0, 0));
         double left0 = M0[0] - M0[1];
         TextView nb = Ui.text(c, 13, left0 >= 0 ? Ui.green : Ui.red, true); nb.setText("本月結餘 " + Store.moneySigned(left0)); net.addView(nb, Ui.lpm(-2, -2, 0, 6, 0, 0));
+        body.addView(net, Ui.lpm(-1, -2, 0, 0, 0, 10));
+        // three tiles: assets, debt, this month's spending
         LinearLayout tot = Ui.row(c);
         tot.addView(kv2("總資產", Store.money(T[0]), Ui.ink), Ui.lpw(1));
-        tot.addView(kv2("總負債", Store.money(-T[1]), Ui.red), Ui.lpw(1));
-        net.addView(tot, Ui.lpm(-1, -2, 0, 14, 0, 0));
-        body.addView(net, Ui.lpm(-1, -2, 0, 0, 0, 12));
+        tot.addView(kv2("總負債", Store.money(-T[1]), Ui.red), new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(Ui.dp(10), 0, 0, 0); }});
+        tot.addView(kv2("本月支出", Store.money(M0[1]), Ui.ink), new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(Ui.dp(10), 0, 0, 0); }});
+        body.addView(tot, Ui.lpm(-1, -2, 0, 0, 0, 10));
         // the asset ring with its legend beside it
         List<Integer> ks = new ArrayList<>();
         for (int i = 0; i < Kinds.IDS.length; i++) if (Kinds.asset(Kinds.IDS[i]) && T[3 + i] > 0) ks.add(i);
@@ -76,7 +80,7 @@ final class HomePage {
             for (int i = 0; i < Math.min(4, cr.size()); i++) {
                 Card x = cr.get(i); int d = Store.daysUntil(x.due);
                 LinearLayout r = Ui.listRow(c, Ui.swatch(c, x, 26), x.title(), (x.last4.isEmpty() ? "" : x.last4 + " · ") + "每月 " + x.due + " 號還款",
-                    Store.money(x.bal), Ui.ink, d == 0 ? "今天還款" : "還有 " + d + " 天", d <= 3 ? Ui.red : d <= 7 ? 0xFFC98B2E : Ui.sub);
+                    Store.money(x.bal), Ui.ink, d == 0 ? "今天還款" : "還有 " + d + " 天", d <= 3 ? Ui.red : Ui.sub);
                 r.setOnClickListener(vv -> a.openCard(x));
                 rep.addView(r);
             }
@@ -110,9 +114,9 @@ final class HomePage {
     }
 
     private View kv2(String k, String v, int color) {
-        LinearLayout b = Ui.col(a);
-        TextView kt = Ui.text(a, 12.5f, Ui.sub, false); kt.setText(k);
-        TextView vt = Ui.line1(a, 18, color, true); vt.setText(v);
+        LinearLayout b = Ui.col(a); b.setBackground(Ui.veil(22)); b.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(10), Ui.dp(12));
+        TextView kt = Ui.text(a, 12, Ui.faint, false); kt.setText(k);
+        TextView vt = Ui.line1(a, 17, color, true); vt.setText(v); if (android.os.Build.VERSION.SDK_INT >= 26) vt.setAutoSizeTextTypeUniformWithConfiguration(11, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         b.addView(kt); b.addView(vt, Ui.lpm(-1, -2, 0, 5, 0, 0));
         return b;
     }
@@ -154,11 +158,11 @@ final class HomePage {
             b.setPadding(0, Ui.dp(8), 0, Ui.dp(8));
             boolean on = i == wsel;
             b.setBackground(on ? Ui.round(Ui.accent, 14) : Ui.panel(0x00000000, 14, true));
-            TextView w = Ui.text(a, 11, on ? 0xFFFFFFFF : Ui.sub, false); w.setText(i == 0 ? "今天" : "週" + wk[d.get(Calendar.DAY_OF_WEEK) - 1]);
-            TextView dn = Ui.text(a, 17, on ? 0xFFFFFFFF : Ui.ink, true); dn.setText(String.valueOf(day));
+            TextView w = Ui.text(a, 11, on ? Ui.onAccent : Ui.sub, false); w.setText(i == 0 ? "今天" : "週" + wk[d.get(Calendar.DAY_OF_WEEK) - 1]);
+            TextView dn = Ui.text(a, 17, on ? Ui.onAccent : Ui.ink, true); dn.setText(String.valueOf(day));
             LinearLayout dots = Ui.row(a); dots.setGravity(Gravity.CENTER);
             for (int j = 0; j < Math.min(3, L.size()); j++) {
-                View dot = new View(a); dot.setBackground(Ui.round("還款".equals(L.get(j)[1]) ? Ui.red : 0xFF8A8A92, 3));
+                View dot = new View(a); dot.setBackground(Ui.round("還款".equals(L.get(j)[1]) ? (on ? 0xFFB23A2C : Ui.red) : (on ? Ui.onAccent : Ui.faint), 3));
                 dots.addView(dot, Ui.lpm(Ui.dp(5), Ui.dp(5), 1, 0, 1, 0));
             }
             b.addView(w); b.addView(dn, Ui.lpm(-2, -2, 0, 5, 0, 4)); b.addView(dots, Ui.lp(-2, Ui.dp(5)));

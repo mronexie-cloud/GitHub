@@ -54,11 +54,8 @@ final class BarsView extends View {
                 float h = (float) (vals[i] / mx) * (H - Ui.dp(4)) * grow;
                 float x = i * slot + (slot - bw) / 2, hh = Math.max(Ui.dp(3), h);
                 if (i == lit && vals[i] > 0) {
-                    p.setShader(null); p.setColor(Ui.accent); p.setAlpha(60);            // soft glow
-                    cv.drawRoundRect(x - bw * .5f, H - hh - bw * .3f, x + bw * 1.5f, H, bw, bw, p);
-                    p.setAlpha(255);
-                    p.setShader(new LinearGradient(0, H - hh, 0, H, Ui.lighten(Ui.accent, .35f), Ui.accent, Shader.TileMode.CLAMP));
-                } else { p.setShader(null); p.setColor(Ui.accent); p.setAlpha(vals[i] > 0 ? 72 : 36); }
+                    p.setShader(null); p.setColor(Ui.accent); p.setAlpha(255);          // the peak (or picked) day is solid
+                } else { p.setShader(null); p.setColor(Ui.accent); p.setAlpha(vals[i] > 0 ? 77 : 38); }
                 cv.drawRoundRect(x, H - hh, x + bw, H, bw / 2, bw / 2, p);
             }
             p.setShader(null);

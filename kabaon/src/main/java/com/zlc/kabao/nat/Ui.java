@@ -11,35 +11,68 @@ import android.widget.*;
 /** Colours and small building blocks shared by all screens. */
 final class Ui {
     static boolean dark;
-    static int bg, glass, well, ink, sub, faint, tint, red, green, line, accent, accentText, edge;
+    static int bg, glass, well, ink, sub, faint, tint, red, green, line, accent, accentText, edge, onAccent, edgeTop, edgeBottom;
     static float density = 1;
+    static final android.graphics.Typeface MEDIUM = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL);
 
     static void init(Context c, boolean d) {
         dark = d; density = c.getResources().getDisplayMetrics().density;
-        // 2.1 deep blue look. Text colours checked for contrast: on the dark panel (#0F1832) white 17.5:1,
-        // sub #A9B4CC 8.4:1, faint #8E9AB8 6.2:1, green 11:1, red 7.7:1, blue text #7FA8FF 7.5:1;
-        // on white: sub #5A6782 5.7:1, green #167A4C 5.4:1, red #B83A2E 5.7:1, blue #2457D6 6.2:1.
-        bg = d ? 0xFF070A16 : 0xFFEEF2FA;
-        glass = d ? 0xFF0F1832 : 0xFFFFFFFF;          // panels
-        well = d ? 0xFF132042 : 0xFFE3E9F5;           // buttons, wells
-        ink = d ? 0xFFFFFFFF : 0xFF121A2E;
-        sub = d ? 0xFFA9B4CC : 0xFF5A6782;
-        faint = d ? 0xFF8E9AB8 : 0xFF6B7891;
-        accent = d ? 0xFF3B7BFF : 0xFF2F6BF0;         // fills (white text on it)
-        accentText = d ? 0xFF7FA8FF : 0xFF2457D6;     // blue text
+        // 2.2 "Fathom Veil" deep-sea blue: see-through white panels with a fading 1 dp edge, white text in three strengths.
+        // Contrast on a panel at the brightest spot (top left, under the glow): white 5.7:1, 90% 5.0:1, 84% 4.7:1,
+        // green #A6FFD0 4.8:1, red #FFD3CB 4.5:1. Light: navy #12305F 12:1, sub #3D557D 7.2:1, faint #4E6488 5.7:1,
+        // green #137A4A 5.1:1, red #B23A2C 5.7:1, link #1F5A9E 6.0:1.
+        bg = d ? 0xFF17488A : 0xFFE1ECF8;
+        glass = d ? 0x1AFFFFFF : 0xB8FFFFFF;          // panels (veils)
+        well = d ? 0x1FFFFFFF : 0xC0FFFFFF;           // round buttons
+        ink = d ? 0xFFFFFFFF : 0xFF12305F;
+        sub = d ? 0xE6FFFFFF : 0xFF3D557D;
+        faint = d ? 0xD6FFFFFF : 0xFF4E6488;
+        accent = d ? 0xFFFFFFFF : 0xFF12305F;         // the one picked thing: a white capsule (navy in light mode)
+        onAccent = d ? 0xFF12305F : 0xFFFFFFFF;       // text and icons on it
+        accentText = d ? 0xFFFFFFFF : 0xFF1F5A9E;
         tint = accentText;
-        red = d ? 0xFFFF8A7A : 0xFFB83A2E;
-        green = d ? 0xFF6FE3A5 : 0xFF167A4C;
-        line = d ? 0x2982A5FF : 0x14121A2E;
-        edge = d ? 0x2982A5FF : 0xFFDCE3F0;           // thin panel edge
+        red = d ? 0xFFFFD3CB : 0xFFB23A2C;
+        green = d ? 0xFFA6FFD0 : 0xFF137A4A;
+        line = d ? 0x1FFFFFFF : 0x1A12305F;
+        edge = d ? 0x42FFFFFF : 0x2912305F;           // outline of round buttons and chips
+        edgeTop = d ? 0x4DFFFFFF : 0xFFFFFFFF;        // panel edge fades from this ...
+        edgeBottom = d ? 0x12FFFFFF : 0x1A12305F;     // ... to this
     }
+
+    /** a see-through panel whose 1 dp edge fades from top to bottom; drawn only when the view redraws */
+    static final class Veil extends Drawable {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF(); private final float rad; private final int top, bottom;
+        Veil(int color, float radiusPx, int top, int bottom) {
+            fill.setColor(color); rad = radiusPx; this.top = top; this.bottom = bottom;
+            stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeWidth(Math.max(1, dp(1)));
+        }
+        @Override protected void onBoundsChange(Rect b) {
+            stroke.setShader(new LinearGradient(0, b.top, 0, b.bottom, top, bottom, Shader.TileMode.CLAMP));
+        }
+        @Override public void draw(Canvas c) {
+            float h = stroke.getStrokeWidth() / 2; r.set(getBounds()); r.inset(h, h);
+            float rr = Math.min(rad, Math.min(r.width(), r.height()) / 2);
+            c.drawRoundRect(r, rr, rr, fill); c.drawRoundRect(r, rr, rr, stroke);
+        }
+        @Override public void getOutline(Outline o) { o.setRoundRect(getBounds(), Math.min(rad, Math.min(getBounds().width(), getBounds().height()) / 2f)); }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(ColorFilter f) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    static Drawable veil(float radiusDp) { return new Veil(glass, dp(radiusDp), edgeTop, edgeBottom); }
+    /** a round glass button: white 12% with a white 26% outline */
+    static GradientDrawable glassCircle() { GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setColor(well); g.setStroke(Math.max(1, dp(1)), edge); return g; }
+    /** an outlined capsule (chips) */
+    static GradientDrawable outline(float radiusDp) { GradientDrawable g = round(0x00000000, radiusDp); g.setStroke(Math.max(1, dp(1)), dark ? 0x47FFFFFF : 0x3812305F); return g; }
 
     static int dp(float v) { return Math.round(v * density); }
 
     static TextView text(Context c, float sp, int color, boolean bold) {
         TextView t = new TextView(c);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        if (bold) t.setTypeface(MEDIUM);            // the style uses regular and medium weights only
         t.setIncludeFontPadding(false);
         return t;
     }
@@ -53,7 +86,8 @@ final class Ui {
     }
 
     /** a rounded panel with a soft press highlight */
-    static GradientDrawable edged(int color, float radiusDp) {
+    static Drawable edged(int color, float radiusDp) {
+        if (color == glass) return veil(radiusDp);
         GradientDrawable g = round(color, radiusDp); g.setStroke(Math.max(1, dp(1)), edge); return g;
     }
 
@@ -62,22 +96,22 @@ final class Ui {
 
     static Drawable pageBg() {
         GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            dark ? new int[]{0xFF0B1126, 0xFF070A16, 0xFF05070E} : new int[]{0xFFEEF2FA, 0xFFE9EEF8, 0xFFE6EBF6});
-        GradientDrawable glow = new GradientDrawable();
+            dark ? new int[]{0xFF13517F, 0xFF17488A, 0xFF1F3E7C} : new int[]{0xFFEAF4FC, 0xFFE1ECF8, 0xFFD9E4F4});
+        GradientDrawable glow = new GradientDrawable();       // soft light, top left
         glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        glow.setColors(dark ? new int[]{0x734078FF, 0x004078FF} : new int[]{0x385082FF, 0x005082FF});
-        glow.setGradientRadius(dp(330)); glow.setGradientCenter(0.85f, 0.0f);
-        GradientDrawable glow2 = new GradientDrawable();
-        glow2.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        glow2.setColors(dark ? new int[]{0x382850C8, 0x002850C8} : new int[]{0x00000000, 0x00000000});
-        glow2.setGradientRadius(dp(300)); glow2.setGradientCenter(0.0f, 0.62f);
-        return new LayerDrawable(new Drawable[]{base, glow, glow2});
+        glow.setColors(dark ? new int[]{0x3D3C8FC4, 0x003C8FC4} : new int[]{0x7378BEEB, 0x0078BEEB});
+        glow.setGradientRadius(dp(430)); glow.setGradientCenter(0f, 0f);
+        GradientDrawable shade = new GradientDrawable();      // darker, bottom right
+        shade.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        shade.setColors(dark ? new int[]{0x8C1C3379, 0x001C3379} : new int[]{0x00000000, 0x00000000});
+        shade.setGradientRadius(dp(470)); shade.setGradientCenter(1f, 1f);
+        return new LayerDrawable(new Drawable[]{base, glow, shade});
     }
 
     static Drawable panel(int color, float radiusDp, boolean pressable) {
-        GradientDrawable g = color == glass ? edged(color, radiusDp) : round(color, radiusDp);
+        Drawable g = color == glass ? veil(radiusDp) : round(color, radiusDp);
         if (!pressable) return g;
-        return new RippleDrawable(android.content.res.ColorStateList.valueOf(dark ? 0x22FFFFFF : 0x14000000), g, round(0xFFFFFFFF, radiusDp));
+        return new RippleDrawable(android.content.res.ColorStateList.valueOf(dark ? 0x22FFFFFF : 0x1412305F), g, round(0xFFFFFFFF, radiusDp));
     }
 
     static LinearLayout col(Context c) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }
@@ -90,11 +124,11 @@ final class Ui {
     /** section panel with a title and a right-side note */
     static LinearLayout section(Context c, String title, String note) {
         LinearLayout s = col(c);
-        s.setBackground(edged(glass, 22));
-        s.setPadding(dp(18), dp(16), dp(18), dp(14));
+        s.setBackground(veil(24));
+        s.setPadding(dp(16), dp(16), dp(16), dp(14));
         if (title != null) {
             LinearLayout h = row(c);
-            TextView t = text(c, 16, ink, true); t.setText(title);
+            TextView t = text(c, 13, faint, false); t.setText(title); t.setLetterSpacing(0.04f);
             h.addView(t, lpw(1));
             if (note != null) { TextView n = text(c, 13, sub, false); n.setText(note); h.addView(n); }
             s.addView(h, lpm(-1, -2, 0, 0, 0, 10));
@@ -129,7 +163,7 @@ final class Ui {
     /** a list row: swatch, title + subtitle, amount (and an optional badge under it) */
     static LinearLayout listRow(Context c, View lead, String t1, String t2, String amt, int amtColor, String badge, int badgeColor) {
         LinearLayout r = row(c);
-        r.setPadding(dp(2), dp(10), dp(2), dp(10));
+        r.setPadding(dp(2), dp(11), dp(2), dp(11));
         r.setBackground(panel(0x00000000, 12, true));
         if (lead != null) r.addView(lead);
         LinearLayout mid = col(c);
@@ -141,7 +175,7 @@ final class Ui {
         if (amt != null) { TextView m = line1(c, 15, amtColor, true); m.setText(amt); right.addView(m); }
         if (badge != null) {
             TextView bd = text(c, 11, badgeColor, true); bd.setText(badge);
-            bd.setPadding(dp(7), dp(3), dp(7), dp(3)); bd.setBackground(round((badgeColor & 0x00FFFFFF) | 0x1F000000, 8));
+            bd.setPadding(dp(7), dp(2), dp(7), dp(2)); GradientDrawable bg2 = round(0x00000000, 9); bg2.setStroke(Math.max(1, dp(1)), (badgeColor & 0x00FFFFFF) | 0x99000000); bd.setBackground(bg2);
             right.addView(bd, lpm(-2, -2, 0, 5, 0, 0));
         }
         r.addView(right);

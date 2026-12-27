@@ -87,11 +87,11 @@ final class RecordSheet {
         for (String n : L) {
             boolean on = n.equals(cat);
             LinearLayout b = Ui.col(a); b.setGravity(Gravity.CENTER); b.setPadding(0, Ui.dp(6), 0, Ui.dp(6));
-            TextView dot = Ui.text(a, 15, on ? 0xFFFFFFFF : Cats.color(kind, n), true); dot.setText(n.substring(0, 1)); dot.setGravity(Gravity.CENTER);
+            TextView dot = Ui.text(a, 15, on ? Ui.onAccent : Ui.ink, false); dot.setText(n.substring(0, 1)); dot.setGravity(Gravity.CENTER);
             int col = Cats.color(kind, n);
-            android.graphics.drawable.GradientDrawable dg = new android.graphics.drawable.GradientDrawable(); dg.setShape(android.graphics.drawable.GradientDrawable.OVAL); dg.setColor(on ? col : (col & 0x00FFFFFF) | 0x33000000); dot.setBackground(dg);
+            android.graphics.drawable.GradientDrawable dg = Ui.glassCircle(); if (on) { dg.setColor(Ui.accent); dg.setStroke(0, 0); } dot.setBackground(dg);
             TextView t = Ui.text(a, 12, on ? Ui.ink : Ui.sub, on); t.setText(n);
-            b.addView(dot, Ui.lp(Ui.dp(40), Ui.dp(40))); b.addView(t, Ui.lpm(-2, -2, 0, 5, 0, 0));
+            b.addView(dot, Ui.lp(Ui.dp(44), Ui.dp(44))); b.addView(t, Ui.lpm(-2, -2, 0, 5, 0, 0));
             b.setOnClickListener(v -> { cat = n; v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); drawCats(); });
             g.addView(b, new GridLayout.LayoutParams() {{ width = cw; }});
         }
@@ -105,9 +105,9 @@ final class RecordSheet {
         for (Card c : Store.cards) {
             boolean on = c.id.equals(sel);
             LinearLayout chip = Ui.row(a); chip.setPadding(Ui.dp(8), Ui.dp(7), Ui.dp(12), Ui.dp(7));
-            chip.setBackground(on ? Ui.round(Ui.accent, 16) : Ui.panel(Ui.glass, 16, true));
+            chip.setBackground(on ? Ui.round(Ui.accent, 18) : Ui.outline(18));
             View sw = Ui.swatch(a, c, 18); chip.addView(sw);
-            TextView t = Ui.text(a, 13, on ? 0xFFFFFFFF : Ui.ink, on); t.setText(c.bank + (c.isCard() && !c.last4.isEmpty() ? " " + c.last4 : ""));
+            TextView t = Ui.text(a, 13, on ? Ui.onAccent : Ui.ink, on); t.setText(c.bank + (c.isCard() && !c.last4.isEmpty() ? " " + c.last4 : ""));
             chip.addView(t, Ui.lpm(-2, -2, 7, 0, 0, 0));
             chip.setOnClickListener(v -> { if (first) card = c.id; else to = c.id; v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); drawPick(box, first); });
             r.addView(chip, Ui.lpm(-2, -2, 0, 0, 8, 0));
@@ -120,8 +120,8 @@ final class RecordSheet {
         GridLayout g = new GridLayout(a); g.setColumnCount(4);
         int cw = (a.getResources().getDisplayMetrics().widthPixels - Ui.dp(36)) / 4;
         for (String k : K) {
-            TextView b = Ui.text(a, "完成".equals(k) ? 17 : 21, "完成".equals(k) ? 0xFFFFFFFF : Ui.ink, true); b.setText(k); b.setGravity(Gravity.CENTER);
-            b.setBackground("完成".equals(k) ? Ui.round(Ui.accent, 14) : Ui.panel(Ui.glass, 14, true));
+            TextView b = Ui.text(a, "完成".equals(k) ? 17 : 21, "完成".equals(k) ? Ui.onAccent : Ui.ink, "完成".equals(k)); b.setText(k); b.setGravity(Gravity.CENTER);
+            b.setBackground("完成".equals(k) ? Ui.round(Ui.accent, 18) : Ui.panel(Ui.well, 18, true));
             GridLayout.LayoutParams p = new GridLayout.LayoutParams(); p.width = cw - Ui.dp(8); p.height = Ui.dp(52); p.setMargins(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
             if ("完成".equals(k)) { p.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 2); p.height = Ui.dp(112); }
             b.setOnClickListener(v -> key(k, v));

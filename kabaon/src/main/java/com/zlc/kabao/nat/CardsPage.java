@@ -18,6 +18,7 @@ final class CardsPage {
     private int builtAt = -1;
     private final LinearLayout seg;
     private final View ind;
+    private final TextView hsub;
     private static final String[][] TYPES = {{"all", "全部"}, {"debit", "儲蓄卡"}, {"credit", "信用卡"}, {"wallet", "錢包"}, {"invest", "投資"}, {"crypto", "加密"}};
 
     CardsPage(MainActivity a) {
@@ -25,10 +26,12 @@ final class CardsPage {
         view = new ScrollView(a); view.setVerticalScrollBarEnabled(false);
         body = Ui.col(a); body.setPadding(Ui.dp(16), 0, Ui.dp(16), Ui.dp(150));
         view.addView(body);
-        body.addView(a.header("卡包", new String[]{"stack", "grid"}, new Runnable[]{() -> a.openPile(), () -> a.openWall()}));
+        View hdr = a.header("卡包", "", new String[]{"stack", "grid"}, new Runnable[]{() -> a.openPile(), () -> a.openWall()});
+        hsub = (TextView) ((LinearLayout) ((LinearLayout) hdr).getChildAt(0)).getChildAt(1);
+        body.addView(hdr);
         // search
-        LinearLayout sb = Ui.row(a); sb.setBackground(Ui.edged(Ui.glass, 22)); sb.setPadding(Ui.dp(14), 0, Ui.dp(10), 0);
-        sb.addView(new Icon(a, "search", Ui.sub), Ui.lp(Ui.dp(18), Ui.dp(18)));
+        LinearLayout sb = Ui.row(a); sb.setBackground(Ui.veil(22)); sb.setPadding(Ui.dp(16), 0, Ui.dp(10), 0);
+        sb.addView(new Icon(a, "search", Ui.faint), Ui.lp(Ui.dp(16), Ui.dp(16)));
         EditText et = new EditText(a); et.setHint("搜尋銀行、卡名、後四位"); et.setHintTextColor(Ui.faint); et.setTextColor(Ui.ink);
         et.setBackground(null); et.setSingleLine(true); et.setTextSize(15); et.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         et.addTextChangedListener(new TextWatcher() {
@@ -40,10 +43,9 @@ final class CardsPage {
         body.addView(sb, Ui.lpm(-1, -2, 0, 0, 0, 12));
         // category bar with a highlight that slides to the picked one
         HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false);
-        hs.setBackground(Ui.edged(Ui.glass, 22)); hs.setClipToOutline(true);
         hs.setHorizontalFadingEdgeEnabled(true); hs.setFadingEdgeLength(Ui.dp(28)); hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        FrameLayout segBox = new FrameLayout(a); segBox.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
-        ind = new View(a); ind.setBackground(Ui.round(Ui.accent, 16));
+        FrameLayout segBox = new FrameLayout(a);
+        ind = new View(a); ind.setBackground(Ui.round(Ui.accent, 18));      // the one white capsule
         segBox.addView(ind, new FrameLayout.LayoutParams(Ui.dp(60), Ui.dp(36)));
         seg = Ui.row(a); segBox.addView(seg);
         hs.addView(segBox); body.addView(hs, Ui.lpm(-1, -2, 0, 0, 0, 14));
@@ -55,14 +57,15 @@ final class CardsPage {
     }
 
     private void drawSeg() {
-        seg.removeAllViews();
+        seg.removeAllViews(); hsub.setText(Store.cards.size() + " 張卡和賬戶");
         for (String[] t : TYPES) {
             int cnt = 0; for (Card c : Store.cards) if ("all".equals(t[0]) || c.kind.equals(t[0])) cnt++;
             if (cnt == 0 && !"all".equals(t[0])) continue;
             TextView b = Ui.text(a, 14, Ui.ink, false);
-            b.setText(t[1] + "  " + cnt); b.setGravity(Gravity.CENTER); b.setPadding(Ui.dp(14), 0, Ui.dp(14), 0); b.setTag(t[0]);
+            b.setText(t[1] + " " + cnt); b.setGravity(Gravity.CENTER); b.setPadding(Ui.dp(15), 0, Ui.dp(15), 0); b.setTag(t[0]); b.setTextSize(15);
+            b.setBackground(Ui.outline(18));
             b.setOnClickListener(v -> pick((String) v.getTag()));
-            seg.addView(b, Ui.lp(-2, Ui.dp(36)));
+            seg.addView(b, Ui.lpm(-2, Ui.dp(36), 0, 0, 8, 0));
         }
         seg.post(() -> moveInd(false));
     }
@@ -76,7 +79,7 @@ final class CardsPage {
     private void moveInd(boolean anim) {
         for (int i = 0; i < seg.getChildCount(); i++) {
             TextView b = (TextView) seg.getChildAt(i); boolean on = type.equals(b.getTag());
-            b.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT); b.setTextColor(on ? 0xFFFFFFFF : Ui.sub);
+            b.setTypeface(on ? Ui.MEDIUM : Typeface.DEFAULT); b.setTextColor(on ? Ui.onAccent : Ui.sub);
             if (!on) continue;
             final int x = b.getLeft(), w = b.getWidth();
             if (w == 0) return;
@@ -84,7 +87,7 @@ final class CardsPage {
             // slide with transform; width changes with a scale so nothing is laid out again each frame
             final float x0 = ind.getTranslationX(); final int w0 = ind.getWidth();
             ind.setPivotX(0); ind.getLayoutParams().width = w; ind.requestLayout();
-            ValueAnimator va = ValueAnimator.ofFloat(0, 1); va.setDuration(320); va.setInterpolator(new android.view.animation.OvershootInterpolator(1.1f));
+            ValueAnimator va = ValueAnimator.ofFloat(0, 1); va.setDuration(320); va.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
             va.addUpdateListener(v -> { float f = (float) v.getAnimatedValue(); ind.setTranslationX(x0 + (x - x0) * f); ind.setScaleX((w0 + (w - w0) * f) / (float) w); });
             va.start();
         }
