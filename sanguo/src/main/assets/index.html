@@ -4,158 +4,195 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>三国身份局</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&display=swap">
 <style>
-/* Layout: one column table — your identity strip / 2×2 opponent seats / last card + log / prompt / your seat / hand / actions. Single committed dark felt look. */
+/* Midnight Flyer: an almost black room; the only colour comes from flat poster covers, one for every hero and card.
+   The hero whose turn it is lends the room its light. */
 :root{
-  --felt:#1e3c34; --felt-dk:#122620; --panel:rgba(8,20,17,.55); --line:rgba(216,174,85,.28);
-  --ivory:#f2e8d2; --card-ink:#2b2118; --cinnabar:#cf4632; --gold:#d8ae55; --text:#edf0e8; --muted:#9db1a8;
-  --shu:#c8402f; --wei:#3f66b4; --wu:#3a8a55; --qun:#80796c;
-  --r-lord:#d8ae55; --r-loyal:#5aa36e; --r-rebel:#cf4632; --r-spy:#8b6cc4;
-  --brush:"Ma Shan Zheng","STKaiti","KaiTi",serif;
-  --body:"Noto Sans SC","PingFang SC",system-ui,sans-serif;
+  --ground:#030303; --ink:#F2F0EB; --grey:#9A9A98; --dim:#6C6C6C; --chip:#262626; --hair:#1E1E1E;
+  --glass:rgba(255,255,255,.055); --edge:rgba(255,255,255,.10); --lend:#FFB000;
+  --font:-apple-system,"SF Pro Text","PingFang SC","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
   color-scheme:dark;
 }
+*{box-sizing:border-box}
 html,body{min-height:100%}
-body{background:var(--felt-dk) radial-gradient(ellipse at 50% 25%,var(--felt),var(--felt-dk) 75%) fixed;color:var(--text);font-family:var(--body);
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
-.wrap{max-width:600px;margin:0 auto}
-.col{display:flex;flex-direction:column;gap:10px}
-h1{font-family:var(--brush);font-weight:400;font-size:2.3rem;margin:4px 0 0;letter-spacing:.06em}
-h1 em{font-style:normal;color:var(--cinnabar)}
-.sub{color:var(--muted);margin:0;font-size:.88rem;line-height:1.55}
-button{font-family:var(--body);cursor:pointer}
-button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;
+  padding:max(12px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+.haze{position:fixed;left:-20%;right:-20%;top:-190px;height:520px;pointer-events:none;background:var(--lend);opacity:.24;transition:background-color .6s;
+  -webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent)}
+.wrap{position:relative;max-width:600px;margin:0 auto}
+.col{display:flex;flex-direction:column}
+button{font-family:var(--font);cursor:pointer;color:inherit}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cover{display:block;width:100%;aspect-ratio:4/5;border-radius:4px;overflow:hidden}
+.cover svg{display:block;width:100%;height:100%}
+.cover text{font-family:"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;font-weight:900;text-anchor:middle}
 
-.role{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.role .badge{font-size:1rem;padding:4px 10px}
-.role p{margin:0;font-size:.84rem;color:var(--muted)}
-.badge{font-size:.7rem;font-weight:700;padding:1px 6px;border-radius:4px;color:#10201b;background:var(--muted);white-space:nowrap}
-.b-主公{background:var(--r-lord)}.b-忠臣{background:var(--r-loyal)}.b-反贼{background:var(--r-rebel);color:#fff}.b-内奸{background:var(--r-spy);color:#fff}
-.b-似忠{background:transparent;color:var(--r-loyal);border:1px solid var(--r-loyal)}.b-似反{background:transparent;color:var(--r-rebel);border:1px solid var(--r-rebel)}
-.b-q{background:transparent;color:var(--muted);border:1px solid var(--line)}
+/* choosing */
+#pick{padding-bottom:28px}
+h1{font-weight:400;font-size:39px;line-height:46px;letter-spacing:-.035em;margin:26px 0 10px}
+h1 em{font-style:normal}
+.sub{color:var(--grey);margin:0;font-size:14.5px;line-height:21px}
+.label{margin:26px 0 12px;font-size:15px;font-weight:500;color:var(--ink)}
+.rolepick{display:flex;gap:8px}
+.rolepick button{flex:1;height:40px;padding:0;border:0;border-radius:999px;background:var(--chip);color:var(--ink);font-size:15px;transition:background .2s,color .2s}
+.rolepick button[aria-pressed="true"]{background:var(--ink);color:#030303;font-weight:500}
+.role{display:flex;align-items:center;gap:14px;min-width:0}
+.role .cover{flex:none;width:52px}
+.role p{margin:0;font-size:14.5px;line-height:21px;color:var(--grey);min-width:0}
+.role p b{display:block;font-weight:500;color:var(--ink);font-size:17px;line-height:24px}
+#myRole{margin-top:16px;min-height:66px}
+.heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 14px}
+.hero{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;background:none;border:0;padding:0;transition:transform .2s}
+.hero:active{transform:scale(.97)}
+.hero b{display:block;font-weight:500;font-size:18px;line-height:24px;margin-top:10px}
+.hero .sk{display:block;color:var(--ink);font-size:13px;line-height:19px}
+.hero p{margin:2px 0 0;font-size:13px;color:var(--grey);line-height:19px}
+.rules{margin-top:30px;border-top:1px solid var(--hair);font-size:13.5px;color:var(--grey);line-height:21px}
+.rules div{padding:12px 0;border-bottom:1px solid var(--hair)}
+.rules strong{display:block;font-weight:500;color:var(--ink)}
 
-.toprow{display:flex;gap:8px;align-items:stretch}
-.toprow .role{flex:1;min-width:0}
-.soundbtn{flex:none;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--gold);font-size:.82rem;font-weight:700}
-.soundbtn[aria-pressed="false"]{color:var(--muted)}
-.rolepick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.rolepick button{padding:10px 0;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:.92rem;font-weight:700}
-.rolepick button[aria-pressed="true"]{color:#10201b;background:var(--gold);border-color:var(--gold)}
-.rolepick button[data-r="主公"][aria-pressed="true"]{background:var(--r-lord)}
-.rolepick button[data-r="忠臣"][aria-pressed="true"]{background:var(--r-loyal)}
-.rolepick button[data-r="反贼"][aria-pressed="true"]{background:var(--r-rebel);border-color:var(--r-rebel);color:#fff}
-.rolepick button[data-r="内奸"][aria-pressed="true"]{background:var(--r-spy);border-color:var(--r-spy);color:#fff}
-.heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.hero{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text)}
-.hero:hover{border-color:var(--gold)}
-.hero b{font-family:var(--brush);font-weight:400;font-size:1.35rem;display:block;line-height:1.1}
-.hero .sk{color:var(--gold);font-size:.8rem;font-weight:700;margin-top:4px;display:block}
-.hero p{margin:3px 0 0;font-size:.78rem;color:var(--muted);line-height:1.45}
-.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--brush);font-size:1.35rem;color:#fff;
-  box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 2px 6px rgba(0,0,0,.4)}
-.k-蜀{background:var(--shu)}.k-魏{background:var(--wei)}.k-吴{background:var(--wu)}.k-群{background:var(--qun)}
-.rules{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;color:var(--muted);line-height:1.65}
-.rules strong{color:var(--text)}
+/* the table */
+#game{min-height:calc(100vh - max(12px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px)));gap:12px}
+.toprow{display:flex;gap:12px;align-items:center;height:44px}
+.toprow .role{flex:1;gap:10px}
+.toprow .role .cover{width:32px;border-radius:3px}
+.toprow .role p{font-size:13px;line-height:18px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.soundbtn{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:var(--glass);font-size:13px}
+.soundbtn[aria-pressed="false"]{color:var(--dim)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:16px;white-space:nowrap;color:var(--ink)}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#6C6C6C)}
+.b-主公{--c:#FFB000}.b-忠臣{--c:#19C46B}.b-反贼{--c:#FF3B2E}.b-内奸{--c:#9A78FF}
+.b-似忠,.b-似反{color:var(--grey)}
+.b-似忠::before{background:none;box-shadow:inset 0 0 0 1.5px #19C46B}.b-似反::before{background:none;box-shadow:inset 0 0 0 1.5px #FF3B2E}
+.b-q{color:var(--dim)}.b-q::before{display:none}
 
-.opps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pl{display:flex;gap:8px;align-items:flex-start;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:8px;min-width:0;transition:background .2s,border-color .2s;text-align:left;color:var(--text)}
-.pl .av{width:34px;height:34px;font-size:1.15rem}
-.pl.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
-.pl.hit{background:rgba(207,70,50,.45)}
-.pl.tgt{border:1.5px dashed var(--gold);background:rgba(216,174,85,.16);cursor:pointer}
-.pl.dead{opacity:.45;filter:grayscale(.8)}
-.pl .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.pl .row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.pl .nm{font-family:var(--brush);font-size:1.12rem;line-height:1}
-.pl .sk{font-size:.68rem;color:var(--gold)}
-.hp{display:flex;gap:3px}
-.hp i{width:10px;height:10px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--cinnabar)}
-.hp i.off{background:rgba(255,255,255,.15)}
-.eq{font-size:.66rem;padding:0 4px;border-radius:3px;background:rgba(216,174,85,.2);color:var(--ivory)}
-.meta{font-size:.7rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.me .av{width:42px;height:42px;font-size:1.45rem}
-.me .nm{font-size:1.3rem}
+.opps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pl{min-width:0;text-align:left;border-radius:6px;transition:opacity .25s}
+.opps .pl .cover{transition:transform .25s,box-shadow .25s,filter .3s}
+.opps .pl.turn .cover{box-shadow:0 0 0 2px var(--ground),0 0 0 3.5px var(--h),0 0 26px 2px var(--h)}
+.opps.aim .pl:not(.tgt){opacity:.35}
+.pl.tgt{cursor:pointer}
+.opps .pl.tgt .cover{transform:translateY(-4px);box-shadow:0 0 0 2px var(--ground),0 0 0 4px var(--ink);animation:beck 1.1s ease-in-out infinite alternate}
+@keyframes beck{to{transform:translateY(-8px)}}
+.opps .pl.dead .cover{filter:grayscale(1) brightness(.42)}
+.pl.dead .info{opacity:.5}
+.pl.hit .cover{filter:brightness(1.6) saturate(.5)}
+.pl .nm{font-size:14px;font-weight:500;line-height:19px;white-space:nowrap}
+.opps .info{margin-top:8px;display:flex;flex-direction:column;gap:3px;min-height:86px}
+.opps .r1{display:flex;align-items:center;justify-content:space-between;gap:2px}
+.meta{font-size:11px;line-height:15px;color:var(--grey);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hp{display:flex;gap:3px;height:8px;align-items:center}
+.hp i{width:8px;height:8px;border-radius:50%;background:var(--ink);transition:background .3s}
+.hp i.off{background:none;box-shadow:inset 0 0 0 1px #4a4a4a}
+.hp.low i:not(.off){background:#FF3B2E}
+.eqs{display:flex;gap:3px;flex-wrap:wrap}
+.eq{font-size:10px;line-height:15px;padding:0 5px;border-radius:999px;background:var(--chip);white-space:nowrap}
 
-.table{display:grid;grid-template-columns:72px 1fr;gap:10px}
-.lastc{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.68rem;color:var(--muted);text-align:center}
-.lastc .card{width:64px;cursor:default}
-.empty{width:64px;aspect-ratio:5/7;border:1.5px dashed var(--line);border-radius:6px}
-.log{min-width:0;height:118px;overflow-y:auto;font-size:.78rem;line-height:1.55;background:rgba(0,0,0,.22);border-radius:8px;padding:6px 10px}
-.log div{color:var(--muted)}
-.log .turn{color:var(--gold);font-weight:700}
-.log .dmg{color:#ff8f7a}
-.log .die{color:#fff;font-weight:700}
-.log div:last-child{color:var(--text)}
+.table{flex:1 1 110px;min-height:136px;display:grid;grid-template-columns:84px 1fr;gap:16px;align-items:center;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:9px 0}
+.lastc{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;line-height:16px;color:var(--grey);text-align:center}
+.lastc .card{width:76px;cursor:default}
+.empty{width:76px;aspect-ratio:4/5;border-radius:4px;background:#0E0E0E;box-shadow:inset 0 0 0 1px var(--hair)}
+.log{position:relative;min-width:0;align-self:stretch;height:auto;max-height:190px;min-height:0;contain:size;overflow-y:auto;font-size:13px;line-height:20px;scrollbar-width:none;
+  -webkit-mask:linear-gradient(transparent,#000 34px);mask:linear-gradient(transparent,#000 34px);padding-top:16px}
+.log::-webkit-scrollbar{display:none}
+.log div{color:var(--dim)}
+.log .turn{color:var(--grey);font-weight:500}
+.log .dmg{color:#FF7A6E}
+.log .die{color:var(--ink);font-weight:500}
+.log div:last-child{color:var(--ink)}
 
-.prompt{background:var(--ivory);color:var(--card-ink);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.prompt p{margin:0;font-weight:500}
+.me{margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.me .cover{flex:none;width:52px;transition:box-shadow .3s,filter .3s}
+.me.turn .cover{box-shadow:0 0 0 2px var(--ground),0 0 0 3.5px var(--h)}
+.me.dead .cover{filter:grayscale(1) brightness(.42)}
+.me .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.me .r1{display:flex;align-items:center;gap:8px}
+.me .nm{font-size:18px;line-height:23px}
+.me .sk{font-size:13px;color:var(--grey);white-space:nowrap}
+.me .r2{display:flex;align-items:center;gap:8px;min-height:16px;flex-wrap:wrap}
+.me .hp{height:11px;gap:4px}.me .hp i{width:11px;height:11px}
+.trio{display:flex;flex:none}
+.trio div{padding:0 12px;text-align:center;font-size:11px;line-height:14px;color:var(--grey)}
+.trio div+div{border-left:1px solid #2a2a2a}
+.trio div:last-child{padding-right:0}
+.trio b{display:block;font-weight:300;font-size:26px;line-height:30px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+.hand{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-content:end;min-height:calc((min(100vw,640px) - 72px)/5*2.5 + 8px)}
+@media (max-height:760px){.hand{min-height:calc((min(100vw,640px) - 72px)/5*1.25)}}
+@media (min-width:520px){.hand{grid-template-columns:repeat(8,1fr);min-height:96px}}
+.card{position:relative;border-radius:4px;cursor:pointer;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s,box-shadow .22s}
+.card.new{animation:deal .38s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes deal{from{opacity:0;transform:translateY(34px) rotate(5deg)}}
+.card.dim{opacity:.36}
+.card.focus,.card.pick{transform:translateY(-9px);box-shadow:0 0 0 2px var(--ground),0 0 0 4px var(--ink);z-index:2}
+.card.pick::after{content:"";position:absolute;right:4px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--ink)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23030303' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9.300 2.800 2.800L13 6.600'/%3E%3C/svg%3E")}
+
+.dock{min-height:112px;display:flex;flex-direction:column;gap:10px;justify-content:flex-end}
+.tip{font-size:13.5px;color:var(--grey);line-height:19px;margin-bottom:auto}
+.tip b{color:var(--ink);font-weight:500}
+.acts{display:flex;gap:8px}
+.acts button,.prompt button{flex:1;min-width:84px;height:50px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:var(--glass);font-size:16px;white-space:nowrap;transition:transform .15s,opacity .2s}
+.acts button:active,.prompt button:active{transform:scale(.97)}
+.acts button.go,.prompt button:first-child{background:var(--ink);border-color:var(--ink);color:#030303;font-weight:500}
+.acts button:disabled{opacity:.35;cursor:default}
+.acts:empty{min-height:50px}
+.prompt{background:#0F0F0F;border:1px solid var(--edge);border-top-color:var(--lend);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;animation:rise .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.prompt p{margin:0;font-size:15px;line-height:21px}
 .prompt .btns{display:flex;gap:8px;flex-wrap:wrap}
-.prompt button{flex:1;min-width:90px;padding:10px;border-radius:8px;border:1px solid #c7b48f;background:#fff8e8;color:var(--card-ink);font-weight:500}
-.prompt button:first-child{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
+.prompt button{height:46px;font-size:15px}
+.prompt:not([hidden])~.tip,.prompt:not([hidden])~.acts{display:none}
 
-.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;padding-top:8px;min-height:90px}
-.card{background:var(--ivory);color:var(--card-ink);border-radius:6px;aspect-ratio:5/7;max-width:100%;padding:4px 5px;display:flex;flex-direction:column;justify-content:space-between;
-  border:2px solid transparent;box-shadow:0 3px 8px rgba(0,0,0,.35);transition:transform .15s;cursor:pointer;user-select:none}
-.card .cr{font-size:.68rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.card .cr.red{color:#c0321f}
-.card .n{font-family:var(--brush);font-size:1.15rem;line-height:1.05;width:2.1em;margin:0 auto;text-align:center;word-break:break-all}
-.card .t{font-size:.58rem;text-align:center;color:#8a7658}
-.card.t-锦囊 .t{color:#3f66b4}.card.t-武器 .t,.card.t-防具 .t,.card.t-坐骑 .t{color:#3a8a55}
-.card.can{border-color:var(--gold)}
-.card.dim{opacity:.55}
-.card.focus,.card.pick{transform:translateY(-8px)}
-.card.focus{box-shadow:0 8px 16px rgba(0,0,0,.45),0 0 0 2px var(--gold)}
-.card.pick{border-color:var(--cinnabar);box-shadow:0 8px 16px rgba(0,0,0,.45),0 0 0 2px var(--cinnabar)}
-@media (prefers-reduced-motion:reduce){.card,.pl{transition:none}}
-
-.tip{font-size:.84rem;color:var(--muted);min-height:1.3em;line-height:1.5}
-.tip b{color:var(--ivory)}
-.acts{display:flex;gap:8px;flex-wrap:wrap}
-.acts button{flex:1;min-width:84px;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--text);font-size:.94rem;font-weight:500}
-.acts button.go{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
-.acts button.sk{border-color:var(--gold);color:var(--gold)}
-.acts button:disabled{opacity:.4;cursor:default}
-
+/* effects */
 .fx{position:fixed;inset:0;pointer-events:none;z-index:15;overflow:hidden}
 .fx>div{position:absolute;left:0;top:0;will-change:transform,opacity}
 .fx .fx-card{width:72px}
-.fx .fx-card .card{box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 0 2px var(--gold),0 0 28px var(--glow,#d8ae55)}
-.fx .fx-word{font-family:var(--brush);font-size:3.4rem;line-height:1;white-space:nowrap;color:#fff;
-  text-shadow:0 0 6px var(--glow),0 0 18px var(--glow),0 0 36px var(--glow),0 3px 0 rgba(0,0,0,.5)}
-.fx .fx-float{font:800 1.7rem var(--body);white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 12px currentColor}
-.fx .fx-box{border-radius:10px}
-.fx .fx-slash{height:7px;border-radius:4px;background:linear-gradient(90deg,transparent,#fff 40%,#ff5a3c 60%,transparent);box-shadow:0 0 14px #ff5a3c,0 0 30px #ff5a3c}
-.fx .fx-ring{border-radius:50%;border:4px solid var(--glow)}
-.over{position:fixed;inset:0;background:rgba(5,12,10,.8);display:flex;align-items:center;justify-content:center;z-index:20;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.over .box{background:var(--felt);border:1px solid var(--gold);border-radius:14px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:10px;max-width:340px;width:100%}
-.over h2{font-family:var(--brush);font-weight:400;font-size:2.8rem;margin:0;color:var(--gold)}
-.over p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.6}
-.over button{padding:11px;border-radius:8px;border:0;background:var(--cinnabar);color:#fff;font-size:1rem;font-weight:500}
+.fx .fx-card::before{content:"";position:absolute;inset:-60px;background:var(--glow,#FFB000);opacity:.55;-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent)}
+.fx .fx-word{font-weight:900;font-size:46px;line-height:1;white-space:nowrap;color:var(--ink);letter-spacing:-.02em;text-shadow:0 0 26px var(--ground),0 0 8px var(--ground)}
+.fx .fx-float{font:300 40px var(--font);white-space:nowrap;letter-spacing:-.03em;text-shadow:0 0 14px #030303,0 0 4px #030303}
+.fx .fx-box{border-radius:6px}
+.fx .fx-slash{height:5px;background:var(--ink)}
+.fx .fx-ring{border-radius:50%;border:2.5px solid var(--glow)}
+
+/* result */
+.over{position:fixed;inset:0;background:rgba(3,3,3,.93);overflow-y:auto;z-index:20;display:flex;
+  padding:max(24px,env(safe-area-inset-top,0px)) 20px max(20px,env(safe-area-inset-bottom,0px))}
+.over .box{position:relative;margin:auto;max-width:400px;width:100%;display:flex;flex-direction:column}
+.over .star{width:min(52vw,34vh,220px);margin:0 auto 22px;animation:poster .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes poster{from{opacity:0;transform:scale(1.18) rotate(-5deg)}}
+.over h2{font-weight:400;font-size:41px;line-height:48px;letter-spacing:-.03em;margin:0;text-align:center}
+.over .sum{margin:4px 0 16px;color:var(--grey);font-size:14.5px;text-align:center}
+.over .seat{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--hair);font-size:15px}
+.over .seat .cover{width:28px;border-radius:2px}
+.over .seat span:nth-child(2){flex:1}
+.over .seat.gone{color:var(--dim)}.over .seat.gone .cover{filter:grayscale(1) brightness(.5)}
+.over .badge{font-size:14px}
+.over button{margin-top:18px;height:54px;border-radius:999px;border:0;background:var(--ink);color:#030303;font-size:17px;font-weight:500}
 [hidden]{display:none!important}
-body{margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;font-size:14px}
-body{padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
+@media (max-width:374px){.opps{gap:8px}.opps .nm{font-size:13px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-
+<div class="haze" id="haze" aria-hidden="true"></div>
 <div class="wrap">
   <section id="pick" class="col">
     <h1>三国<em>五人</em>身份局</h1>
     <p class="sub">主公 1 · 忠臣 1 · 反贼 2 · 内奸 1。主公身份公开，其余身份隐藏，阵亡时亮明。你和 4 名电脑同桌。</p>
-    <p class="sub">选择你的身份：</p>
+    <p class="label">选择你的身份</p>
     <div class="rolepick" id="rolePick" role="group" aria-label="选择身份">
       <button data-r="随机">随机</button><button data-r="主公">主公</button><button data-r="忠臣">忠臣</button><button data-r="反贼">反贼</button><button data-r="内奸">内奸</button>
     </div>
     <div class="role" id="myRole"></div>
-    <p class="sub">请选择你的武将：</p>
+    <p class="label">请选择你的武将</p>
     <div class="heroes" id="heroes"></div>
     <div class="rules">
-      <strong>胜利条件：</strong>主公与忠臣消灭所有反贼和内奸；反贼杀死主公；内奸须最后与主公单挑并获胜。<br>
-      <strong>距离：</strong>座位相邻为 1。【杀】只能对攻击范围内的角色使用（默认 1，武器可加大），【顺手牵羊】限距离 1。坐骑：赤兔（-1 马）让你算别人更近，的卢（+1 马）让别人算你更远。<br>
-      <strong>奖惩：</strong>杀死反贼者摸 3 张牌；主公误杀忠臣须弃光所有牌。濒死时，其他角色可用【桃】救援。<br>
-      <strong>看破身份：</strong>电脑会根据谁攻击谁来判断阵营，武将旁会标出"似忠 / 似反"。
+      <div><strong>胜利条件</strong>主公与忠臣消灭所有反贼和内奸；反贼杀死主公；内奸须最后与主公单挑并获胜。</div>
+      <div><strong>距离</strong>座位相邻为 1。【杀】只能对攻击范围内的角色使用（默认 1，武器可加大），【顺手牵羊】限距离 1。坐骑：赤兔（-1 马）让你算别人更近，的卢（+1 马）让别人算你更远。</div>
+      <div><strong>奖惩</strong>杀死反贼者摸 3 张牌；主公误杀忠臣须弃光所有牌。濒死时，其他角色可用【桃】救援。</div>
+      <div><strong>看破身份</strong>电脑会根据谁攻击谁来判断阵营，武将旁会标出"似忠 / 似反"。</div>
     </div>
   </section>
 
@@ -166,15 +203,17 @@ body{padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:max(14px,
       <div class="lastc" id="lastc"></div>
       <div class="log" id="log"></div>
     </div>
-    <div class="prompt" id="prompt" hidden></div>
     <div class="pl me" id="mePanel"></div>
     <div class="hand" id="hand"></div>
-    <div class="tip" id="tip"></div>
-    <div class="acts" id="acts"></div>
+    <div class="dock">
+      <div class="prompt" id="prompt" hidden></div>
+      <div class="tip" id="tip"></div>
+      <div class="acts" id="acts"></div>
+    </div>
   </section>
 </div>
 <div class="fx" id="fx" aria-hidden="true"></div>
-<div class="over" id="over" hidden><div class="box"><h2 id="overT"></h2><p id="overP"></p><button id="again">再来一局</button></div></div>
+<div class="over" id="over" hidden><div class="box"><div class="cover star" id="overArt"></div><h2 id="overT"></h2><div id="overP"></div><button id="again">再来一局</button></div></div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -225,6 +264,61 @@ const alive=()=>G.players.filter(p=>p.alive);
 const eqs=p=>['weapon','armor','minus','plus'].map(s=>p.eq[s]).filter(Boolean);
 const hasCards=p=>p.hand.length>0||eqs(p).length>0;
 
+// ---------- poster covers: flat shapes and heavy lettering, drawn here for this game ----------
+// each entry: [ground, lettering, shapes in an 80×100 box, hue it lends to the room]
+const P=(d,f)=>`<path d="${d}" fill="${f}"/>`, L=(d,s,w)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}"/>`, O=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,
+  Q=(x,y,r,s,w)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${s}" stroke-width="${w}"/>`, B=(x,y,w,h,f,t='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${t?`transform="${t}"`:''}/>`;
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const bloom=(x,y,r,f,c)=>rep(5,i=>O((x+Math.cos(i*1.2566-1.57)*r).toFixed(1),(y+Math.sin(i*1.2566-1.57)*r).toFixed(1),r*.72,f))+O(x,y,r*.42,c);
+const HART={
+  '刘备':['#FFB000','#170F02',O(58,30,25,'#E8231A')+O(70,58,25,'#F2E6C8')+O(52,82,25,'#0A8F4B')],
+  '关羽':['#0A9F52','#F2E6C8',B(8,-10,7,130,'#06301B','rotate(9 40 50)')+P('M30-4C74 4 92 44 66 84 74 48 62 22 24 14Z','#C8F02A')],
+  '张飞':['#141414','#F2E6C8',L('M86-4 50 14 84 32 48 50 82 68 46 86 80 106','#FF5A1F',13)],
+  '赵云':['#5CC8FF','#0B1650',rep(7,i=>B(24+i*11,-20,5.500,150,'#F7FBFF','rotate(24 40 50)'))],
+  '诸葛亮':['#1F4BFF','#F2E6C8',P('M0 100A52 52 0 0 1 52 48L52 100Z','#0D1F7A')+L('M18 14 36 26 30 42M36 26 58 16 70 30','#FFB000',1.6)+O(18,14,4,'#FFB000')+O(36,26,5.5,'#FFB000')+O(30,42,3.500,'#FFB000')+O(58,16,4,'#FFB000')+O(70,30,6,'#FFB000')],
+  '曹操':['#E8231A','#F2E6C8',rep(5,i=>Q(0,100,20+i*19,'#1A0503',8.5))],
+  '司马懿':['#7A4DFF','#C8F02A',P('M36 50Q62 14 100 50 62 86 36 50Z','#F2E6C8')+O(65,50,16,'#14062E')+O(70,44,4.500,'#C8F02A')+L('M40 22Q64 4 90 20','#14062E',5)],
+  '孙权':['#F2E6C8','#141414',P('M40 6 78 74 40 74Z','#0A9F52')+P('M36 24 36 74 6 74Z','#E8231A')+P('M0 80H80V100H0Z','#1F4BFF')],
+  '黄盖':['#FF5A1F','#1A0A02',P('M44 102C8 88 20 52 46 34 44 54 60 52 62 22 88 50 92 88 66 102Z','#FFD21F')+P('M50 104C34 92 40 76 54 64 56 76 66 78 68 64 80 82 76 98 66 104Z','#E8231A')],
+  '吕布':['#FF6FA8','#2B0013',L('M52 104C52 60 40 30 14-6','#B0002F',7)+L('M60 104C60 60 70 30 86 4','#B0002F',7)+P('M40 104 56 72 74 104Z','#F2E6C8')],
+  '貂蝉':['#D9C2FF','#2A0A5E',O(54,34,29,'#FF5A1F')+P('M0 74Q14 64 28 74T56 74 84 74V102H0Z','#7A4DFF')+P('M0 86Q14 76 28 86T56 86 84 86V102H0Z','#2A0A5E')],
+};
+const CART={
+  '杀':['#E8231A','#F2E6C8',P('M-4 84 84 4 84 26-4 106Z','#1A0503')],
+  '闪':['#5CC8FF','#0B1650',P('M50-4 12 56 36 56 24 104 70 40 46 40 64-4Z','#FFE23D')],
+  '桃':['#FFB3CF','#7D0A2B',P('M40 26C68 6 88 40 66 72 56 88 46 94 40 97 34 94 24 88 14 72-8 40 12 6 40 26Z','#FF5C7E')+P('M42 24C46 6 62 2 74 6 72 20 58 28 42 24Z','#0A9F52')],
+  '决斗':['#FFB000','#170F02',B(33,-20,13,140,'#E8231A','rotate(38 40 50)')+B(33,-20,13,140,'#F2E6C8','rotate(-38 40 50)')],
+  '过河拆桥':['#1F4BFF','#FFE23D',L('M-8 62A28 28 0 0 1 32 34','#0D1F7A',12)+L('M52 28A28 28 0 0 1 88 62','#0D1F7A',12)+B(-2,94,84,8,'#0D1F7A')],
+  '顺手牵羊':['#0A9F52','#F2E6C8',Q(56,34,22,'#06301B',7)+L('M40 50C16 62 8 80-4 80','#06301B',7)],
+  '无中生有':['#141414','#F2E6C8',Q(40,54,33,'#FF5A1F',7)],
+  '南蛮入侵':['#FF5A1F','#1A0A02',P('M-4 22C10 66 34 74 44 60 34 60 18 50 14 18Z','#F2E6C8')+P('M84 22C70 66 46 74 36 60 46 60 62 50 66 18Z','#F2E6C8')],
+  '万箭齐发':['#7A4DFF','#F2E6C8',rep(9,i=>{const x=-6+i*12,y=i%2*9-4;return L(`M${x+22} ${y}L${x} ${y+88}`,'#3A1AA8',2.6)+P(`M${x-3} ${y+82}L${x-1.600} ${y+97}L${x+5.500} ${y+84}Z`,'#3A1AA8');})],
+  '桃园结义':['#FFD6E3','#0B5B34',bloom(20,28,11,'#FF6FA8','#FFE23D')+bloom(60,40,13,'#FF6FA8','#FFE23D')+bloom(28,78,12,'#FF6FA8','#FFE23D')],
+  '诸葛连弩':['#F2E6C8','#C21410',rep(5,i=>L(`M-6 ${26+i*18}L40 ${8+i*18}L86 ${26+i*18}`,'#E5B94A',6))],
+  '麒麟弓':['#C8F02A','#10160A',L('M20-2C70 20 70 80 20 102','#0A9F52',8)+L('M20-2V102','#0A9F52',2.2)],
+  '八卦阵':['#00A99B','#F2E6C8',rep(3,i=>B(6,24+i*24,i%2?28:68,11,'#045A53')+(i%2?B(46,24+i*24,28,11,'#045A53'):''))],
+  '赤兔':['#C2160F','#FFE23D',rep(6,i=>P(`M${-4+i*7} ${22+i*13}H84V${28+i*13}H${2+i*7}Z`,'#7D0A06'))],
+  '的卢':['#C9D3DA','#10212E',rep(6,i=>P(`M${-4+i*7} ${22+i*13}H84V${28+i*13}H${2+i*7}Z`,'#FFFFFF'))],
+};
+const RART={'主公':['#FFB000','#170F02',P('M8 40 8 16 24 28 40 8 56 28 72 16 72 40Z','#E8231A')],'忠臣':['#0A9F52','#F2E6C8',P('M40-4 84 20 84 60 40 104-4 60-4 20Z','#06301B')],
+  '反贼':['#E8231A','#F2E6C8',P('M-4-4H84L-4 104Z','#1A0503')],'内奸':['#7A4DFF','#C8F02A',B(-4,-4,44,108,'#14062E')]};
+const heroHue=h=>({'张飞':'#FF5A1F','孙权':'#F2E6C8'})[h.name]||HART[h.name][0];
+const T=(s,x,y,z,f)=>`<text x="${x}" y="${y}" font-size="${z}" fill="${f}" stroke="${f}" stroke-width="${z*.035}">${s}</text>`;
+function poster(a,letters){return `<svg viewBox="0 0 80 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${B(0,0,80,100,a[0])}${a[2]}${letters}</svg>`;}
+function heroCover(h){
+  const a=HART[h.name], c=[...h.name], z=c.length===2?41:31, x=c.length===2?24:20;
+  return `<span class="cover">${poster(a,c.map((s,i)=>T(s,x,(c.length===2?45:33)+i*(c.length===2?45:31),z,a[1])).join(''))}</span>`;
+}
+function roleCover(r){const a=RART[r];return `<span class="cover">${poster(a,T(r[0],40,74,62,a[1]))}</span>`;}
+function cardLetters(n,f){
+  const c=[...n];
+  if(c.length===1)return T(c[0],40,81,66,f);
+  if(c.length===2)return T(c[0],40,55,42,f)+T(c[1],40,94,42,f);
+  if(c.length===3)return c.map((s,i)=>T(s,58,31+i*31,31,f)).join('');
+  return T(c[0],21,58,37,f)+T(c[1],59,58,37,f)+T(c[2],21,94,37,f)+T(c[3],59,94,37,f);
+}
+function lend(h){$('haze').style.backgroundColor=h;document.documentElement.style.setProperty('--lend',h);}
+
 // ---------- setup ----------
 let rolePref='随机';
 try{rolePref=localStorage.getItem('sg5-role')||'随机';}catch(e){}
@@ -237,7 +331,7 @@ function dealRoles(){
 function showRole(){
   const roles=setup.roles;
   document.querySelectorAll('#rolePick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===rolePref));
-  $('myRole').innerHTML=`<span class="badge b-${roles[0]}">${roles[0]}</span><p>你的身份。目标：${GOAL[roles[0]]}${roles[0]!=='主公'?`<br>本局主公坐在 ${roles.indexOf('主公')} 号位。`:''}${rolePref==='随机'?'（随机分配）':''}</p>`;
+  $('myRole').innerHTML=`${roleCover(roles[0])}<p><b>${roles[0]}</b>你的身份。目标：${GOAL[roles[0]]}${roles[0]!=='主公'?`<br>本局主公坐在 ${roles.indexOf('主公')} 号位。`:''}${rolePref==='随机'?'（随机分配）':''}</p>`; lend(RART[roles[0]][0]);
 }
 $('rolePick').onclick=e=>{
   const b=e.target.closest('button'); if(!b)return;
@@ -248,15 +342,16 @@ function startSetup(){
   const cands=shuffle([...HEROES.keys()]).slice(0,4);
   setup={roles:dealRoles(),cands};
   showRole();
-  $('heroes').innerHTML=cands.map(i=>{const h=HEROES[i];return `<button class="hero" data-i="${i}"><span class="av k-${h.k}">${h.name[0]}</span><span><b>${h.name}</b><span class="sk">${h.k} · ${h.hp}体力 · ${h.skill}</span><p>${h.desc}</p></span></button>`;}).join('');
+  $('heroes').innerHTML=cands.map(i=>{const h=HEROES[i];return `<button class="hero" data-i="${i}">${heroCover(h)}<span><b>${h.name}</b><span class="sk">${h.k} · ${h.hp}体力 · ${h.skill}</span><p>${h.desc}</p></span></button>`;}).join('');
   $('pick').hidden=false; $('game').hidden=true;
 }
 $('heroes').onclick=e=>{const b=e.target.closest('.hero');if(b)newGame(+b.dataset.i);};
 $('again').onclick=()=>{$('over').hidden=true;token++;G=null;startSetup();window.scrollTo(0,0);};
 
 function buildDeck(){let id=0;const d=[];COMP.forEach(([n,k])=>{for(let i=0;i<k;i++)d.push({id:id++,name:n,suit:SUITS[Math.random()*4|0],num:NUMS[Math.random()*13|0]});});return shuffle(d);}
+let token0=0; // one number per game, so a new game deals new card elements
 function newGame(hi){
-  token++;
+  token++; token0=token;
   const pool=shuffle([...HEROES.keys()].filter(i=>i!==hi));
   G={deck:buildDeck(),pile:[],log:[],last:null,mode:'wait',busy:false,focus:null,sel:null,prompt:null,cur:null,susp:[0,0,0,0,0]};
   G.players=setup.roles.map((role,seat)=>{
@@ -477,7 +572,8 @@ function gameOver(w){
   const r=G.me.role, win=w==='主公'?(r==='主公'||r==='忠臣'):r===w;
   $('overT').textContent=win?'胜利':'败北';
   const who={'主公':'主公和忠臣','反贼':'反贼','内奸':'内奸'}[w];
-  $('overP').innerHTML=`${who}获胜。你的身份：${r}<br>`+G.players.map(p=>`${p.ai?p.seat+'号 '+p.hero.name:'你 '+p.hero.name}：${p.role}`).join('<br>');
+  $('overArt').innerHTML=heroCover(G.me.hero); lend(heroHue(G.me.hero));
+  $('overP').innerHTML=`<p class="sum">${who}获胜。你的身份：${r}</p>`+G.players.map(p=>`<div class="seat ${p.alive?'':'gone'}">${heroCover(p.hero)}<span>${p.ai?p.seat+'号 '+p.hero.name:'你 '+p.hero.name}</span><span class="badge b-${p.role}">${p.role}</span></div>`).join('');
   $('over').hidden=false;
 }
 function flash(t){
@@ -496,9 +592,9 @@ const mid=r=>[r.left+r.width/2,r.top+r.height/2];
 function fxPlay(c,by,t){
   if(RM)return; const r=rectOf(by); if(!r)return;
   const [sx,sy]=mid(r), cx=innerWidth/2, cy=innerHeight*.4, g=glowOf(c);
-  const el=fxEl('fx-card',cardHTML(c),g), at=(x,y,sc,rot=0)=>`translate(${x-36}px,${y-50}px) scale(${sc}) rotate(${rot}deg)`;
+  const el=fxEl('fx-card',cardHTML(c),g), at=(x,y,sc,rot=0)=>`translate(${x-36}px,${y-45}px) scale(${sc}) rotate(${rot}deg)`;
   anim(el,[{transform:at(sx,sy,.5,-12),opacity:0},{transform:at(cx,cy,1.55,0),opacity:1,offset:.32},{transform:at(cx,cy,1.5,0),opacity:1,offset:.72},{transform:at(cx,cy,1.8,0),opacity:0}],{duration:1050});
-  const w=fxEl('fx-word',c.name,g), wt=(sc)=>`translate(${cx}px,${cy+100}px) translate(-50%,-50%) scale(${sc})`;
+  const w=fxEl('fx-word',c.name,g), wt=(sc)=>`translate(${cx}px,${cy+104}px) translate(-50%,-50%) scale(${sc})`;
   anim(w,[{transform:wt(2.4),opacity:0},{transform:wt(1),opacity:1,offset:.3},{transform:wt(1),opacity:1,offset:.75},{transform:wt(1.15),opacity:0}],{duration:1050,easing:'ease-out'});
   if(t)setTimeout(()=>fxRing(t,g),300);
   if(['南蛮入侵','万箭齐发','桃园结义'].includes(c.name))fxScreen(g);
@@ -535,11 +631,11 @@ function fxTint(t,color,shake){
   anim(el,shake?[{transform:tf(0),opacity:.75},{transform:tf(-8),offset:.15},{transform:tf(7),offset:.3},{transform:tf(-5),offset:.45},{transform:tf(3),offset:.6},{transform:tf(0),opacity:0}]
     :[{transform:tf(0),opacity:0},{transform:tf(0),opacity:.6,offset:.3},{transform:tf(0),opacity:0}],{duration:shake?520:800});
 }
-const fxHit=(t,n)=>{fxTint(t,'rgba(220,40,20,.7)',true);fxFloat(t,'-'+n,'#ff6a50');};
+const fxHit=(t,n)=>{fxTint(t,'rgba(220,40,20,.7)',true);fxFloat(t,'-'+n,'#FF7A6E');};
 const fxHeal=t=>{fxTint(t,'rgba(70,210,120,.55)',false);fxFloat(t,'+1','#6fe39a');};
 function fxDeath(t){
   if(RM)return; const r=rectOf(t); if(!r)return; const [x,y]=mid(r);
-  const el=fxEl('fx-word','阵亡','#000'); el.style.color='#e8e2d4'; el.style.fontSize='2.6rem';
+  const el=fxEl('fx-word','阵亡','#000'); el.style.fontSize='32px';
   const tf=(sc,rot)=>`translate(${x}px,${y}px) translate(-50%,-50%) scale(${sc}) rotate(${rot}deg)`;
   anim(el,[{transform:tf(2.5,-20),opacity:0},{transform:tf(1,-8),opacity:1,offset:.25},{transform:tf(1,-8),opacity:1,offset:.8},{transform:tf(1,-8),opacity:0}],{duration:1500});
 }
@@ -748,8 +844,24 @@ async function aiSkill(p){
 function aiDiscard(p,ex){return [...p.hand].sort((x,y)=>KEEP[x.name]-KEEP[y.name]).slice(0,ex);}
 
 // ---------- render ----------
-function cardHTML(c,cls=''){
-  return `<div class="card t-${INFO[c.name].t} ${cls}" data-id="${c.id}"><span class="cr ${isRed(c)?'red':''}">${c.suit}${c.num}</span><span class="n">${c.name}</span><span class="t">${INFO[c.name].t}</span></div>`;
+function cardFace(c){
+  const a=CART[c.name], s=c.suit+c.num;
+  return `<span class="cover">${poster(a,cardLetters(c.name,a[1])+B(0,0,c.num==='10'?31:25,17,'#F7F4EC')+`<text x="${c.num==='10'?15.5:12.5}" y="13" font-size="13" fill="${isRed(c)?'#D3170E':'#111'}">${s}</text>`)}</span>`;
+}
+const cardCls=(c,cls)=>`card t-${INFO[c.name].t} ${cls}`.trim();
+function cardHTML(c,cls=''){return `<div class="${cardCls(c,cls)}" data-id="${c.id}" aria-label="${c.suit}${c.num} ${c.name} ${INFO[c.name].t}">${cardFace(c)}</div>`;}
+// keep the same element for the same card, so cards slide instead of being redrawn
+function renderHand(list){
+  const box=$('hand'), old=new Map([...box.children].map(e=>[+e.dataset.id,[e,e.offsetLeft,e.offsetTop]])); let fresh=0;
+  if(box.dataset.game!==String(token0)){box.dataset.game=token0;old.clear();}
+  const els=list.map(([c,cls])=>{
+    let e=old.get(c.id)&&old.get(c.id)[0]; const isNew=!e;
+    if(!e){const t=document.createElement('div');t.innerHTML=cardHTML(c);e=t.firstChild;e.style.animationDelay=fresh++*45+'ms';e.addEventListener('animationend',()=>e.classList.remove('new'),{once:true});}
+    e.className=cardCls(c,cls)+(isNew||e.classList.contains('new')?' new':''); return e;
+  });
+  box.replaceChildren(...els);
+  if(!RM)els.forEach(e=>{const o=old.get(+e.dataset.id);if(!o)return;const dx=o[1]-e.offsetLeft,dy=o[2]-e.offsetTop;
+    if(dx||dy)e.animate([{translate:`${dx}px ${dy}px`},{translate:'0 0'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});});
 }
 function roleBadge(p){
   if(!p.ai||!p.alive||p.role==='主公')return `<span class="badge b-${p.role}">${p.role}</span>`;
@@ -758,35 +870,41 @@ function roleBadge(p){
 }
 function panelHTML(p){
   const h=p.hero;
-  const pips=Array.from({length:p.max},(_,i)=>`<i class="${i<p.hp?'':'off'}"></i>`).join('');
+  const pips=`<span class="hp ${p.hp<=1?'low':''}" aria-label="体力 ${p.hp}/${p.max}">${Array.from({length:p.max},(_,i)=>`<i class="${i<p.hp?'':'off'}"></i>`).join('')}</span>`;
   const eq=['weapon','armor','minus','plus'].filter(s=>p.eq[s]).map(s=>`<span class="eq">${SLOT_ABBR[s](p.eq[s])}</span>`).join('');
-  const meta=p.ai?(p.alive?`${p.seat}号 · 手牌${p.hand.length}${G.me.alive?` · 距${dist(G.me,p)}`:''}`:`${p.seat}号 · 阵亡`):`手牌${p.hand.length} · 攻击范围${range(p)}`;
-  return `<span class="av k-${h.k}">${h.name[0]}</span><div class="info">
-    <div class="row"><span class="nm">${h.name}</span>${roleBadge(p)}</div>
-    <div class="row"><span class="hp" aria-label="体力 ${p.hp}/${p.max}">${pips}</span>${eq}</div>
-    <div class="row"><span class="sk" title="${h.desc}">${h.skill}</span><span class="meta">${meta}</span></div></div>`;
+  if(p.ai)return `${heroCover(h)}<div class="info">
+    <div class="r1"><span class="nm">${h.name}</span>${roleBadge(p)}</div>${pips}
+    <span class="meta">${p.seat}号 · ${p.alive?h.skill:'阵亡'}</span>
+    ${p.alive?`<span class="meta">手牌${p.hand.length}${G.me.alive?` · 距${dist(G.me,p)}`:''}</span>`:''}
+    ${eq?`<span class="eqs">${eq}</span>`:''}</div>`;
+  return `${heroCover(h)}<div class="info">
+    <div class="r1"><span class="nm">${h.name}</span>${roleBadge(p)}<span class="sk" title="${h.desc}">${h.skill}</span></div>
+    <div class="r2">${pips}${eq}</div></div>
+    <div class="trio"><div><b>${p.hand.length}</b>手牌</div><div><b>${range(p)}</b>攻击范围</div></div>`;
 }
 function render(){
   if(!G)return;
   const me=G.me, f=G.focus, play=canAct();
-  $('roleBar').innerHTML=`<span class="badge b-${me.role}">${me.role}</span><p>${me.alive?'目标：'+GOAL[me.role]:'你已阵亡，观战中…'}</p>`;
+  $('roleBar').innerHTML=`${roleCover(me.role)}<p>${me.role}${me.alive?' · 目标：'+GOAL[me.role]:'<br>你已阵亡，观战中…'}</p>`;
+  if(G.cur&&G.mode!=='over')lend(heroHue(G.cur.hero));
   $('opps').innerHTML=G.players.slice(1).map(p=>{
     const cls=['pl',G.cur===p?'turn':'',!p.alive?'dead':'',play&&f&&INFO[f.name].tg&&canPlay(me,f)&&validTarget(me,f,p)?'tgt':''].join(' ');
-    return `<div class="${cls}" data-seat="${p.seat}">${panelHTML(p)}</div>`;
+    return `<div class="${cls}" data-seat="${p.seat}" style="--h:${heroHue(p.hero)}">${panelHTML(p)}</div>`;
   }).join('');
-  const mp=$('mePanel'); mp.innerHTML=panelHTML(me);
+  $('opps').classList.toggle('aim',!!$('opps').querySelector('.tgt'));
+  const mp=$('mePanel'); mp.style.setProperty('--h',heroHue(me.hero)); mp.innerHTML=panelHTML(me);
   mp.classList.toggle('turn',G.cur===me); mp.classList.toggle('dead',!me.alive);
   $('lastc').innerHTML=G.last?`${cardHTML(G.last.card)}<span>${nm(G.last.by)}</span>`:'<div class="empty"></div><span>出牌区</span>';
   const lg=$('log'); lg.innerHTML=G.log.slice(-40).map(l=>`<div class="${l.cls}">${l.t}</div>`).join(''); lg.scrollTop=lg.scrollHeight;
   const pr=$('prompt');
   if(G.prompt){pr.hidden=false;pr.innerHTML=`<p>${G.prompt.text}</p><div class="btns">${G.prompt.opts.map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div>`;}
   else pr.hidden=true;
-  $('hand').innerHTML=me.hand.map(c=>{
+  renderHand(me.hand.map(c=>{
     let cls='';
     if(G.mode==='select')cls=G.sel.picked.includes(c)?'pick':'';
     else if(play)cls=(canPlay(me,c)?'can':'dim')+(f===c?' focus':'');
-    return cardHTML(c,cls);
-  }).join('');
+    return [c,cls];
+  }));
   let tip='',acts='';
   if(G.mode==='select'){
     const s=G.sel,n=s.picked.length;
