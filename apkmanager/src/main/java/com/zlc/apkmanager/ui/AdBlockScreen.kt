@@ -12,37 +12,31 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,12 +47,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.zlc.apkmanager.AdBlockVpnService
 import kotlinx.coroutines.delay
@@ -128,36 +128,6 @@ fun rememberAdBlockOn(refreshKey: Int = 0): Pair<Boolean, String?> {
     return Pair(vpnOn || privateOn, host)
 }
 
-/** 列表页顶部的入口条 */
-@Composable
-fun AdBlockEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val (on, _) = rememberAdBlockOn()
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(if (on) Icons.Filled.CheckCircle else Icons.Outlined.Shield, contentDescription = null)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = if (on) "去广告已开启" else "一键去广告（未开启）",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            Text(text = if (on) "管理" else "去开启", style = MaterialTheme.typography.labelLarge)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdBlockScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -222,181 +192,169 @@ fun AdBlockScreen(onBack: () -> Unit) {
         refreshSoon()
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("一键去广告") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Deck.Canvas)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        StageHeader("一键去广告", onBack = onBack)
+
+        // 仪表台：开着是整圈白弧 + 绿点，关着只有刻度
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // 状态
-            item {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            if (on) Icons.Filled.CheckCircle else Icons.Outlined.Shield,
-                            contentDescription = null,
-                            modifier = Modifier.size(56.dp),
-                            tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            text = if (on) "去广告已开启" else "去广告未开启",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = when {
-                                host?.contains("adguard", true) == true -> "私人 DNS：$host"
-                                vpnOn -> "本地模式运行中（AdGuard DNS）"
-                                else -> "开启后，网页和很多 App 里的广告会明显减少"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(20.dp))
-                        if (on) {
-                            OutlinedButton(onClick = { turnOff() }, modifier = Modifier.fillMaxWidth()) {
-                                Text("关闭去广告")
-                            }
-                        } else {
-                            Button(onClick = { turnOn() }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                                Text("一键开启", style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                    }
+            Spacer(Modifier.height(12.dp))
+            Dial(if (on) 1f else 0f, live = on, modifier = Modifier.size(272.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        if (on) Icons.Outlined.VerifiedUser else Icons.Outlined.Shield,
+                        contentDescription = null,
+                        tint = if (on) Deck.Ink else Deck.Faint,
+                        modifier = Modifier.size(34.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("去广告", style = Type.Eyebrow, color = Deck.Sub)
+                    Text(if (on) "已开启" else "未开启", style = Type.Figure, color = Deck.Ink)
                 }
             }
+            Spacer(Modifier.height(18.dp))
+            StatePill(if (on) "运行中" else "未保护", if (on) Deck.Ok else Deck.Caution, dark = true)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = when {
+                    host?.contains("adguard", true) == true -> "私人 DNS：$host"
+                    vpnOn -> "本地模式运行中（AdGuard DNS）"
+                    else -> "开启后，网页和很多 App 里的广告会明显减少"
+                },
+                style = Type.Body,
+                color = Deck.Sub,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(20.dp))
+            if (on) {
+                PillButton("关闭去广告", onClick = { turnOff() }, container = Deck.Panel, content = Deck.Ink)
+            } else {
+                PillButton("一键开启", onClick = { turnOn() }, container = Color.White, content = Color(0xFF111114))
+            }
+            Spacer(Modifier.height(28.dp))
+        }
 
+        Sheet {
             // 说明当前用的是哪种方式
-            item {
-                Section("工作方式") {
-                    Text(
-                        text = if (canWrite) {
-                            "已获得授权：点“一键开启”会直接把系统私人 DNS 设置为 $ADGUARD_HOST，不需要任何确认。"
-                        } else {
-                            "点“一键开启”后，系统会弹出一次“连接请求”，点“确定”即可。它只接管域名查询，交给 AdGuard DNS（和私人 DNS 填 $ADGUARD_HOST 是同一套去广告服务器），不影响网速。状态栏会出现一个小钥匙图标，这是正常的。"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-
-            // 手动方式
-            item {
-                Section("也可以手动设置私人 DNS（不占用 VPN）") {
-                    Step("1", "点下面的按钮，地址会自动复制，并打开系统设置")
-                    Step("2", "找到“私人 DNS”（找不到就在设置顶部搜索“DNS”）")
-                    Step("3", "选“私人 DNS 提供商主机名”，长按粘贴，点保存")
-                    Step("4", "回到这里，状态会变成“已开启”")
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = {
-                            clipboard.setText(AnnotatedString(ADGUARD_HOST))
-                            toast("已复制 $ADGUARD_HOST")
-                            openPrivateDnsSettings(context)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("复制地址并打开设置") }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "小米：设置 → 连接与共享 → 私人 DNS\n三星：设置 → 连接 → 更多连接设置 → 私人 DNS\nOPPO / vivo / 荣耀：在设置里搜索“DNS”",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            Section("工作方式") {
+                Text(
+                    text = if (canWrite) {
+                        "已获得授权：点“一键开启”会直接把系统私人 DNS 设置为 $ADGUARD_HOST，不需要任何确认。"
+                    } else {
+                        "点“一键开启”后，系统会弹出一次“连接请求”，点“确定”即可。它只接管域名查询，交给 AdGuard DNS（和私人 DNS 填 $ADGUARD_HOST 是同一套去广告服务器），不影响网速。状态栏会出现一个小钥匙图标，这是正常的。"
+                    },
+                    style = Type.Body,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             // 能拦什么
-            item {
-                Section("能拦截什么") {
-                    Text(
-                        text = "✓ 网页广告、大部分 App 的弹窗和横幅广告、广告跟踪\n✗ YouTube、Facebook 等视频里的广告（它们和视频来自同一个服务器，无法区分）",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+            Section("能拦截什么") {
+                Block(Deck.Ok, "能拦", "网页广告、大部分 App 的弹窗和横幅广告、广告跟踪")
+                Block(Deck.Alert, "拦不了", "YouTube、Facebook 等视频里的广告（它们和视频来自同一个服务器，无法区分）")
+            }
+
+            // 手动方式
+            Section("也可以手动设置私人 DNS（不占用 VPN）") {
+                Step("1", "点下面的按钮，地址会自动复制，并打开系统设置")
+                Step("2", "找到“私人 DNS”（找不到就在设置顶部搜索“DNS”）")
+                Step("3", "选“私人 DNS 提供商主机名”，长按粘贴，点保存")
+                Step("4", "回到这里，状态会变成“已开启”", last = true)
+                Spacer(Modifier.height(14.dp))
+                PillButton("复制地址并打开设置", onClick = {
+                    clipboard.setText(AnnotatedString(ADGUARD_HOST))
+                    toast("已复制 $ADGUARD_HOST")
+                    openPrivateDnsSettings(context)
+                })
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = "小米：设置 → 连接与共享 → 私人 DNS\n三星：设置 → 连接 → 更多连接设置 → 私人 DNS\nOPPO / vivo / 荣耀：在设置里搜索“DNS”",
+                    style = Type.Meta.copy(lineHeight = 21.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             // 高级：电脑授权一次，之后真正写入私人 DNS
-            item {
-                Section("高级：直接写入系统私人 DNS") {
-                    if (canWrite) {
-                        Text("✓ 已授权", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                    } else {
-                        Text(
-                            text = "安卓不允许普通 App 直接改私人 DNS。如果你有电脑，可以授权一次（以后都不用再弄）：",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        TextButton(onClick = { showAdvanced = !showAdvanced }) {
-                            Text(if (showAdvanced) "收起" else "查看方法")
-                        }
-                        if (showAdvanced) {
+            Section("高级：直接写入系统私人 DNS") {
+                if (canWrite) {
+                    Spacer(Modifier.height(4.dp))
+                    StatePill("已授权", Deck.Ok, dark = true)
+                } else {
+                    Text(
+                        text = "安卓不允许普通 App 直接改私人 DNS。如果你有电脑，可以授权一次（以后都不用再弄）：",
+                        style = Type.Body,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    AnimatedVisibility(showAdvanced) {
+                        Column {
                             Step("1", "手机打开“开发者选项”里的 USB 调试，用数据线连电脑")
                             Step("2", "电脑安装 ADB 工具（搜索 platform-tools 下载）")
-                            Step("3", "在电脑上运行下面这条命令（点击可复制）：")
+                            Step("3", "在电脑上运行下面这条命令（点击可复制）：", last = true)
                             Text(
                                 text = ADB_COMMAND,
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                style = Type.Meta.copy(fontFamily = FontFamily.Monospace, lineHeight = 20.sp),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                     .clickable {
                                         clipboard.setText(AnnotatedString(ADB_COMMAND))
                                         toast("命令已复制")
                                     }
-                                    .padding(vertical = 8.dp),
+                                    .padding(16.dp),
                             )
+                            Spacer(Modifier.height(12.dp))
                         }
                     }
+                    PillButton(if (showAdvanced) "收起" else "查看方法", onClick = { showAdvanced = !showAdvanced })
                 }
             }
+            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.navigationBarsPadding())
         }
     }
 }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
+private fun Block(color: Color, label: String, text: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
+        Box(Modifier.padding(top = 7.dp).size(8.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(label, style = Type.Value)
+            Text(text, style = Type.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** 时间线上的一步 */
+@Composable
+private fun Step(number: String, text: String, last: Boolean = false) {
+    val line = MaterialTheme.colorScheme.outlineVariant
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                if (!last) {
+                    val x = 12.dp.toPx()
+                    drawLine(line, Offset(x, 30.dp.toPx()), Offset(x, size.height), 1.5.dp.toPx())
+                }
+            }
+            .padding(bottom = 14.dp),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            content()
-        }
-    }
-}
-
-@Composable
-private fun Step(number: String, text: String) {
-    Row(Modifier.padding(vertical = 4.dp)) {
-        Text(
-            text = number,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.width(20.dp),
-        )
-        Text(text = text, style = MaterialTheme.typography.bodyMedium)
+        Box(
+            Modifier.size(24.dp).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Text(number, style = Type.Meta.copy(fontWeight = FontWeight.Bold, lineHeight = 14.sp)) }
+        Spacer(Modifier.width(14.dp))
+        Text(text, style = Type.Body, modifier = Modifier.weight(1f))
     }
 }

@@ -43,3 +43,43 @@ jobs:
           gh release delete ui-misc --yes || true
           gh release create ui-misc out/*.apk --draft --target "$GITHUB_SHA" --title ui-misc
           test ! -s failed.txt
+
+  # Screens of the native app (去广告管家) on an emulator; the pictures go into the same draft release
+  screens:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew :apkmanager:assembleRelease --no-daemon 2>&1 | tail -20
+      - name: Screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 tests/apkmanager-screens.py
+      - name: Upload
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd shots && zip -q ../apkmanager-screens.zip * && cd ..
+          gh release upload ui-misc apkmanager-screens.zip --clobber
