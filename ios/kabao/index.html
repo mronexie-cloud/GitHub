@@ -663,25 +663,6 @@ html,body{background:var(--bg);font-family:-apple-system,"SF Pro Text","PingFang
 :root[data-theme="dark"] .in{color:var(--green)}
 :root[data-theme="dark"] .safe .si{color:#E9C98F}
 
-/* 1.8: card wall and card flow move with the phone's own scrolling */
-.ov,.ov .stage{touch-action:auto}
-.wscroll,.fscroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.wscroll::-webkit-scrollbar,.fscroll::-webkit-scrollbar{display:none}
-.wscroll{touch-action:pan-x pan-y}
-.wspace{position:relative}
-.ov .wscroll .plane{position:absolute;transform:rotate(-14deg);transform-origin:50% 50%;opacity:1;will-change:transform;transition:none}
-.ov .wscroll .wtile{position:absolute;transform:none;contain:layout paint style}
-.ov .wscroll .wtile.press .wface{transform-origin:0 0}
-.fscroll{overflow-x:hidden;overflow-y:auto;touch-action:pan-y;scroll-snap-type:y mandatory}
-.f3d{position:relative;transform-style:preserve-3d}
-.fitem{position:relative;scroll-snap-align:center;transform-style:preserve-3d;will-change:transform,opacity}
-.fcard{position:absolute;left:50%;contain:layout style}
-.fcard .bc{box-shadow:0 12px 28px rgba(0,0,0,.24)}
-.fcard .shade{position:absolute;inset:0;border-radius:18px;background:#000;opacity:0;pointer-events:none;will-change:opacity}
-.fscroll.sda .fitem{animation:flowk linear both;animation-timeline:view();animation-range:cover 0% cover 100%;view-timeline-name:--fi}
-.fscroll.sda .fitem .shade{animation:flows linear both;animation-timeline:--fi;animation-range:cover 0% cover 100%}
-.fitem.pick .fcard{animation:pick .18s ease forwards}
-
 /* 1.8 smoothness: ring highlight fades as its own layer; no animated height, width-free category highlight, fewer repaints */
 html{touch-action:manipulation}
 .ringsv{position:absolute;inset:0;z-index:1}
@@ -700,29 +681,9 @@ html{touch-action:manipulation}
 :root[data-theme="dark"] #typeSeg button.on b{background:var(--kc);color:#fff}
 :root[data-theme="dark"] #typeSeg button[data-t="all"].on b{background:var(--text);color:#0B0B0D}
 
-/* card flow: pale fade for cards further away, soft colour from the front card behind */
-.fcard .shade{background:var(--bg)}
-.ftint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s ease;will-change:opacity}
-.fscroll{z-index:1}
-/* card wall: cards near the middle of the screen are larger, smaller towards the edges */
-@supports (animation-timeline: view()){
-  .ov .wscroll .wtile{animation:wy linear both;animation-timeline:view(block);will-change:transform}
-  .ov .wscroll .wsx{width:100%;height:100%;animation:wx linear both;animation-timeline:view(inline);will-change:transform}
-  @keyframes wy{0%{scale:.8}50%{scale:1.07}100%{scale:.8}}
-  @keyframes wx{0%{scale:.82}50%{scale:1.05}100%{scale:.82}}
-}
-
-/* 1.8.1: flat stacking (no shared 3D space, so cards can never cut through each other), fewer layers */
-.f3d,.fitem{transform-style:flat}
-.fitem{will-change:auto}
-.fscroll.sda .fitem .shade,.ftint{display:none}
-.fcard .bc{box-shadow:0 8px 18px rgba(0,0,0,.18)}
+/* card pile title stays on one line */
 .ov .flabel{max-width:calc(100% - 140px)}
 .ov .flabel b,.ov .flabel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@supports (animation-timeline: view()){
-  .ov .wscroll .wtile{animation:wy linear both;animation-timeline:view(block)}
-  @keyframes wy{0%{scale:.84}50%{scale:1.05}100%{scale:.84}}
-}
 </style>
 </head>
 <body>
@@ -1832,7 +1793,7 @@ function drawSettings(){
       <div class="fr">${si("trash","#C2452D")}<button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
     </div>
     <div class="safe">${svgI("lock","si")}<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
-    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.8.1 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.8.2 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
 }
 /* light / dark: follow the phone, or the choice made in settings */
 const DARKQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
@@ -2283,82 +2244,102 @@ function buildWall(){
   ovIcons();
   const cards=ovCards(); const st=$("ovStage");
   if(!cards.length){ st.innerHTML=`<div class="empty" style="padding-top:40vh">沒有符合的卡</div>`; return; }
-  const vw=window.innerWidth, vh=window.innerHeight;
-  const W=Math.min(vw*.5, 260), H=W/1.586, G=W*.12, COLS=5, ROWS=Math.max(8, Math.ceil(30/COLS));
-  const pw=COLS*(W+G)+W, ph=ROWS*(H+G), ang=14*Math.PI/180;
-  const bw=pw*Math.cos(ang)+ph*Math.sin(ang), bh=pw*Math.sin(ang)+ph*Math.cos(ang);
-  const SW=Math.round(bw*.86+vw*.3), SH=Math.round(bh*.86+vh*.3);
-  let tiles="", n=0;
+  const W=Math.min(window.innerWidth*.5, 260), H=W/1.586, G=W*.12, COLS=5, ROWS=Math.max(8, Math.ceil(30/COLS));
+  let html=`<div class="plane" id="plane">`, n=0;
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
     const card=cards[n++ % cards.length];
     const x=c*(W+G)+(r%2?(W+G)/2:0), y=r*(H+G);
-    tiles+=`<div class="wtile" data-id="${card.id}" style="width:${W}px;height:${H}px;left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"><div class="wface" style="transform:scale(${(W/340).toFixed(4)})">${faceHtml(card,"position:relative")}</div></div>`;
+    html+=`<div class="wtile" data-id="${card.id}" style="width:${W}px;height:${H}px;transform:translate3d(${x}px,${y}px,0)"><div class="wface" style="transform:scale(${W/340})">${faceHtml(card,"position:relative")}</div></div>`;
   }
-  st.innerHTML=`<div class="wscroll" id="wscroll"><div class="wspace" style="width:${SW}px;height:${SH}px">
-    <div class="plane in" style="width:${pw}px;height:${ph}px;left:${((SW-pw)/2).toFixed(1)}px;top:${((SH-ph)/2).toFixed(1)}px">${tiles}</div></div></div>`;
-  const sc=$("wscroll"); sc.scrollLeft=(SW-vw)/2; sc.scrollTop=(SH-vh)/2;
+  st.innerHTML=html+`</div>`;
+  const pw=COLS*(W+G)+W, ph=ROWS*(H+G), vw=window.innerWidth, vh=window.innerHeight;
+  const p=$("plane"); p.style.width=pw+"px"; p.style.height=ph+"px";
+  let x=-(pw-vw)/2, y=-(ph-vh)/2, vx=0, vy=0;
+  const minX=-(pw-vw*.6), maxX=vw*.1, minY=-(ph-vh*.6), maxY=vh*.1;
+  // past the edge the plane follows the finger less and less (rubber band)
+  const rub=(v,min,max)=>v<min ? min-(min-v)*.35 : v>max ? max+(v-max)*.35 : v;
+  const put=()=>{ p.style.transform=`translate3d(${x}px,${y}px,0) rotate(-14deg)`; };
+  put(); requestAnimationFrame(()=>p.classList.add("in"));
   let pressed=null;
-  const unpress=()=>{ if(pressed){ pressed.classList.remove("press"); pressed=null; } };
-  sc.addEventListener("pointerdown",e=>{ const w=e.target.closest(".wtile"); if(w){ pressed=w; w.classList.add("press"); } },{passive:true});
-  sc.addEventListener("pointerup",unpress,{passive:true}); sc.addEventListener("pointercancel",unpress,{passive:true});
-  sc.addEventListener("scroll",unpress,{passive:true});
-  sc.onclick=e=>{ const w=e.target.closest(".wtile"); if(!w) return; w.classList.add("pick"); buzz(10); setTimeout(()=>ovOpenCard(w.dataset.id),160); };
+  dragOn(st, {
+    start:t=>{ const w=t.closest&&t.closest(".wtile"); if(w){ pressed=w; w.classList.add("press"); } },
+    drag:()=>{ if(pressed){ pressed.classList.remove("press"); pressed=null; } },
+    up:()=>{ if(pressed) pressed.classList.remove("press"); },
+    move:(dx,dy)=>{ const fx = (x<minX||x>maxX)?.35:1, fy=(y<minY||y>maxY)?.35:1; x+=dx*fx; y+=dy*fy; put(); },
+    end:(vxi,vyi)=>{ vx=vxi; vy=vyi;
+      animate(dt=>{
+        const decay=Math.pow(.995, dt);            // momentum fades smoothly, same on fast and slow phones
+        vx*=decay; vy*=decay; x+=vx*dt; y+=vy*dt;
+        // spring back when past an edge
+        const k=.012*dt;
+        if(x<minX){ x+=(minX-x)*Math.min(1,k*1.5); vx*=.85; } else if(x>maxX){ x-=(x-maxX)*Math.min(1,k*1.5); vx*=.85; }
+        if(y<minY){ y+=(minY-y)*Math.min(1,k*1.5); vy*=.85; } else if(y>maxY){ y-=(y-maxY)*Math.min(1,k*1.5); vy*=.85; }
+        put();
+        const out = x<minX-.5||x>maxX+.5||y<minY-.5||y>maxY+.5;
+        return Math.abs(vx)+Math.abs(vy)>.01 || out;
+      }); },
+    tap:t=>{ const w=t.closest && t.closest(".wtile"); if(w){ w.classList.add("pick"); buzz(10); setTimeout(()=>ovOpenCard(w.dataset.id),200); } },
+  });
 }
 
-/* ---- card flow: a vertical stack, the middle card big in front.
-   The list scrolls natively with snapping to each card. Where the WebView supports scroll-driven
-   animations, each card's size, offset and depth follow its scroll position on the compositor, so no
-   script runs per frame; older WebViews fall back to a light scroll handler. ---- */
-function flowShape(y, unit, H){
-  const d=y/unit, a=Math.abs(d), s=d<0?-1:1;
-  const off=H*(.64*Math.min(a,1) + (a>1 ? (1-Math.exp(-(a-1)*.9))*(d>0?.5:.62) : 0));
-  const sc=1-.1*Math.min(a,1) - (a>1 ? (1-Math.exp(-(a-1)*.7))*.22 : 0);
-  // cards turn like a drum: tops lean back above the middle, bottoms below it
-  const rx=Math.max(-16,Math.min(16,-d*6));
-  return {ty:s*off-y, sc, rx, op: a>2.9 ? Math.max(0,1-(a-2.9)*1.1) : 1, z:-a*20, sh:Math.min(.55,a*.2)};
-}
-const SCROLL_ANIM = !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: view()"));
+/* ---- card flow: a vertical stack, the middle card big in front ---- */
 function buildFlow(){
   ovIcons();
   const cards=ovCards(); const st=$("ovStage");
   if(!cards.length){ st.innerHTML=`<div class="empty" style="padding-top:40vh">沒有符合的卡</div>`; return; }
-  const VH=window.innerHeight, W=Math.min(window.innerWidth*.84, 420), H=W/1.586, unit=Math.round(H*.55), n=cards.length;
-  const pad=Math.round(VH/2-unit/2);
-  let keys="", skeys="";
-  if(SCROLL_ANIM){
-    for(let k=0;k<=40;k++){ const p=k/40, y=(.5-p)*(VH+unit), f=flowShape(y,unit,H);
-      keys+=`${(p*100).toFixed(1)}%{transform:translateY(${f.ty.toFixed(1)}px) perspective(900px) rotateX(${f.rx.toFixed(2)}deg) scale(${f.sc.toFixed(4)});opacity:${f.op.toFixed(3)}}`; }
-  }
-  st.innerHTML = (SCROLL_ANIM?`<style>@keyframes flowk{${keys}}</style>`:"")
-    + `<div class="fscroll ${SCROLL_ANIM?"sda":""}" id="fscroll"><div class="f3d"><div style="height:${pad}px"></div>`
-    + cards.map((c,i)=>`<div class="fitem" data-i="${i}" style="height:${unit}px"><div class="fcard" style="width:${W}px;margin-left:${(-W/2).toFixed(1)}px;top:${((unit-H)/2).toFixed(1)}px">${faceHtml(c,"position:relative")}</div></div>`).join("")
-    + `<div style="height:${pad}px"></div></div></div><div class="flabel" id="flabel"></div>`;
-  const sc=$("fscroll"), items=[...sc.querySelectorAll(".fitem")];
-  let last=-1, lastBuzz=0;
-  // the card in the middle is on top; the further a card is from it, the lower it sits
-  const stack=k=>{ for(let i=0;i<n;i++) items[i].style.zIndex=100-Math.abs(i-k); };
-  const label=()=>{
-    const k=Math.max(0,Math.min(n-1,Math.round(sc.scrollTop/unit)));
-    if(k!==last){ last=k; OV.flowPos=k; const c=cards[k];
-      stack(k); $("flabel").innerHTML=`<b>${esc(cardTitle(c))}</b><span>${esc(kindOf(c.kind).name)}${c.last4?" · "+esc(c.last4):""} · ${money(c.kind==="credit"?-c.bal:c.bal)}</span>`;
-      const t=performance.now(); if(t-lastBuzz>90){ lastBuzz=t; buzz(4); } }
+  const W=Math.min(window.innerWidth*.84, 420), H=W/1.586;
+  st.innerHTML = cards.map((c,i)=>`<div class="ftile" data-i="${i}" style="width:${W}px;margin-left:${-W/2}px;margin-top:${-H/2}px">${faceHtml(c,"position:relative")}<i class="shade"></i></div>`).join("")
+    + `<div class="flabel" id="flabel"></div>`;
+  const els=[...st.querySelectorAll(".ftile")], shades=els.map(e=>e.querySelector(".shade")), lastZ=els.map(()=>-1);
+  const sheens=els.map(e=>e.querySelector(".sheen")), faces=els.map(e=>e.querySelector(".bc"));
+  let pos=Math.min(OV.flowPos||0, cards.length-1), vel=0, last=-1, dragV=0, dragging=false, lastT=0;
+  const cy=window.innerHeight*.43, n=cards.length;
+  const layout=()=>{
+    // cards lean back and forth with how fast the stack is moving
+    const lean = FX ? Math.max(-10, Math.min(10, (dragging?dragV:vel)*1100)) : 0;
+    for(let i=0;i<n;i++){
+      const d=i-pos, a=Math.abs(d), s=d<0?-1:1;
+      if(a>6){ els[i].style.visibility="hidden"; continue; } els[i].style.visibility="";
+      // smooth curve: big gaps next to the middle card, tight packing further away
+      const off = H*(.64*Math.min(a,1) + (a>1 ? (1-Math.exp(-(a-1)*.9))*(d>0?.5:.62) : 0));
+      const sc = 1 - .1*Math.min(a,1) - (a>1 ? (1-Math.exp(-(a-1)*.7))*.22 : 0);
+      els[i].style.transform=`translate3d(0,${cy+s*off}px,0) rotateX(${lean.toFixed(2)}deg) scale(${sc})`;
+      if(a<1.2){ if(!sheens[i]._on){ faces[i].classList.add("fx"); sheens[i]._on=1; }
+        sheens[i].style.transform=`translate3d(${(100 + d*170 - lean*8).toFixed(1)}%,0,0) rotate(18deg)`; }
+      else if(sheens[i]._on){ faces[i].classList.remove("fx"); sheens[i].style.transform=""; sheens[i]._on=0; }
+      els[i].style.opacity = a>3.6 ? Math.max(0, 1-(a-3.6)*1.2) : 1;
+      shades[i].style.opacity = Math.min(.38, a*.14);
+      const z=1000-Math.round(a*10); if(z!==lastZ[i]){ els[i].style.zIndex=z; lastZ[i]=z; }
+    }
+    const k=Math.max(0,Math.min(n-1,Math.round(pos)));
+    if(k!==last){ last=k; const c=cards[k];
+      $("flabel").innerHTML=`<b>${esc(cardTitle(c))}</b><span>${esc(kindOf(c.kind).name)}${c.last4?" · "+esc(c.last4):""} · ${money(c.kind==="credit"?-c.bal:c.bal)}</span>`; buzz(4); }
+    OV.flowPos=pos;
   };
-  // fallback for WebViews without scroll-driven animations: place cards from the scroll position, once a frame
-  let pend=false;
-  const place=()=>{ pend=false; const top=sc.scrollTop;
-    for(let i=0;i<n;i++){ const y=pad+i*unit+unit/2-top-VH/2;
-      if(Math.abs(y)>VH){ if(!items[i]._h){ items[i].style.visibility="hidden"; items[i]._h=1; } continue; }
-      if(items[i]._h){ items[i].style.visibility=""; items[i]._h=0; }
-      const f=flowShape(y,unit,H);
-      items[i].style.transform=`translateY(${f.ty.toFixed(1)}px) perspective(900px) rotateX(${f.rx.toFixed(2)}deg) scale(${f.sc.toFixed(4)})`;
-      items[i].style.opacity=f.op; } };
-  sc.addEventListener("scroll",()=>{ label(); if(!SCROLL_ANIM && !pend){ pend=true; requestAnimationFrame(place); } },{passive:true});
-  sc.scrollTop=Math.min(OV.flowPos||0, n-1)*unit;
-  if(!SCROLL_ANIM) place();
-  label();
-  sc.onclick=e=>{ const it=e.target.closest(".fitem"); if(!it) return; const i=+it.dataset.i;
-    if(i===last){ buzz(10); it.classList.add("pick"); setTimeout(()=>ovOpenCard(cards[i].id),160); }
-    else sc.scrollTo({top:i*unit, behavior:"smooth"}); };
+  const unit=H*.55;
+  // critically damped spring to the nearest card (or a chosen one)
+  const settle=(target)=>{
+    animate(dt=>{
+      if(target==null){ target=Math.round(pos + vel*240/unit); }
+      target=Math.max(0,Math.min(n-1,target));
+      const k=.00022, c=2*Math.sqrt(k);
+      const acc = -k*(pos-target) - c*vel;
+      vel += acc*dt; pos += vel*dt; layout();
+      if(Math.abs(pos-target)<.0008 && Math.abs(vel)<.00005){ pos=target; vel=0; layout(); return false; }
+    });
+  };
+  layout(); requestAnimationFrame(()=>st.classList.add("in"));
+  dragOn(st, {
+    start:()=>{ dragging=true; dragV=0; lastT=performance.now(); },
+    up:()=>{ dragging=false; },
+    move:(dx,dy)=>{ const now=performance.now(); dragV = .6*dragV + .4*(-dy/unit)/Math.max(8,now-lastT); lastT=now;
+      let np=pos - dy/unit;
+      if(np<0 || np>n-1){ np = pos - dy/unit*.35; } // resist past the ends
+      pos=np; layout(); },
+    end:(vx,vy)=>{ dragging=false; vel = -vy/unit; settle(null); },
+    tap:t=>{ const f=t.closest && t.closest(".ftile"); if(!f) return; const i=+f.dataset.i;
+      if(Math.abs(i-pos)<.5){ buzz(10); f.classList.add("pick"); setTimeout(()=>ovOpenCard(cards[i].id),180); } else { vel=0; settle(i); } },
+  });
 }
 
 /* ---- your own card photo as the card face ----
