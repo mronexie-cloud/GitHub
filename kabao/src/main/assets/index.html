@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>卡包記賬</title>
-<meta name="theme-color" content="#F2F2F7">
+<meta name="theme-color" content="#DCE5EB">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -310,6 +310,162 @@ input,select,textarea{font:inherit;color:inherit}
 .dlg .bs button.red{color:var(--red)}
 .dlgmask{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:60;display:none}
 .dlgmask.on{display:block}
+/* ===================== 1.6 Native look =====================
+   Warm white canvas with a blue mist and an amber glow at the top, content on frosted panels
+   (solid translucent white, no live blur so scrolling stays smooth), big rounded corners,
+   one soft shadow, ink text, amber used for only a few small marks. */
+:root{
+  --bg:#F6F6F4; --card:#FDFDFC; --text:#111113; --sub:#6E6E73; --muted:#9C9CA2; --line:#DCDCD8;
+  --well:#ECECE9; --tint:#B4791F; --glow:#F2C97A; --mist:#DCE5EB;
+  --green:#3F7D58; --red:#C2452D; --blue:#B4791F; --orange:#B4791F;
+  --radius:26px; --tabh:62px;
+  --glass:#FDFDFC; --rim:rgba(255,255,255,.95);
+  --shadow:0 1px 2px rgba(17,17,19,.05);
+}
+html,body{background:var(--bg);font-family:-apple-system,"SF Pro Text","PingFang TC","PingFang SC","Noto Sans TC","Noto Sans CJK TC",system-ui,Roboto,sans-serif}
+.view{background:#F6F6F4  no-repeat 0 0/100% 900px}
+.view{inset:0;padding:env(safe-area-inset-top) 0 calc(110px + env(safe-area-inset-bottom))}
+
+.num,.money,.amt,.v,.big{font-variant-numeric:tabular-nums}
+.money small{color:var(--sub);font-weight:500;margin-left:3px;font-size:.42em}
+
+/* header + toolbar circles */
+.hd{padding:20px 20px 10px}
+.hd h1{font-size:34px;font-weight:700;letter-spacing:0}
+.ib{width:44px;height:44px;background:var(--glass);border:.5px solid #E6E6E2}
+.ib svg{width:20px;height:20px;stroke:var(--text)}
+.ib:active,.btn:active,.pill:active,.sbtn:active,.chips button:active{opacity:.7;transform:scale(.97)}
+
+/* panels */
+.sec,.totals .t,.dgrid .c{background:var(--glass);border:.5px solid #ECECE8;box-shadow:var(--shadow)}
+.fg{background:var(--glass);border:.5px solid #ECECE8}
+.sec{margin:14px 16px 0;border-radius:26px;padding:18px 18px}
+.sec-t{font-size:17px;font-weight:600}
+.sec-t span{font-size:15px;color:var(--sub);font-weight:400}
+.hint{color:var(--sub)}
+.totals{gap:12px;margin:6px 16px 0}
+.totals .t{border-radius:24px;padding:14px 16px}
+.totals .t .k{font-size:13px;color:var(--sub)}
+.totals .t .v{font-size:22px;font-weight:500;letter-spacing:-.4px;margin-top:6px}
+.dgrid{gap:12px}
+.dgrid .c{border-radius:24px;padding:14px 16px}
+.dgrid .c .k{font-size:13px;color:var(--sub)}
+.dgrid .c .v{font-size:22px;font-weight:500;letter-spacing:-.4px}
+.bar{height:8px;border-radius:4px;background:var(--well)}
+.bar i{border-radius:4px;background:var(--tint)!important}
+.bar i[style*="var(--red)"]{background:var(--red)!important}
+
+/* home ring */
+.ringc .lab{font-size:15px;color:var(--sub);font-weight:600}
+.ringc .big{font-size:46px;font-weight:500;letter-spacing:-1.2px;margin:8px 0 6px;line-height:1.05}
+.ringc .pct{font-size:15px;color:var(--sub);font-weight:600}
+.eye svg{stroke:var(--sub)}
+
+/* chips / pills / segmented / search */
+.pills{gap:8px;padding:14px 16px 2px}
+.pill{height:32px;padding:0 14px;background:var(--well);color:var(--sub);font-size:13px;font-weight:500}
+.pill.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.search{height:44px;border-radius:999px;background:var(--glass);border:.5px solid #E6E6E2;padding:0 16px}
+.search svg{stroke:var(--sub)}
+.search input{font-size:17px}
+.search input::placeholder{color:#B4B4B9}
+.seg{background:var(--well);border-radius:999px;padding:2px}
+.seg button{border-radius:999px;font-size:13px;font-weight:500;color:var(--sub);padding:7px 10px}
+.seg button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chips button{height:30px;padding:0 13px;background:var(--well);color:var(--sub);font-weight:500}
+.chips button.on{background:var(--text);color:#fff;font-weight:600}
+.cardpick button{background:var(--well);border-radius:999px;color:var(--sub);font-weight:500}
+.cardpick button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1),inset 0 0 0 1.5px var(--text)}
+.sbtn{border-radius:999px;background:var(--well);font-weight:600}
+.sbtn.pri{background:var(--glow);color:var(--text)}
+
+/* rows */
+.row{min-height:66px;padding:11px 0;border-bottom:.5px solid var(--line)}
+.row .t1{font-size:17px;font-weight:400}
+.row .t2{font-size:13px;color:var(--sub)}
+.row .amt{font-size:17px;font-weight:500}
+.badge{border-radius:999px;background:var(--well);color:var(--sub);font-weight:600;padding:2px 8px}
+.badge.warn{background:#F7EAD7;color:var(--tint)}
+.badge.bad{background:#F6E1DC;color:var(--red)}
+.ico{width:40px;height:40px;border-radius:999px;background:var(--well)}
+.bankh{font-size:15px;color:var(--sub);font-weight:600;padding:18px 6px 6px}
+.grp{font-size:15px;font-weight:600}
+.dayh{font-size:13px;color:var(--sub)}
+
+/* buttons */
+.btn{height:50px;border-radius:999px;background:var(--glass);border:.5px solid #E6E6E2;font-weight:600;font-size:17px}
+.btn.pri{background:var(--glow);color:var(--text);border-color:rgba(255,255,255,.6)}
+.btn.danger{color:var(--red)}
+.empty{color:var(--sub)}
+
+/* week strip, ledger */
+.week button.today .dn{background:var(--text);color:#fff}
+.week button.sel{background:var(--well)}
+.month button{width:36px;height:36px;background:var(--glass);border:.5px solid #E6E6E2}
+.sum .k{font-size:15px;color:var(--sub);font-weight:600}
+.sum .big{font-size:48px;font-weight:500;letter-spacing:-1.2px;line-height:1.05;margin:6px 0 14px}
+.sum .three .v{font-size:17px;font-weight:600}
+.cat .b{height:8px;background:var(--well)}
+.cat .b i{background:var(--tint)}
+.cat .b i[style]{background:var(--tint)!important}
+.cat .a{font-weight:600}
+
+/* floating capsule tab bar + action circle */
+.tabs{left:20px;right:92px;bottom:calc(20px + env(safe-area-inset-bottom));height:62px;padding:4px;border-radius:999px;border:.5px solid var(--rim);
+  background:rgba(255,255,255,.96);box-shadow:0 6px 18px rgba(17,17,19,.08)}
+.tabs button{border-radius:999px;font-size:10px;font-weight:600;color:var(--sub);gap:2px;transition:background .25s,color .25s}
+.tabs svg{width:24px;height:24px;stroke-width:1.8}
+.tabs button.on{background:var(--well);color:var(--tint)}
+.fab{right:20px;bottom:calc(20px + env(safe-area-inset-bottom));width:62px;height:62px;background:var(--glow);
+  border:.5px solid rgba(255,255,255,.7);box-shadow:0 6px 16px rgba(180,121,31,.25)}
+.fab svg{stroke:var(--text);width:24px;height:24px}
+
+/* sheets, forms, dialogs */
+.mask{background:rgba(17,17,19,.28)}
+.sheet{border-radius:28px 28px 0 0;background:var(--bg)}
+.sheet .grab{background:#C9C9CC}
+.sheet .sh h2{font-size:17px;font-weight:600}
+.sheet .sh button{font-size:17px;font-weight:400;color:var(--sub)}
+.sheet .sh button.ok{color:var(--text);font-weight:600}
+.fg{border-radius:26px;margin-top:14px}
+.fr{min-height:54px;padding:0 18px}
+.fr label{font-size:17px;color:var(--text)}
+.fr input,.fr select,.fr textarea{font-size:17px;color:var(--sub)}
+.fr input:focus{color:var(--text)}
+.safe{background:#F7EAD7;color:#6B4A14;border-radius:24px;padding:12px 16px}
+.amtbox{font-size:52px;font-weight:500;letter-spacing:-1.3px}
+.cats button{color:var(--sub)}
+.cats button span{width:48px;height:48px;border-radius:999px;background:#fff}
+.cats button.on span{background:var(--glow)}
+.cats button.on{color:var(--text);font-weight:600}
+.keys button{height:54px;border-radius:999px;background:#fff;font-weight:500}
+.keys button:active{background:var(--well)}
+.keys .done{background:var(--glow);color:var(--text);border-radius:28px}
+.subk{font-size:15px;color:var(--sub);font-weight:600;margin:18px 6px 0}
+.toggle.on{background:var(--text)}
+.imp-row.on .ck{background:var(--text);border-color:var(--text)}
+.icons button{border-radius:999px;background:var(--well)}
+.icons button.on{background:var(--text)}
+.provs button.on,.chips .provs button.on{background:var(--well);color:var(--text);font-weight:600}
+.sw button.on{outline:2px solid var(--text)}
+.acctcard{border-radius:24px}
+.dlg{border-radius:28px;background:rgba(255,255,255,.96);box-shadow:0 20px 50px rgba(17,17,19,.18)}
+.dlg .bs{border-top:.5px solid var(--line)}
+.dlg .bs button{color:var(--text)}
+.dlg .bs button+button{border-left:.5px solid var(--line);font-weight:600;color:var(--tint)}
+.dlgmask{background:rgba(17,17,19,.25)}
+.toast{background:rgba(17,17,19,.86);border-radius:999px;padding:12px 20px}
+
+/* card wall / flow backdrop */
+.ov{background:radial-gradient(260px 260px at 85% 120px, rgba(242,201,122,.40), rgba(242,201,122,0) 100%),
+  linear-gradient(180deg,#DCE5EB 0,#F3EFE8 55%,#F6F6F4 100%)}
+.ov .ob{background:rgba(255,255,255,.88);border:.5px solid #E6E6E2}
+.ov .ob svg{stroke:var(--text)}
+.ov .oclose{width:62px;height:62px;margin-left:-31px}
+.ov .flabel b{font-size:20px;font-weight:600}
+.ov .flabel span{font-size:15px}
+.bc{border-radius:18px}
+.ov .ftile .shade{border-radius:18px}
 </style>
 </head>
 <body>
@@ -1260,7 +1416,7 @@ function drawSettings(){
       <div class="fr"><button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
     </div>
     <div class="safe">🔒<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
-    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.5 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.6 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
 }
 function setSecure(on){ D.set.secure=on; save(); try{ A && A.setSecure(on); }catch(e){} drawSettings(); toast(on?"已開啟防截圖":"已關閉防截圖"); }
 function doExport(){
