@@ -1,0 +1,41 @@
+name: UI redesign build (play)
+
+# Redesign branch only: builds the five apps and keeps the APKs in a draft release.
+on:
+  push:
+    branches: ["ui/play"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-play
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build APKs
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          mkdir -p out; bad=""
+          for m in trader trader3d traderidle english grammar; do
+            ok=""
+            for i in 1 2; do ./gradlew :$m:assembleDebug --no-daemon && ok=1 && break; sleep 15; done
+            if [ -n "$ok" ]; then cp $m/build/outputs/apk/debug/$m-debug.apk out/$m.apk; else bad="$bad $m"; fi
+          done
+          echo "$bad" > failed.txt
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ui-play --yes || true
+          gh release create ui-play out/*.apk --draft --target "$GITHUB_SHA" --title ui-play --notes "draft"
+          test -z "$(tr -d ' \n' < failed.txt)"
