@@ -7,7 +7,10 @@ for p in RECORD_AUDIO BLUETOOTH_CONNECT POST_NOTIFICATIONS; do adb shell pm gran
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 adb shell wm size 1080x2280; adb shell wm density 440; sleep 5
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
-tap() {
+tap() { # the page's texts can take a few looks to show up in the dump
+  for n in 1 2 3 4 5; do tap1 "$1" && return; sleep 3; done; echo "UI: '$1' not found"
+}
+tap1() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull -q /sdcard/ui.xml $OUT/tap.xml >/dev/null 2>&1
   local xy; xy=$(python3 - "$1" $OUT/tap.xml <<'PY'
 import re,sys
@@ -16,7 +19,7 @@ if hits:
     a,b,c,d=map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',hits[-1]).groups()); print((a+c)//2,(b+d)//2)
 PY
 )
-  if [ -n "$xy" ]; then adb shell input tap $xy; else echo "UI: '$1' not found"; fi
+  if [ -n "$xy" ]; then adb shell input tap $xy; else return 1; fi
 }
 adb logcat -c
 for T in light dark; do
