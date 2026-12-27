@@ -389,6 +389,10 @@ public class VoiceCommandActivity extends Activity {
         w.setBackgroundDrawableResource(android.R.color.transparent);
         w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         w.setDimAmount(0.35f);
+        // the dimming runs up behind the status bar instead of stopping at a black strip
+        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        w.setStatusBarColor(0);
+        w.setNavigationBarColor(0);
         boolean night = MainActivity.isNight(this);
         FrameLayout root = new FrameLayout(this);
         root.setOnClickListener(v -> { done = true; stopEarMic(); finish(); });
