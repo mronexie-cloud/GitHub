@@ -356,6 +356,7 @@ public class SoundService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 3, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
         return b.setSmallIcon(android.R.drawable.ic_media_play)
+                .setColor(0xFFF26B1D)
                 .setContentTitle(name(preset) + " 已开启")
                 .setContentText("smart".equals(preset) ? genreName(genre) : "对手机播放的声音生效")
                 .setOngoing(true).setShowWhen(false).setContentIntent(pi).build();

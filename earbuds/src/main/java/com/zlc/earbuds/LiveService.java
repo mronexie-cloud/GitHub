@@ -442,6 +442,7 @@ public class LiveService extends Service {
         PendingIntent ps = PendingIntent.getService(this, 1, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setColor(0xFFF26B1D)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setOngoing(true)

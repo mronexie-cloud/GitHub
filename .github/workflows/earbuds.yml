@@ -44,5 +44,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp earbuds/build/outputs/apk/debug/earbuds-debug.apk earbuds.apk
-          gh release delete earbuds --yes --cleanup-tag || true
-          gh release create earbuds "earbuds.apk#耳机翻译（实时翻译）.apk" --target "$GITHUB_SHA" --title "耳机翻译 下载" --notes "点中文名称即可下载安装。由 GitHub Actions 自动编译。" --latest=false
+          gh release delete ui-earbuds --yes --cleanup-tag || true
+          gh release create ui-earbuds "earbuds.apk#耳机翻译（新界面测试）.apk" --target "$GITHUB_SHA" --title "耳机翻译 新界面测试" --notes "UI redesign test build" --prerelease --latest=false

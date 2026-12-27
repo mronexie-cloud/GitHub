@@ -12,6 +12,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -23,6 +24,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -66,6 +68,7 @@ public class MainActivity extends Activity {
         am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         Voice.get(this); // start the text-to-speech engine early
         web = new WebView(this);
+        applyBars();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -101,6 +104,37 @@ public class MainActivity extends Activity {
         if (LiveService.autoEnabled(this) && LiveService.instance == null && micAllowed()) {
             try { LiveService.send(this, LiveService.ACT_AUTO_ON); } catch (Exception ignored) { }
         }
+    }
+
+    // ---------------------------------------------------------------- light / dark
+
+    static boolean isNight(Context c) {
+        return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Status and navigation bar continue the page: cream on top, the warm glow at the bottom. */
+    @SuppressWarnings("deprecation")
+    private void applyBars() {
+        boolean night = isNight(this);
+        int bg = getColor(R.color.bg);
+        web.setBackgroundColor(bg);
+        getWindow().getDecorView().setBackgroundColor(bg);
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(Build.VERSION.SDK_INT >= 26 || night ? getColor(R.color.floor) : 0xFF3A2618);
+        int f = 0;
+        if (!night) {
+            f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(f);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (web == null) return;
+        applyBars();
+        js("window.onTheme&&window.onTheme(" + isNight(this) + ")");
     }
 
     private boolean micAllowed() {
@@ -341,6 +375,7 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        @JavascriptInterface public boolean isDark() { return isNight(MainActivity.this); }
         @JavascriptInterface public String devices() { return devicesJson(); }
         @JavascriptInterface public void refreshDevices() { ui.post(MainActivity.this::pushDevices); }
         @JavascriptInterface public boolean ttsHas(String lang) { return Voice.get(MainActivity.this).has(lang); }
