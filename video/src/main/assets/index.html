@@ -3,76 +3,159 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0E0E12">
+<meta name="theme-color" content="#0C0C0C">
 <title>AI成片</title>
 <style>
-/* AI成片：主题/文案 → 分镜 → 风格动画 + 免费配音 + 字幕 + zlc 水印 → 手机本地导出 MP4。 */
-:root{--bg:#0E0E12;--card:#18181F;--card2:#20202A;--line:#2B2B36;--ink:#EDEDF2;--muted:#8C8C9C;
-  --acc:#FFC83D;--acc-dk:#B88A12;--red:#FF5A4E;--green:#3DD68C}
+/* AI成片：主题/文案 → 分镜 → 风格动画 + 免费配音 + 字幕 + zlc 水印 → 手机本地导出 MP4。
+   界面：相机机身黑 + 刻度尺 + 金属快门；黄色只用来标“当前值”。 */
+:root{--bg:#0C0C0C;--deck:#151515;--key:#262422;--key2:#33302D;--line:#3B3634;--ink:#F5F2EC;--sub:#A39C93;--ter:#7D766E;
+  --mark:#FFE50A;--red:#FF6B6F;--metal:radial-gradient(circle at 38% 28%,#FAF8F4 0,#E9E5DE 42%,#A8A39C 100%);
+  --mono:ui-monospace,"SF Mono","Roboto Mono","Droid Sans Mono",monospace}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;font-size:15px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 -apple-system,"PingFang SC","Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;transition:transform .14s,background .14s,border-color .14s}
+button:active{transform:scale(.96)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 #app{max-width:520px;margin:0 auto;min-height:100vh}
-.scr{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 100px);display:flex;flex-direction:column;gap:12px}
-.top{display:flex;align-items:center;gap:10px;min-height:44px}
-.top h1{margin:0;font-size:24px;flex:1;letter-spacing:1px}
-.top h1 b{color:var(--acc)}
-.top h2{margin:0;font-size:18px;flex:1}
-.ib{border:0;background:var(--card2);width:40px;height:40px;border-radius:12px;font-size:19px;cursor:pointer;flex:none}
-.card{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.card h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
-.card h3 .n{width:24px;height:24px;border-radius:50%;background:var(--acc);color:#111;font-size:14px;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
-.muted{color:var(--muted);font-size:13px;line-height:1.5}
-.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px}
-.seg button{flex:1;border:0;background:none;padding:9px;border-radius:10px;font-weight:700;color:var(--muted);cursor:pointer}
-.seg button.on{background:var(--ink);color:#111}
-input[type=text],input[type=password],textarea,select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
-input:focus,textarea:focus,select:focus{border-color:var(--acc)}
-textarea{resize:vertical;min-height:90px;line-height:1.55}
+.scr{padding:calc(env(safe-area-inset-top) + 18px) 24px calc(env(safe-area-inset-bottom) + 48px);display:flex;flex-direction:column;animation:in .28s cubic-bezier(.2,.8,.2,1)}
+.still .scr{animation:none}
+.scr.has-deck{padding-bottom:calc(env(safe-area-inset-bottom) + 132px)}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.top{display:flex;align-items:center;gap:14px;min-height:44px;margin-bottom:18px}
+.top>div{flex:1;min-width:0}
+.top h1,.top h2{margin:0;font-size:18px;line-height:1.35;font-weight:500;letter-spacing:.14em}
+.top h2{font-size:17px;letter-spacing:.08em}
+.top small{display:block;font-size:12px;color:var(--sub);letter-spacing:.02em}
+.ib{border:0;background:var(--key);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;padding:0}
+.ib:active,.k:active i{background:var(--key2)}
+/* sections: hairline, small tracked label */
+.sec{border-top:1px solid var(--line);padding:18px 0 26px;display:flex;flex-direction:column;gap:14px}
+.sec>h3{margin:0;font-size:12.5px;font-weight:500;letter-spacing:.14em;display:flex;align-items:baseline;gap:10px}
+.sec>h3 .n{font:500 12px var(--mono);letter-spacing:.06em;color:var(--ter)}
+.sec>h3 .r{margin-left:auto;font:500 12px var(--mono);letter-spacing:.05em;color:var(--sub)}
+.muted{color:var(--sub);font-size:12.5px;line-height:1.6}
+/* segmented badges */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:8px 13px;font-size:14px;cursor:pointer}
-.chip.on{border-color:var(--acc);background:rgba(255,200,61,.14);color:var(--acc);font-weight:700}
-.btn{border:0;border-radius:14px;padding:14px;font-weight:800;font-size:16px;background:var(--card2);cursor:pointer;width:100%}
-.btn.pri{background:var(--acc);color:#141414}
-.btn.red{background:var(--red);color:#fff}
-.btn:disabled{opacity:.45}
-.btn small{display:block;font-weight:500;font-size:12px;opacity:.8;margin-top:2px}
-.row{display:flex;gap:10px}.row>*{flex:1}
-.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.sty{border:2px solid transparent;background:var(--card2);border-radius:14px;padding:6px;cursor:pointer;text-align:center}
-.sty.on{border-color:var(--acc)}
-.sty canvas{width:100%;aspect-ratio:9/16;border-radius:9px;display:block;background:#000}
-.sty b{display:block;font-size:13px;margin-top:6px}
-.sty small{display:block;font-size:11px;color:var(--muted);line-height:1.35}
-.warn{background:rgba(255,200,61,.1);border:1px solid rgba(255,200,61,.35);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55}
-.err{background:rgba(255,90,78,.12);border:1px solid rgba(255,90,78,.4);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;word-break:break-all}
-.sticky{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 30%);z-index:5}
-.sticky>div{max-width:492px;margin:0 auto}
-.range{display:flex;align-items:center;gap:10px}.range input{flex:1;accent-color:var(--acc)}
+.chip,.seg button{border:1px solid var(--ter);background:none;border-radius:6px;min-height:36px;padding:0 14px;font-size:13.5px;color:var(--sub);letter-spacing:.04em}
+.chip.on,.seg button.on{border-color:var(--ink);box-shadow:inset 0 0 0 .5px var(--ink);color:var(--ink);font-weight:500}
+.seg{display:flex;gap:8px}.seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px}
+.seg svg.i{width:17px;height:17px}
+input[type=text],input[type=password],textarea,select{width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;outline:none;transition:border-color .15s;caret-color:var(--mark)}
+input::placeholder,textarea::placeholder{color:var(--ter)}
+input:focus,textarea:focus,select:focus{border-color:var(--ink)}
+textarea{resize:vertical;min-height:90px;line-height:1.6}
+select{-webkit-appearance:none;appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23A39C93' stroke-width='1.4'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 2px center}
+select option{background:#262422}
+/* buttons */
+.btn{border:0;border-radius:27px;min-height:52px;padding:10px 20px;font-weight:500;font-size:15px;letter-spacing:.06em;background:var(--key);width:100%;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn:active{background:var(--key2)}
+.btn.pri{background:var(--metal);color:#0C0C0C}
+.btn.line{background:none;border:1px solid var(--line);color:var(--sub)}
+.btn:disabled{opacity:.38}
+/* tick ruler with one yellow needle: --p is the position, 0 to 1 */
+.ruler{position:relative;height:34px;margin:0 1px;--n:30}
+.ruler::before{content:"";position:absolute;left:-.5px;right:-.5px;top:10px;height:14px;
+  background:repeating-linear-gradient(90deg,var(--sub) 0 1px,transparent 1px calc((100% - 1px)/var(--maj))) 0 0/100% 14px no-repeat,repeating-linear-gradient(90deg,var(--ter) 0 1px,transparent 1px calc((100% - 1px)/var(--n))) 0 3px/100% 8px no-repeat}
+.ruler u{position:absolute;top:0;bottom:4px;width:2px;margin-left:-1px;left:calc(var(--p)*100%);background:var(--mark);transition:left .22s cubic-bezier(.2,.8,.2,1)}
+.ruler u::before{content:"";position:absolute;left:0;top:0;border:0 solid transparent;border-width:0 0 7px 8px;border-left-color:var(--mark)}
+.ruler input{position:absolute;inset:-6px -10px;width:calc(100% + 20px);height:46px;margin:0;opacity:0}
+.scale{display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--ter);letter-spacing:.04em;margin-top:-8px}
+.secs{display:flex;justify-content:space-between;margin-top:-10px}
+.secs button{border:0;background:none;padding:8px 0;min-width:88px;font-size:13px;color:var(--sub);letter-spacing:.03em}
+.secs button:first-child{text-align:left}.secs button:last-child{text-align:right}
+.secs button.on{color:var(--ink);font-weight:500}
+/* style: artwork panels */
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 12px}
+.sty{cursor:pointer;position:relative}
+.sty canvas{width:100%;aspect-ratio:9/16;border-radius:2px;display:block;background:#000;outline:1px solid var(--line);transition:outline-color .15s}
+.sty.on canvas{outline:1.5px solid var(--ink);outline-offset:3px}
+.sty b{display:block;font-size:13.5px;font-weight:400;margin-top:11px;color:var(--sub)}
+.sty.on b{color:var(--ink);font-weight:500}
+.sty small{display:block;font-size:11.5px;color:var(--ter);line-height:1.45;margin-top:2px}
+.tag{font-size:11px;font-weight:600;letter-spacing:.1em;background:var(--mark);color:#0C0C0C;border-radius:4px;padding:2px 7px;line-height:1.5;flex:none}
+/* rows */
+.q{display:flex;align-items:center;gap:14px;min-height:62px;width:100%;border:0;border-bottom:1px solid #26231F;background:none;padding:8px 0;text-align:left}
+.q:last-child{border-bottom:0}
+.q .ix{font:500 12px var(--mono);color:var(--ter);width:22px;flex:none}
+.q .tx{flex:1;min-width:0}
+.q .tx b{display:block;font-weight:400;font-size:15.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q .tx small{display:block;font-size:12.5px;color:var(--sub)}
+.q .ring{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ter);flex:none;display:grid;place-items:center}
+.q.on .tx b{font-weight:500}
+.q.on .ring{border-color:var(--ink)}.q.on .ring::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.rows{margin:-6px 0 0}
+.resume{border-top:1px solid var(--line);border-bottom:0;padding:12px 0;min-height:70px}
+.resume svg{color:var(--sub)}
+.warn,.err{border-left:2px solid var(--sub);padding:2px 0 2px 14px;font-size:13px;line-height:1.65;color:var(--sub)}
+.warn a{color:var(--ink);text-underline-offset:3px}
+.err{border-color:var(--red);color:var(--red);word-break:break-all}
+#msg:empty,#kmsg:empty,#smsg:empty,#rmsg:empty{display:none}
 /* editor */
-.pv{display:flex;gap:12px;align-items:flex-start}
-.pv canvas{width:150px;aspect-ratio:9/16;border-radius:12px;background:#000;flex:none}
-.pv .side{flex:1;display:flex;flex-direction:column;gap:8px}
-.sc{background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;border:2px solid transparent}
-.sc.on{border-color:var(--acc)}
-.sc-h{display:flex;align-items:center;gap:6px}
-.sc-h .no{font-weight:900;color:var(--acc);width:26px}
-.sc-h select{flex:1;padding:7px 8px}
-.sc-h .mini{border:0;background:var(--card2);border-radius:9px;width:34px;height:34px;cursor:pointer}
-.sc label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
-.sc textarea{min-height:64px}
-.add{border:1px dashed var(--line);background:none;border-radius:14px;padding:12px;color:var(--muted);cursor:pointer;font-weight:700}
-/* render */
-.big{font-size:56px;font-weight:900;text-align:center;color:var(--acc);margin:10px 0 0}
-.bar{height:10px;border-radius:99px;background:var(--card2);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .2s}
-.steps{display:flex;flex-direction:column;gap:6px}
-.step{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
-.step.on{color:var(--ink);font-weight:700}.step.ok{color:var(--green)}
-video{width:100%;max-height:62vh;border-radius:16px;background:#000}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);background:#2a2a35;color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;z-index:50;max-width:90vw;text-align:center}
-.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px}
+.pv{display:flex;gap:20px;align-items:stretch;padding-bottom:20px}
+.pv canvas{width:164px;aspect-ratio:9/16;border-radius:2px;background:#000;outline:1px solid var(--line);flex:none;align-self:flex-start}
+.pv .side{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.pv .side .chips{gap:6px}.pv .side .chip{min-height:32px;padding:0 10px;font-size:12.5px}
+.pv label,.sc label{font-size:12px;letter-spacing:.06em;color:var(--ter);display:block}
+.big-ro{font:400 26px/1.1 var(--mono);letter-spacing:.02em}.big-ro small{font-size:13px;color:var(--ter)}
+.strip{position:relative;display:flex;height:44px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:8px}
+.strip button{border:0;border-left:1px solid var(--line);background:none;padding:0;font:500 12px var(--mono);color:var(--ter);position:relative;min-width:0;flex-shrink:1}
+.strip button:first-child{border-left:0}
+.strip button.on{color:var(--ink)}
+.strip button.on::before{content:"";position:absolute;left:0;top:-7px;bottom:-1px;width:2px;background:var(--mark)}
+.strip button.on::after{content:"";position:absolute;left:0;top:-7px;border:0 solid transparent;border-width:0 0 7px 8px;border-left-color:var(--mark)}
+.sc{border-bottom:1px solid var(--line);padding:18px 0 14px;display:flex;flex-direction:column;gap:12px;position:relative}
+.sc-h{display:flex;align-items:center;gap:8px}
+.sc-h .no{font:500 14px var(--mono);color:var(--ter);width:26px}
+.sc.on .no{color:var(--ink)}
+.sc-h .tag{display:none}.sc.on .sc-h .tag{display:block}
+.sc-h select{width:74px;border:0;padding:8px 0;font-weight:500;font-size:15px}
+.sc-h .sp{flex:1}
+.sc-h .mini{border:0;background:var(--key);border-radius:50%;width:36px;height:36px;display:grid;place-items:center;padding:0}
+.sc-h .mini svg{width:16px;height:16px}
+.sc textarea{min-height:58px;padding:8px 0}
+.row{display:flex;gap:20px}.row>*{flex:1;min-width:0}
+.add{border:0;background:none;padding:20px 0;color:var(--sub);display:flex;align-items:center;gap:14px;letter-spacing:.04em}
+.add i{width:36px;height:36px;border-radius:50%;background:var(--key);display:grid;place-items:center;color:var(--ink)}
+/* deck with the shutter */
+.sticky{position:fixed;left:0;right:0;bottom:0;background:var(--deck);border-top:1px solid #26231F;padding:12px 24px calc(env(safe-area-inset-bottom) + 12px);z-index:5}
+.sticky>div{max-width:472px;margin:0 auto}
+.shoot{display:flex;align-items:center;gap:18px;width:100%;border:0;background:none;padding:0;text-align:left}
+.shoot:disabled{opacity:.38}
+.shoot span{flex:1;min-width:0;font-size:16px;font-weight:500;letter-spacing:.1em}
+.shoot small{display:block;font-size:12px;font-weight:400;letter-spacing:.01em;color:var(--sub);margin-top:3px;line-height:1.45}
+.shoot i{width:72px;height:72px;border-radius:50%;background:var(--metal);color:#0C0C0C;display:grid;place-items:center;flex:none;box-shadow:0 0 0 4px var(--deck),0 0 0 5px var(--line)}
+.shoot i svg{width:26px;height:26px}
+/* render: tick dial */
+.dial{--p:0;position:relative;width:264px;height:264px;margin:22px auto 26px;display:grid;place-items:center}
+.dial::before,.dial::after{content:"";position:absolute;inset:0;border-radius:50%}
+.dial::before{background:repeating-conic-gradient(from -.35deg,var(--ter) 0 .7deg,transparent .7deg 6deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 13px),#000 calc(100% - 12px));mask:radial-gradient(closest-side,transparent calc(100% - 13px),#000 calc(100% - 12px))}
+.dial::after{inset:22px;background:conic-gradient(var(--ink) calc(var(--p)*360deg),#26231F 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(closest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px))}
+.dial u{position:absolute;inset:0;transform:rotate(calc(var(--p)*360deg));transition:transform .2s}
+.dial u::before{content:"";position:absolute;left:50%;top:-4px;width:2px;height:32px;margin-left:-1px;background:var(--mark)}
+.big{font:300 60px/1 var(--mono);letter-spacing:-.03em;text-align:center}
+.big small{display:block;font:500 12px/1.6 -apple-system,"Noto Sans CJK SC",sans-serif;letter-spacing:.14em;color:var(--sub);margin-bottom:8px;min-height:19px}
+.big sup{font-size:20px;color:var(--ter);vertical-align:24px}
+.steps{border-top:1px solid var(--line);margin-bottom:18px}
+.step{display:flex;gap:14px;align-items:center;font-size:14.5px;color:var(--ter);min-height:48px;border-bottom:1px solid #26231F}
+.step .d{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--ter);display:block;flex:none}
+.step.on{color:var(--ink);font-weight:500}.step.ok{color:var(--sub)}.step.ok .d{background:var(--sub);border-color:var(--sub);box-shadow:inset 0 0 0 2.5px var(--bg)}
+.scr>.btn{margin-top:16px}
+video{width:100%;max-height:50vh;object-fit:contain;border-radius:2px;outline:1px solid var(--line);background:#000}
+.stats{display:flex;margin:20px 0 14px}
+.stats>div{flex:1;padding:0 0 0 16px;border-left:1px solid var(--line);min-width:0}.stats>div:first-child{border:0;padding:0}
+.stats b{display:block;font:400 20px/1.3 var(--mono);letter-spacing:.02em;white-space:nowrap}
+.stats small{font-size:12px;color:var(--sub)}
+.keys{display:flex;justify-content:space-around;margin:26px 0 8px}
+.k{border:0;background:none;padding:0;font-size:12.5px;color:var(--sub);letter-spacing:.06em;display:flex;flex-direction:column;align-items:center;gap:9px;min-width:72px}
+.k i{width:52px;height:52px;border-radius:50%;background:var(--key);color:var(--ink);display:grid;place-items:center}
+.empty{color:var(--ter);letter-spacing:.1em;font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 120px);transform:translateX(-50%);background:var(--ink);color:#0C0C0C;padding:11px 18px;border-radius:6px;font-weight:500;font-size:14px;z-index:50;width:max-content;max-width:86vw;text-align:center;animation:ti .2s}
+@keyframes ti{from{opacity:0;transform:translate(-50%,8px)}}
+.spin{display:inline-block;width:16px;height:16px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
-a{color:var(--acc)}
+a{color:var(--ink)}
+@media (max-width:359px){.scr{padding-left:18px;padding-right:18px}.pv canvas{width:140px}}
 </style>
 </head>
 <body>
@@ -619,34 +702,44 @@ async function encodeMR(tl,audio,w,h,onProg){
 // ============================================================
 //  页面
 // ============================================================
+// 线条图标（1.6 描边）
+const UIC={gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
+  back:'<path d="m14.500 5-7 7 7 7"/>',spark:'<path d="M12 3.500 14 10l6.500 2-6.500 2-2 6.500-2-6.500L3.500 12 10 10z"/>',pen:'<path d="M4.500 19.500 6 14.800 16.200 4.600l3.200 3.200L9.200 18z"/>',
+  film:'<rect x="4" y="5" width="16" height="14" rx="1.500"/><path d="M8 5v14M16 5v14M4 9.700h4M4 14.300h4M16 9.700h4M16 14.300h4"/>',ear:'<path d="M5 9.500v5h3.500L13 18.500v-13L8.500 9.500zM16.500 9a4.200 4.200 0 0 1 0 6"/>',
+  up:'<path d="M12 19V5M6.500 10.500 12 5l5.500 5.500"/>',down:'<path d="M12 5v14M6.500 13.500 12 19l5.500-5.500"/>',x:'<path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/>',plus:'<path d="M12 5.500v13M5.500 12h13"/>',
+  share:'<path d="M12 15V4M8 7.500 12 4l4 3.500M6 11v8.500h12V11"/>',next:'<path d="m9.500 5 7 7-7 7"/>'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${UIC[n]}</svg>`;
 let screen='create',arg=null,raf=0;
-function go(n,a,keep){cancelAnimationFrame(raf);const y=window.scrollY;screen=n;arg=a;render();window.scrollTo(0,keep?y:0);}
+function go(n,a,keep){cancelAnimationFrame(raf);const y=window.scrollY;document.body.classList.toggle('still',!!keep||screen===n);screen=n;arg=a;render();window.scrollTo(0,keep?y:0);}
 function render(){app.innerHTML=V[screen](arg);after[screen]&&after[screen](arg);}
 const V={},after={};
 
 V.create=()=>{
   const p=S.p,ai=p.mode==='ai',noKey=!S.set.key.trim();
   return `<div class="scr">
-    <div class="top"><h1>AI<b>成片</b></h1><button class="ib" data-act="settings">⚙️</button></div>
-    ${p.scenes.length?`<button class="btn" data-act="edit">继续编辑上次的分镜（${p.scenes.length} 个）<small>${esc(p.title||'')}</small></button>`:''}
-    <div class="card"><h3><span class="n">1</span>文案</h3>
-      <div class="seg"><button class="${ai?'on':''}" data-act="mode" data-v="ai">✨ AI 帮我写</button><button class="${ai?'':'on'}" data-act="mode" data-v="manual">✍️ 我自己写</button></div>
+    <div class="top"><div><h1>AI成片</h1><small>文案 · 风格 · 配音</small></div><button class="ib" data-act="settings" aria-label="设置">${ic('gear')}</button></div>
+    ${p.scenes.length?`<button class="q resume" data-act="edit">${ic('film')}<span class="tx"><b>${esc(p.title||'未命名')}</b><small>继续编辑上次的分镜（${p.scenes.length} 个）</small></span>${ic('next')}</button>`:''}
+    <div class="sec"><h3><span class="n">01</span>文案</h3>
+      <div class="seg"><button class="${ai?'on':''}" data-act="mode" data-v="ai">${ic('spark')}AI 帮我写</button><button class="${ai?'':'on'}" data-act="mode" data-v="manual">${ic('pen')}我自己写</button></div>
       ${ai?`<input type="text" id="topic" placeholder="主题，比如：为什么越努力越焦虑" value="${esc(p.topic)}">
-        <div class="chips">${[30,60,90].map(x=>`<button class="chip ${p.secs===x?'on':''}" data-act="secs" data-v="${x}">约 ${x} 秒</button>`).join('')}</div>
+        <div><div class="ruler" style="--n:30;--maj:6;--p:${(p.secs-30)/60}"><u></u></div>
+        <div class="secs">${[30,60,90].map(x=>`<button class="${p.secs===x?'on':''}" data-act="secs" data-v="${x}">约 ${x} 秒</button>`).join('')}</div></div>
         ${noKey?`<div class="warn">AI 写文案用的是智谱的免费模型 GLM-4-Flash，需要先免费注册拿一个 Key。<br><a href="#" data-act="settings">去设置里填写 ›</a> 　或者切到「我自己写」，不需要 Key。</div>`:''}
-        <button class="btn pri" data-act="aiwrite" ${noKey?'disabled':''}>✨ AI 写文案并分镜</button>`
+        <button class="btn pri" data-act="aiwrite" ${noKey?'disabled':''}>AI 写文案并分镜</button>`
       :`<input type="text" id="title" placeholder="视频标题（可不填）" value="${esc(p.title)}">
         <textarea id="script" rows="7" placeholder="把文案贴进来。每一段会变成一个分镜，第一段做封面，最后一段做结尾。">${esc(p.script)}</textarea>
-        <button class="btn pri" data-act="autosplit">🎞️ 自动分镜</button>`}
+        <button class="btn pri" data-act="autosplit">自动分镜</button>`}
       <div id="msg"></div>
     </div>
-    <div class="card"><h3><span class="n">2</span>风格</h3>
+    <div class="sec"><h3><span class="n">02</span>风格<span class="r">${STYLES[p.style].name}</span></h3>
       <div class="styles">${Object.values(STYLES).map(s=>`<div class="sty ${p.style===s.id?'on':''}" data-act="style" data-v="${s.id}"><canvas width="216" height="384" data-thumb="${s.id}"></canvas><b>${s.name}</b><small>${s.desc}</small></div>`).join('')}</div>
     </div>
-    <div class="card"><h3><span class="n">3</span>配音</h3>
-      <div class="chips">${VOICES.map(v=>`<button class="chip ${p.voice===v.id?'on':''}" data-act="voice" data-v="${v.id}">${v.name}<span class="muted"> ${v.desc}</span></button>`).join('')}</div>
-      <div class="range"><span class="muted">语速</span><input type="range" id="rate" min="-30" max="30" step="5" value="${p.rate}"><span id="ratev" class="muted">${p.rate>0?'+':''}${p.rate}%</span></div>
-      <button class="btn" data-act="listen">🔊 试听</button>
+    <div class="sec"><h3><span class="n">03</span>配音<span class="r">${esc(VOICES.find(v=>v.id===p.voice)?.name||'')}</span></h3>
+      <div class="rows">${VOICES.map((v,k)=>`<button class="q ${p.voice===v.id?'on':''}" data-act="voice" data-v="${v.id}"><span class="ix">${String(k+1).padStart(2,'0')}</span><span class="tx"><b>${v.name}</b><small>${v.desc}</small></span><span class="ring"></span></button>`).join('')}</div>
+      <h3 style="margin:6px 0 0;font-size:12.5px;font-weight:500;letter-spacing:.14em;display:flex">语速<span id="ratev" style="margin-left:auto;font:500 14px var(--mono);letter-spacing:.04em">${p.rate>0?'+':''}${p.rate}%</span></h3>
+      <div><div class="ruler" id="rateR" style="--n:12;--maj:2;--p:${(p.rate+30)/60}"><u></u><input type="range" id="rate" min="-30" max="30" step="5" value="${p.rate}" aria-label="语速"></div>
+      <div class="scale"><span>-30</span><span>0</span><span>+30</span></div></div>
+      <button class="btn" data-act="listen">试听</button>
       ${hasNative?'':'<div class="muted">提示：在浏览器里打开时没有配音，装 App 后才有免费配音。</div>'}
     </div>
   </div>`;
@@ -657,7 +750,7 @@ after.create=()=>{
     const tl=buildTimeline([newScene('cover',{heading:'为什么越努力越焦虑'}),newScene('point',demo),newScene('end',{heading:'关注我'})]);
     tl.items[1].subs=[{a:0,b:99,text:'越努力反而越内耗'}];
     drawFrame(g,tl,tl.items[1].start+2.2,{style:c.dataset.thumb,title:'',mark:S.set.mark});});
-  const r=$('#rate');if(r)r.oninput=()=>{S.p.rate=+r.value;$('#ratev').textContent=(S.p.rate>0?'+':'')+S.p.rate+'%';save();};
+  const r=$('#rate');if(r)r.oninput=()=>{S.p.rate=+r.value;$('#ratev').textContent=(S.p.rate>0?'+':'')+S.p.rate+'%';$('#rateR').style.setProperty('--p',(S.p.rate+30)/60);save();};
   const tp=$('#topic');if(tp)tp.oninput=()=>{S.p.topic=tp.value;save();};
   const ti=$('#title');if(ti)ti.oninput=()=>{S.p.title=ti.value;save();};
   const sc=$('#script');if(sc)sc.oninput=()=>{S.p.script=sc.value;save();};
@@ -675,21 +768,23 @@ V.edit=(a)=>{
     case'compare':return field(s,'items','两行：标签:数值','A:30\nB:70','ta');
     case'quote':return field(s,'keyword','出处','可不填');
     default:return'';}};
-  return `<div class="scr">
-    <div class="top"><button class="ib" data-act="home">‹</button><h2>分镜（${p.scenes.length} 个 · 约 ${Math.round(tl.total)} 秒）</h2></div>
+  return `<div class="scr has-deck">
+    <div class="top"><button class="ib" data-act="home" aria-label="返回">${ic('back')}</button><div><h2>分镜</h2><small>${p.scenes.length} 个 · 约 ${Math.round(tl.total)} 秒</small></div></div>
     <div class="pv"><canvas id="pv" width="432" height="768"></canvas>
-      <div class="side"><div><label class="muted">标题</label><input type="text" id="ptitle" value="${esc(p.title)}"></div>
-        <div class="muted">左边是第 <b id="pvn">${sel+1}</b> 个分镜的动画预览（没有声音，时长按字数估算）。点下面的分镜切换。</div>
-        <div class="chips">${Object.values(STYLES).map(s=>`<button class="chip ${p.style===s.id?'on':''}" data-act="style" data-v="${s.id}">${s.name}</button>`).join('')}</div></div></div>
+      <div class="side"><div class="big-ro"><span id="pvn">${sel+1}</span><small> / ${p.scenes.length}</small></div>
+        <div><label>标题</label><input type="text" id="ptitle" value="${esc(p.title)}"></div>
+        <div><label style="margin-bottom:8px">风格</label><div class="chips">${Object.values(STYLES).map(s=>`<button class="chip ${p.style===s.id?'on':''}" data-act="style" data-v="${s.id}">${s.name}</button>`).join('')}</div></div>
+        <div class="muted" style="font-size:12px">动画预览，没有声音，时长按字数估算。点分镜切换。</div></div></div>
+    <div class="strip">${tl.items.map((it,i)=>`<button class="${i===sel?'on':''}" data-act="pick" data-i="${i}" style="flex:${it.dur.toFixed(2)} 1 0">${i+1}</button>`).join('')}</div>
     ${p.scenes.map((s,i)=>`<div class="sc ${i===sel?'on':''}" data-act="pick" data-i="${i}">
-      <div class="sc-h"><span class="no">${i+1}</span><select data-kind="${s.id}">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${s.kind===k?'selected':''}>${v}</option>`).join('')}</select>
-        <button class="mini" data-act="up" data-i="${i}">↑</button><button class="mini" data-act="down" data-i="${i}">↓</button><button class="mini" data-act="del" data-i="${i}">✕</button></div>
+      <div class="sc-h"><span class="no">${String(i+1).padStart(2,'0')}</span><select data-kind="${s.id}">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${s.kind===k?'selected':''}>${v}</option>`).join('')}</select><span class="tag">预览中</span><span class="sp"></span>
+        <button class="mini" data-act="up" data-i="${i}" aria-label="上移">${ic('up')}</button><button class="mini" data-act="down" data-i="${i}" aria-label="下移">${ic('down')}</button><button class="mini" data-act="del" data-i="${i}" aria-label="删除">${ic('x')}</button></div>
       ${field(s,'heading','屏幕大字','短一点更好看')}
       ${extra(s)}
       ${field(s,'text','旁白（会被读出来，也是字幕）','','ta')}
     </div>`).join('')}
-    <button class="add" data-act="addscene">＋ 添加分镜</button>
-    <div class="sticky"><div><button class="btn pri" data-act="makevideo" ${p.scenes.length?'':'disabled'}>🎬 生成视频<small>${esc(VOICES.find(v=>v.id===p.voice)?.name||'')}配音 · ${STYLES[p.style].name} · ${S.set.quality}p · 水印 ${esc(S.set.mark||'无')}</small></button></div></div>
+    <button class="add" data-act="addscene"><i>${ic('plus')}</i>添加分镜</button>
+    <div class="sticky"><div><button class="shoot" data-act="makevideo" ${p.scenes.length?'':'disabled'}><span>生成视频<small>${esc(VOICES.find(v=>v.id===p.voice)?.name||'')}配音 · ${STYLES[p.style].name}<br>${S.set.quality}p · 水印 ${esc(S.set.mark||'无')}</small></span><i>${ic('film')}</i></button></div></div>
   </div>`;
 };
 after.edit=(a)=>{
@@ -713,42 +808,42 @@ function startPreview(sel){
 }
 
 V.render=()=>`<div class="scr">
-  <div class="top"><h2>正在生成视频</h2></div>
-  <div class="big" id="pct">0%</div><div class="bar"><i id="bar" style="width:0%"></i></div>
+  <div class="top"><div><h2>正在生成视频</h2><small>${esc(S.p.title||'')}</small></div></div>
+  <div class="dial" id="bar"><u></u><div class="big" id="pct"><small></small>0<sup>%</sup></div></div>
   <div class="steps" id="steps"></div>
   <div class="warn">请保持屏幕亮着、不要切出 App。一分钟的视频大约要一到几分钟，手机越新越快。</div>
   <div id="rmsg"></div>
   <button class="btn" data-act="cancel">取消</button>
 </div>`;
-function setSteps(list,cur){const el=$('#steps');if(!el)return;el.innerHTML=list.map((s,k)=>`<div class="step ${k<cur?'ok':k===cur?'on':''}">${k<cur?'✅':k===cur?'<span class="spin"></span>':'○'} ${s}</div>`).join('');}
-function setPct(x,label){const p=Math.round(clamp(x)*100);const a=$('#pct'),b=$('#bar');if(a)a.textContent=(label||'')+p+'%';if(b)b.style.width=p+'%';}
+function setSteps(list,cur){const el=$('#steps');if(!el)return;el.innerHTML=list.map((s,k)=>`<div class="step ${k<cur?'ok':k===cur?'on':''}">${k===cur&&k<list.length-1?'<span class="spin"></span>':'<span class="d"></span>'}${s}</div>`).join('');}
+function setPct(x,label){const p=Math.round(clamp(x)*100);const a=$('#pct'),b=$('#bar');if(a)a.innerHTML='<small>'+esc((label||'').trim())+'</small>'+p+'<sup>%</sup>';if(b)b.style.setProperty('--p',p/100);}
 
 V.done=(r)=>`<div class="scr">
-  <div class="top"><button class="ib" data-act="edit">‹</button><h2>完成 🎉</h2></div>
+  <div class="top"><button class="ib" data-act="edit" aria-label="返回">${ic('back')}</button><div><h2>完成</h2><small>${esc(S.p.title||'')}</small></div></div>
   <video src="${r.url}" controls playsinline></video>
-  <div class="muted">时长 ${fmtTime(r.dur)} · ${(r.size/1048576).toFixed(1)} MB · ${r.mime.includes('mp4')?'MP4':'WebM'} · 配音：${esc(r.engine)}</div>
-  ${r.note?`<div class="warn">${esc(r.note)}</div>`:''}
-  <button class="btn pri" data-act="savevideo">💾 保存到相册</button>
-  <div class="row"><button class="btn" data-act="share">📤 分享</button><button class="btn" data-act="edit">✏️ 改一改</button></div>
-  <button class="btn" data-act="newproj">＋ 新视频</button>
-  <div id="smsg"></div>
+  <div class="stats"><div><b>${fmtTime(r.dur)}</b><small>时长</small></div><div><b>${(r.size/1048576).toFixed(1)}</b><small>MB</small></div><div><b>${r.mime.includes('mp4')?'MP4':'WebM'}</b><small>格式</small></div></div>
+  <div class="muted">配音：${esc(r.engine)}</div>
+  ${r.note?`<div class="warn" style="margin-top:12px">${esc(r.note)}</div>`:''}
+  <button class="btn pri" data-act="savevideo">保存到相册</button>
+  <div id="smsg" style="margin-top:12px"></div>
+  <div class="keys"><button class="k" data-act="share"><i>${ic('share')}</i>分享</button><button class="k" data-act="edit"><i>${ic('pen')}</i>改一改</button><button class="k" data-act="newproj"><i>${ic('plus')}</i>新视频</button></div>
 </div>`;
 
 V.settings=()=>`<div class="scr">
-  <div class="top"><button class="ib" data-act="home">‹</button><h2>设置</h2></div>
-  <div class="card"><h3>AI 写文案（免费）</h3>
-    <div class="muted">用的是智谱的 GLM-4-Flash 免费模型。获取 Key：手机浏览器打开 <b>bigmodel.cn</b> → 注册登录 → 右上角头像「API Key」→ 新建，复制回来贴到下面。Key 只存在这台手机上。</div>
+  <div class="top"><button class="ib" data-act="home" aria-label="返回">${ic('back')}</button><div><h2>设置</h2></div></div>
+  <div class="sec"><h3>AI 写文案（免费）</h3>
+    <div class="muted">用的是智谱的 GLM-4-Flash 免费模型。获取 Key：手机浏览器打开 <b style="color:var(--ink);font-weight:500">bigmodel.cn</b> → 注册登录 → 右上角头像「API Key」→ 新建，复制回来贴到下面。Key 只存在这台手机上。</div>
     <input type="password" id="key" placeholder="粘贴智谱 API Key" value="${esc(S.set.key)}">
     <div><label class="muted">模型名（一般不用改）</label><input type="text" id="model" value="${esc(S.set.model)}"></div>
     <button class="btn" data-act="testkey">测试一下 Key</button><div id="kmsg"></div>
   </div>
-  <div class="card"><h3>画质</h3>
-    <div class="chips">${['1080','720'].map(q=>`<button class="chip ${S.set.quality===q?'on':''}" data-act="quality" data-v="${q}">${q==='1080'?'1080p 高清':'720p 更快'}</button>`).join('')}</div>
+  <div class="sec"><h3>画质<span class="r">${S.set.quality}p</span></h3>
+    <div class="seg">${['1080','720'].map(q=>`<button class="${S.set.quality===q?'on':''}" data-act="quality" data-v="${q}">${q==='1080'?'1080p 高清':'720p 更快'}</button>`).join('')}</div>
     <div class="muted">竖屏 9:16。旧手机导出失败时可以换 720p。</div>
   </div>
-  <div class="card"><h3>水印</h3><input type="text" id="mark" maxlength="16" value="${esc(S.set.mark)}" placeholder="留空就不加水印"></div>
-  <button class="btn" data-act="clearproj">清空当前草稿</button>
-  <div class="muted" style="text-align:center">AI成片 · 画面模板 + 免费配音，全部在手机上生成</div>
+  <div class="sec"><h3>水印</h3><input type="text" id="mark" maxlength="16" value="${esc(S.set.mark)}" placeholder="留空就不加水印"></div>
+  <div class="sec"><button class="btn line" data-act="clearproj">清空当前草稿</button>
+  <div class="muted" style="text-align:center">AI成片 · 画面模板 + 免费配音，全部在手机上生成</div></div>
 </div>`;
 after.settings=()=>{
   const bind=(id,k)=>{const el=$('#'+id);el.oninput=()=>{S.set[k]=el.value.trim();save();};};
@@ -770,18 +865,18 @@ const ACT={
     const topic=($('#topic').value||'').trim();if(!topic){msg('msg','先写一个主题吧');return;}
     S.p.topic=topic;save();el.disabled=true;el.innerHTML='<span class="spin"></span> AI 正在写…（10~30 秒）';msg('msg','');
     try{const r=await aiWrite(topic,S.p.secs);S.p.title=r.title;S.p.scenes=r.scenes;save();go('edit',{sel:0});}
-    catch(e){msg('msg',esc(e.message));el.disabled=false;el.textContent='✨ 再试一次';}
+    catch(e){msg('msg',esc(e.message));el.disabled=false;el.textContent='再试一次';}
   },
   autosplit(){try{const r=autoScenes(($('#title').value||'').trim(),$('#script').value);S.p.title=r.title;S.p.scenes=r.scenes;save();go('edit',{sel:0});}catch(e){msg('msg',esc(e.message));}},
   async listen(d,el){
     if(!hasNative){toast('浏览器里没有配音，装 App 后可试听');return;}
     el.disabled=true;el.innerHTML='<span class="spin"></span> 合成中…';
     try{const v=await voiceFor('你好，我是 AI 成片的配音，这是试听效果。',S.p.voice,S.p.rate);playBuf(v.buf);
-      el.textContent=v.engine==='edge'?'🔊 试听（免费神经语音）':'🔊 试听（手机语音'+(v.edgeError?'，免费语音暂时连不上':'')+'）';}
-    catch(e){toast('试听失败：'+e.message);el.textContent='🔊 试听';}
+      el.textContent=v.engine==='edge'?'试听（免费神经语音）':'试听（手机语音'+(v.edgeError?'，免费语音暂时连不上':'')+'）';}
+    catch(e){toast('试听失败：'+e.message);el.textContent='试听';}
     el.disabled=false;
   },
-  pick(d){const i=+d.i;arg={sel:i};document.querySelectorAll('.sc').forEach((el,k)=>el.classList.toggle('on',k===i));
+  pick(d){const i=+d.i;arg={sel:i};['.sc','.strip button'].forEach(q=>document.querySelectorAll(q).forEach((el,k)=>el.classList.toggle('on',k===i)));
     const n=$('#pvn');if(n)n.textContent=i+1;cancelAnimationFrame(raf);startPreview(i);},
   up(d){const i=+d.i;if(i<1)return;const a=S.p.scenes;[a[i-1],a[i]]=[a[i],a[i-1]];save();go('edit',{sel:i-1},true);},
   down(d){const i=+d.i,a=S.p.scenes;if(i>=a.length-1)return;[a[i+1],a[i]]=[a[i],a[i+1]];save();go('edit',{sel:i+1},true);},
@@ -794,7 +889,7 @@ const ACT={
   newproj(){S.p.scenes=[];S.p.title='';S.p.topic='';S.p.script='';save();go('create');},
   clearproj(){S.p.scenes=[];S.p.title='';S.p.topic='';S.p.script='';save();toast('已清空');},
   async testkey(d,el){if(!S.set.key){msg('kmsg','先粘贴 Key');return;}el.disabled=true;el.innerHTML='<span class="spin"></span> 测试中…';
-    try{const r=await aiWrite('测试：喝水的好处',30);msg('kmsg','✅ Key 可用，AI 写了 '+r.scenes.length+' 个分镜','warn');}catch(e){msg('kmsg',esc(e.message));}
+    try{const r=await aiWrite('测试：喝水的好处',30);msg('kmsg','Key 可用，AI 写了 '+r.scenes.length+' 个分镜','warn');}catch(e){msg('kmsg',esc(e.message));}
     el.disabled=false;el.textContent='测试一下 Key';},
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
@@ -845,8 +940,8 @@ async function saveVideo(el){
   el.disabled=true;
   try{await nat('saveBegin',{name,mime:v.mime.split(';')[0]});const CH=393216;
     for(let off=0;off<v.blob.size;off+=CH){el.innerHTML=`<span class="spin"></span> 保存中 ${Math.round(off/v.blob.size*100)}%`;await nat('saveChunk',{b64:await blobToB64(v.blob.slice(off,off+CH))});}
-    await nat('saveEnd',{});v.saved=true;el.textContent='✅ 已保存到相册（Movies/AI成片）';toast('已保存到相册');}
-  catch(e){try{await nat('saveAbort',{});}catch(x){}msg('smsg','保存失败：'+esc(e.message));el.disabled=false;el.textContent='💾 再试一次';}
+    await nat('saveEnd',{});v.saved=true;el.textContent='已保存到相册（Movies/AI成片）';toast('已保存到相册');}
+  catch(e){try{await nat('saveAbort',{});}catch(x){}msg('smsg','保存失败：'+esc(e.message));el.disabled=false;el.textContent='再试一次';}
 }
 window.onAndroidBack=function(){
   if(screen==='render'){if(job)job.cancel=true;return true;}
