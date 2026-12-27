@@ -85,7 +85,9 @@ final class LedgerPage {
             TextView dot = new TextView(a); dot.setBackground(Ui.round(Cats.color(x.kind, x.cat), 14));
             dot.setText(t1.isEmpty() ? "" : t1.substring(0, 1)); dot.setTextColor(0xFFFFFFFF); dot.setGravity(Gravity.CENTER); dot.setTextSize(13);
             dot.setLayoutParams(Ui.lp(Ui.dp(34), Ui.dp(34)));
-            s.addView(Ui.listRow(a, dot, t1, t2, amt, v > 0 ? Ui.green : Ui.ink, null, 0));
+            LinearLayout row = Ui.listRow(a, dot, t1, t2, amt, v > 0 ? Ui.green : Ui.ink, null, 0);
+            final Rec rec = x; row.setOnClickListener(vv -> a.openRecord(rec, null));
+            s.addView(row);
         }
     }
 

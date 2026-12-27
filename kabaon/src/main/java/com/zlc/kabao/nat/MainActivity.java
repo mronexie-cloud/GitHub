@@ -1,6 +1,14 @@
 package com.zlc.kabao.nat;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.KeyguardManager;
+import android.content.*;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.net.Uri;
+import android.os.Build;
+import android.os.CancellationSignal;
 import android.content.res.Configuration;
 import android.graphics.*;
 import android.os.Bundle;
@@ -21,7 +29,8 @@ public class MainActivity extends Activity {
     private View tabInd;
     private Icon[] tabIcons = new Icon[3];
     private TextView[] tabTexts = new TextView[3];
-    private final Deque<View> overlays = new ArrayDeque<>();
+    private final Deque<Object> overlays = new ArrayDeque<>();   // full-screen layers (View) and sheets (Sheet)
+    CardVault vault;
     private Meter meter;
     private TextView meterText;
     static final PathInterpolator EASE = new PathInterpolator(.2f, .8f, .2f, 1f);
@@ -29,9 +38,14 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         useHighestRefreshRate();
-        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        Ui.init(this, dark);
         Store.init(this, true);
+        vault = new CardVault(this);
+        String th = Store.set.optString("theme", "auto");
+        boolean sysDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean dark = "dark".equals(th) || ("auto".equals(th) && sysDark);
+        Ui.init(this, dark);
+        applyBars();
+        if (Store.set.optBoolean("secure", false)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         // draw the card pictures for the pile and the wall now, off the main thread, so opening them never waits
         int sw = getResources().getDisplayMetrics().widthPixels; float dp = Ui.density;
         List<Card> bank = Store.bankCards();
@@ -97,7 +111,7 @@ public class MainActivity extends Activity {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFFF6D58C, 0xFFE8B45A});
         g.setShape(android.graphics.drawable.GradientDrawable.OVAL); fab.setBackground(g); fab.setElevation(Ui.dp(6));
         fab.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(18), Ui.dp(18));
-        fab.setOnClickListener(v -> toast("記一筆和新增卡片會在下一個試用包加上")); Ui.press(fab);
+        fab.setOnClickListener(v -> addChooser()); Ui.press(fab);
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(Ui.dp(62), Ui.dp(62), Gravity.BOTTOM | Gravity.END);
         fp.setMargins(0, 0, Ui.dp(20), Ui.dp(20));
         root.addView(fab, fp);
@@ -139,7 +153,94 @@ public class MainActivity extends Activity {
         root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
     }
 
-    void openSettings() { toast("設定會在下一個試用包加上"); }
+    void openSettings() { new SettingsSheet(this).show(); }
+
+    private void applyBars() {
+        Window w = getWindow();
+        w.setStatusBarColor(Ui.bg); w.setNavigationBarColor(Ui.bg);
+        int f = w.getDecorView().getSystemUiVisibility();
+        if (!Ui.dark) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR; else f &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= 26) { if (!Ui.dark) f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR; else f &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR; }
+        w.getDecorView().setSystemUiVisibility(f);
+        w.getDecorView().setBackgroundColor(Ui.bg);
+    }
+
+    void setSecure(boolean on) { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE); }
+
+    /** pages redraw only if the data changed since they were drawn */
+    void refreshPages() {
+        if (tab == 0) home.refresh(false); else if (tab == 1) cardsPage.refresh(); else ledger.refresh();
+    }
+
+    private void addChooser() {
+        Sheet sh = new Sheet(this, "新增");
+        String[][] items = {{"記一筆", "支出、收入、轉賬或還款"}, {"新增銀行卡", "儲蓄卡或信用卡"}, {"新增其他賬戶", "電子錢包、理財投資、加密貨幣"}};
+        for (int i = 0; i < items.length; i++) {
+            final int k = i;
+            LinearLayout r = Ui.listRow(this, null, items[i][0], items[i][1], "›", Ui.sub, null, 0);
+            r.setBackground(Ui.panel(Ui.glass, 16, true)); r.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
+            r.setOnClickListener(v -> { sh.close();
+                if (k == 0) { if (Store.cards.isEmpty()) { toast("先新增一張卡吧"); new CardForm(this, null, false).show(); } else new RecordSheet(this, null, null).show(); }
+                else new CardForm(this, null, k == 2).show(); });
+            sh.body.addView(r, Ui.lpm(-1, -2, 0, 0, 0, 10));
+        }
+        sh.show();
+    }
+
+    void openRecord(Rec r, String cardId) { new RecordSheet(this, r, cardId).show(); }
+
+    void confirm(String title, String msg, String ok, Runnable yes) {
+        new AlertDialog.Builder(this, Ui.dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+            .setTitle(title).setMessage(msg).setNegativeButton("取消", null).setPositiveButton(ok, (d, w) -> yes.run()).show();
+    }
+    void alert(String title, String msg) {
+        new AlertDialog.Builder(this, Ui.dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+            .setTitle(title).setMessage(msg).setPositiveButton("知道了", null).show();
+    }
+
+    // ---------- full card number: fingerprint / screen lock first ----------
+    private static final int REQ_AUTH = 41, REQ_OPEN = 42, REQ_SAVE = 43;
+    private java.util.function.Consumer<Boolean> authDone;
+
+    void auth(java.util.function.Consumer<Boolean> done) {
+        KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (km == null || !km.isDeviceSecure()) { alert("手機沒有設定螢幕鎖", "要先在手機設定裡開啟指紋或螢幕鎖，才能查看完整卡號。"); return; }
+        authDone = done;
+        String title = "查看完整卡號", sub = "請驗證指紋或螢幕鎖";
+        if (Build.VERSION.SDK_INT >= 29) {
+            BiometricPrompt.Builder pb = new BiometricPrompt.Builder(this).setTitle(title).setSubtitle(sub);
+            if (Build.VERSION.SDK_INT >= 30) pb.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+            else pb.setDeviceCredentialAllowed(true);
+            pb.build().authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { authEnd(true); }
+                @Override public void onAuthenticationError(int code, CharSequence msg) { authEnd(false); }
+            });
+        } else {
+            Intent i = km.createConfirmDeviceCredentialIntent(title, sub);
+            if (i == null) { authEnd(false); return; }
+            startActivityForResult(i, REQ_AUTH);
+        }
+    }
+    private void authEnd(boolean ok) { java.util.function.Consumer<Boolean> d = authDone; authDone = null; if (d != null) d.accept(ok); }
+
+    private java.util.function.Consumer<Uri> fileDone;
+    void openFile(String[] mimes, java.util.function.Consumer<Uri> done) {
+        fileDone = done;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*");
+        if (mimes != null) i.putExtra(Intent.EXTRA_MIME_TYPES, mimes);
+        startActivityForResult(i, REQ_OPEN);
+    }
+    void saveFile(String name, java.util.function.Consumer<Uri> done) {
+        fileDone = done;
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("application/json"); i.putExtra(Intent.EXTRA_TITLE, name);
+        startActivityForResult(i, REQ_SAVE);
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_AUTH) { authEnd(res == RESULT_OK); return; }
+        if (req == REQ_OPEN || req == REQ_SAVE) { java.util.function.Consumer<Uri> d = fileDone; fileDone = null; if (d != null && res == RESULT_OK && data != null && data.getData() != null) d.accept(data.getData()); }
+    }
 
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
@@ -151,6 +252,10 @@ public class MainActivity extends Activity {
         return f;
     }
 
+    void addLayer(View v, Sheet s) { root.addView(v, root.indexOfChild(meterText), new FrameLayout.LayoutParams(-1, -1)); overlays.push(s); }
+    void removeLayer(View v) { root.removeView(v); overlays.removeIf(o -> o instanceof Sheet && ((Sheet) o).layer == v); }
+    void closeAllLayers() { while (!overlays.isEmpty()) { Object o = overlays.poll(); if (o instanceof Sheet) root.removeView(((Sheet) o).layer); else root.removeView((View) o); } }
+
     private void showLayer(FrameLayout f) {
         f.setAlpha(0); f.setScaleX(0.97f); f.setScaleY(0.97f);
         f.animate().alpha(1).scaleX(1).scaleY(1).setDuration(260).setInterpolator(EASE).withLayer().start();
@@ -158,7 +263,9 @@ public class MainActivity extends Activity {
     }
 
     private void closeLayer() {
-        View f = overlays.poll(); if (f == null) return;
+        Object o = overlays.peek(); if (o == null) return;
+        if (o instanceof Sheet) { ((Sheet) o).close(); return; }
+        overlays.poll(); View f = (View) o;
         f.animate().alpha(0).scaleX(0.97f).scaleY(0.97f).setDuration(200).setInterpolator(EASE).withLayer().withEndAction(() -> root.removeView(f)).start();
     }
 
@@ -232,6 +339,29 @@ public class MainActivity extends Activity {
             if (c.due > 0) info.addView(kv("還款日", "每月 " + c.due + " 號（還有 " + Store.daysUntil(c.due) + " 天）"));
             col.addView(info, Ui.lpm(-1, -2, 0, 0, 0, 12));
         }
+        // actions
+        LinearLayout acts = Ui.row(this);
+        acts.addView(actBtn("記一筆", v -> openRecord(null, c.id)), Ui.lpw(1));
+        acts.addView(actBtn("編輯", v -> new CardForm(this, c, false).show()), new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(Ui.dp(10), 0, 0, 0); }});
+        col.addView(acts, Ui.lpm(-1, -2, 0, 0, 0, 12));
+        if (c.isCard() && vault.has(c.id)) {
+            LinearLayout nb = Ui.row(this); nb.setBackground(Ui.panel(Ui.glass, 18, true)); nb.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
+            TextView nt = Ui.text(this, 16, Ui.ink, true); nt.setText("•••• •••• •••• " + c.last4); nt.setLetterSpacing(0.08f); nb.addView(nt, Ui.lpw(1));
+            TextView nr = Ui.text(this, 14, Ui.tint, true); nr.setText("顯示完整卡號"); nb.addView(nr);
+            nb.setOnClickListener(v -> auth(ok -> {
+                if (!ok) return;
+                String n = vault.get(c.id); if (n == null) { toast("讀不到完整卡號，可以重新填一次"); return; }
+                StringBuilder g = new StringBuilder(); for (int i = 0; i < n.length(); i++) { if (i > 0 && i % 4 == 0) g.append(' '); g.append(n.charAt(i)); }
+                nt.setText(g); nr.setText("複製");
+                nb.setOnClickListener(x -> { ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    ClipData cd = ClipData.newPlainText("卡號", n);
+                    if (Build.VERSION.SDK_INT >= 24) { android.os.PersistableBundle pb = new android.os.PersistableBundle(); pb.putBoolean("android.content.extra.IS_SENSITIVE", true); cd.getDescription().setExtras(pb); }
+                    cm.setPrimaryClip(cd); toast("已複製，1 分鐘後清除");
+                    nb.postDelayed(() -> { try { if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip(); else cm.setPrimaryClip(ClipData.newPlainText("", "")); } catch (Exception ignored) { } }, 60000); });
+                nb.postDelayed(() -> { nt.setText("•••• •••• •••• " + c.last4); nr.setText("顯示完整卡號"); }, 30000);
+            }));
+            col.addView(nb, Ui.lpm(-1, -2, 0, 0, 0, 12));
+        }
         // this card's records
         List<Rec> L = new ArrayList<>(); for (Rec r : Store.recs) if (c.id.equals(r.card) || c.id.equals(r.to)) L.add(r);
         L.sort((a1, a2) -> a2.date.compareTo(a1.date));
@@ -241,8 +371,10 @@ public class MainActivity extends Activity {
             Rec r = L.get(i);
             boolean in = "income".equals(r.kind) || ("transfer".equals(r.kind) && c.id.equals(r.to));
             String name = "transfer".equals(r.kind) ? ("credit".equals(c.kind) && c.id.equals(r.to) ? "還款" : "轉賬") : r.cat;
-            rs.addView(Ui.listRow(this, null, name, r.date.substring(5).replace('-', '/') + (r.note.isEmpty() ? "" : " · " + r.note),
-                Store.moneySigned(in ? r.amt : -r.amt), in ? Ui.green : Ui.ink, null, 0));
+            LinearLayout row = Ui.listRow(this, null, name, r.date.substring(5).replace('-', '/') + (r.note.isEmpty() ? "" : " · " + r.note),
+                Store.moneySigned(in ? r.amt : -r.amt), in ? Ui.green : Ui.ink, null, 0);
+            row.setOnClickListener(v -> openRecord(r, null));
+            rs.addView(row);
         }
         col.addView(rs);
         Icon back = roundBtn("back"); back.setOnClickListener(v -> closeLayer());
@@ -251,6 +383,11 @@ public class MainActivity extends Activity {
         f.setTranslationY(Ui.dp(40)); f.setAlpha(0);
         f.animate().translationY(0).alpha(1).setDuration(300).setInterpolator(EASE).withLayer().start();
         root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+    }
+
+    private View actBtn(String s, View.OnClickListener l) {
+        TextView b = Ui.text(this, 15, Ui.ink, true); b.setText(s); b.setGravity(Gravity.CENTER); b.setPadding(0, Ui.dp(14), 0, Ui.dp(14));
+        b.setBackground(Ui.panel(Ui.glass, 16, true)); b.setOnClickListener(l); Ui.press(b); return b;
     }
 
     private View kv(String k, String v) {
