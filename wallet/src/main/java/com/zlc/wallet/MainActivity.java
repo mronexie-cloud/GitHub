@@ -48,12 +48,14 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         web = new WebView(this);
+        boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        applyBars(getSharedPreferences("app", MODE_PRIVATE).getString("bars", night ? "dark" : "light"));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
-        web.setBackgroundColor(0xFF000000);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
@@ -109,7 +111,35 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Status bar, navigation bar and window in the page's own colour ("light" or "dark"). */
+    private void applyBars(String theme) {
+        boolean light = !"dark".equals(theme);
+        int c = light ? 0xFFFBF4EC : 0xFF1A1815;
+        android.view.Window w = getWindow();
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
+        w.setStatusBarColor(c);
+        web.setBackgroundColor(c);
+        int f = w.getDecorView().getSystemUiVisibility();
+        f = light ? (f | android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        if (Build.VERSION.SDK_INT >= 26) {
+            w.setNavigationBarColor(c);
+            f = light ? (f | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        } else {
+            w.setNavigationBarColor(0xFF1A1815);
+        }
+        w.getDecorView().setSystemUiVisibility(f);
+    }
+
     class Bridge {
+        /** "light" or "dark": matches the system bars to the page. */
+        @JavascriptInterface
+        public void setBars(String theme) {
+            runOnUiThread(() -> {
+                getSharedPreferences("app", MODE_PRIVATE).edit().putString("bars", theme).apply();
+                applyBars(theme);
+            });
+        }
+
         @JavascriptInterface
         public void share(String text) {
             runOnUiThread(() -> {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+    <color name="bg">#1A1815</color>
+    <color name="card">#26231F</color>
+    <color name="well">#312D28</color>
+    <color name="ink">#F3EDE4</color>
+    <color name="ink2">#A39C92</color>
+    <color name="cobalt">#5A80F0</color>
+    <style name="UnlockTheme" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorAccent">@color/cobalt</item>
+    </style>
+</resources>
