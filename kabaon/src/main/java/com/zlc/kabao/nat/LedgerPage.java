@@ -16,7 +16,7 @@ final class LedgerPage {
     LedgerPage(MainActivity a) {
         this.a = a;
         view = new ScrollView(a); view.setVerticalScrollBarEnabled(false);
-        body = Ui.col(a); body.setPadding(Ui.dp(16), 0, Ui.dp(16), Ui.dp(120));
+        body = Ui.col(a); body.setPadding(Ui.dp(16), 0, Ui.dp(16), Ui.dp(150));
         view.addView(body);
     }
 
@@ -37,6 +37,7 @@ final class LedgerPage {
         LinearLayout ms = Ui.row(a); ms.setGravity(Gravity.CENTER);
         Icon l = new Icon(a, "left", Ui.ink), r = new Icon(a, "right", Ui.ink);
         l.setBackground(Ui.edged(Ui.well, 20)); r.setBackground(Ui.edged(Ui.well, 20));
+        l.setPadding(Ui.dp(9), Ui.dp(9), Ui.dp(9), Ui.dp(9)); r.setPadding(Ui.dp(9), Ui.dp(9), Ui.dp(9), Ui.dp(9));
         l.setOnClickListener(v -> moveMonth(-1)); r.setOnClickListener(v -> moveMonth(1));
         TextView mt = Ui.text(a, 17, Ui.ink, true); mt.setText(y + "年" + m + "月"); mt.setGravity(Gravity.CENTER);
         ms.addView(l, Ui.lp(Ui.dp(40), Ui.dp(40))); ms.addView(mt, Ui.lpw(1)); ms.addView(r, Ui.lp(Ui.dp(40), Ui.dp(40)));

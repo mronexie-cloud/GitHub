@@ -19,7 +19,7 @@ final class HomePage {
     HomePage(MainActivity a) {
         this.a = a;
         view = new ScrollView(a); view.setVerticalScrollBarEnabled(false); view.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        body = Ui.col(a); body.setPadding(Ui.dp(16), 0, Ui.dp(16), Ui.dp(120));
+        body = Ui.col(a); body.setPadding(Ui.dp(16), 0, Ui.dp(16), Ui.dp(150));
         view.addView(body);
     }
 

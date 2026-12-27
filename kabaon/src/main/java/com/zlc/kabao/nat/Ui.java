@@ -58,6 +58,8 @@ final class Ui {
     }
 
     /** the page background: deep navy with a soft blue glow at the top (drawn once, never per frame) */
+    static int navInset;   // height of the gesture / navigation bar, set from window insets
+
     static Drawable pageBg() {
         GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             dark ? new int[]{0xFF0B1126, 0xFF070A16, 0xFF05070E} : new int[]{0xFFEEF2FA, 0xFFE9EEF8, 0xFFE6EBF6});

@@ -14,10 +14,14 @@ final class Icon extends View {
         super(c); this.kind = kind; this.color = color;
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
     }
+    static final float GLYPH = 0.56f;   // a 24-unit glyph fills about 3/4 of its box, so the drawn icon is about 42% of the button
     void setColor(int c) { color = c; invalidate(); }
 
     @Override protected void onDraw(Canvas cv) {
-        float s = Math.min(getWidth(), getHeight()) / 24f;
+        // the glyph sits inside the padding; on a round button it is never more than 56% of the button
+        float box = Math.min(getWidth() - getPaddingLeft() - getPaddingRight(), getHeight() - getPaddingTop() - getPaddingBottom());
+        if (getBackground() != null) box = Math.min(box, Math.min(getWidth(), getHeight()) * GLYPH);
+        float s = Math.max(1, box) / 24f;
         cv.save(); cv.translate((getWidth() - 24 * s) / 2, (getHeight() - 24 * s) / 2); cv.scale(s, s);
         p.setColor(color); p.setStrokeWidth(1.7f);
         switch (kind) {

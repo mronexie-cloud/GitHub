@@ -38,6 +38,7 @@ final class Sheet {
     }
 
     void show() {
+        body.setPadding(body.getPaddingLeft(), body.getPaddingTop(), body.getPaddingRight(), Ui.dp(28) + Ui.navInset);
         a.addLayer(layer, this);
         mask.setAlpha(0); mask.animate().alpha(1).setDuration(220).start();
         panel.setTranslationY(a.getResources().getDisplayMetrics().heightPixels * 0.6f);

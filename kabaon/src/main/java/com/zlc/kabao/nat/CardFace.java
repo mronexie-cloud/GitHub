@@ -107,12 +107,12 @@ final class CardFace {
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         float px = rc.left + w * 0.07f;
         t.setColor(ink); t.setTextSize(w * 0.064f); t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        cv.drawText(c.bank, px, rc.top + h * 0.2f, t);
+        cv.drawText(c.bank, px, rc.top + h * 0.165f, t);
         t.setTypeface(Typeface.DEFAULT); t.setTextSize(w * 0.04f); t.setColor(sub);
-        if (c.prod != null) cv.drawText(c.prod, px, rc.top + h * 0.31f, t);
+        if (c.prod != null) cv.drawText(c.prod, px, rc.top + h * 0.25f, t);
         if (!c.last4.isEmpty()) {
             t.setColor(ink); t.setTextSize(w * 0.05f); t.setLetterSpacing(0.12f); t.setTextAlign(Paint.Align.RIGHT);
-            cv.drawText("•••• " + c.last4, rc.right - w * 0.07f, rc.top + h * 0.2f, t);
+            cv.drawText("•••• " + c.last4, rc.right - w * 0.07f, rc.top + h * 0.165f, t);
             t.setTextAlign(Paint.Align.LEFT);
         }
         // chip (solid gold: reset the paint so the stroke colour's transparency doesn't carry over)

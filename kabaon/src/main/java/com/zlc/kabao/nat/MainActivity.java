@@ -53,14 +53,23 @@ public class MainActivity extends Activity {
         Faces.get(bank, CardWallView.faceWidth(sw, dp), true, x -> { });
 
         root = new FrameLayout(this); root.setBackground(Ui.pageBg());
+        root.setOnApplyWindowInsetsListener((v, in) -> {
+            int top = in.getSystemWindowInsetTop(), sysB = in.getSystemWindowInsetBottom(), navB = in.getStableInsetBottom();
+            boolean ime = sysB > navB + Ui.dp(80);          // keyboard up: keep content above it
+            Ui.navInset = navB;
+            root.setPadding(in.getSystemWindowInsetLeft(), top, in.getSystemWindowInsetRight(), ime ? sysB : 0);
+            if (tabBar != null) { FrameLayout.LayoutParams tp = (FrameLayout.LayoutParams) tabBar.getLayoutParams(); tp.bottomMargin = Ui.dp(12) + (ime ? 0 : navB); tabBar.setLayoutParams(tp); }
+            return in.consumeSystemWindowInsets();
+        });
         pages = new FrameLayout(this);
         root.addView(pages, new FrameLayout.LayoutParams(-1, -1));
         home = new HomePage(this); cardsPage = new CardsPage(this); ledger = new LedgerPage(this);
         pageViews = new View[]{home.view, cardsPage.view, ledger.view};
         for (View v : pageViews) { pages.addView(v, new FrameLayout.LayoutParams(-1, -1)); v.setVisibility(View.GONE); }
         buildTabBar();
-        meterText = Ui.text(this, 10, Ui.faint, false); meterText.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); mp.bottomMargin = Ui.dp(4);
+        meterText = Ui.text(this, 9, Ui.sub, false); meterText.setGravity(Gravity.CENTER);
+        meterText.setBackground(Ui.round(Ui.dark ? 0xCC0B1228 : 0xCCFFFFFF, 8)); meterText.setPadding(Ui.dp(8), Ui.dp(2), Ui.dp(8), Ui.dp(2));
+        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL); mp.topMargin = Ui.dp(2);
         root.addView(meterText, mp);
         meter = new Meter(meterText, getWindowManager().getDefaultDisplay()); meter.show();
         meterText.setOnClickListener(v -> meter.reset());
@@ -94,13 +103,13 @@ public class MainActivity extends Activity {
     private void buildTabBar() {
         // round-icon bottom bar: 資產, 卡包, +, 記賬, 設定. The picked one is a lit blue circle.
         tabBar = new FrameLayout(this);
-        tabBar.setBackground(Ui.edged(Ui.dark ? 0xF20F1832 : 0xF7FFFFFF, 34)); tabBar.setElevation(Ui.dp(8));
+        tabBar.setBackground(Ui.edged(Ui.dark ? 0xFF0F1832 : 0xFFFFFFFF, 30)); tabBar.setElevation(Ui.dp(8));
         LinearLayout row = Ui.row(this); row.setPadding(Ui.dp(8), 0, Ui.dp(8), 0);
         String[] ic = {"home", "cards", "plus", "ledger", "gear"};
         for (int i = 0; i < 5; i++) {
             FrameLayout cell = new FrameLayout(this);
             Icon b = new Icon(this, ic[i], i == 2 ? 0xFFFFFFFF : Ui.faint);
-            b.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(12));
+            b.setPadding(Ui.dp(11), Ui.dp(11), Ui.dp(11), Ui.dp(11));
             if (i == 2) {
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFF5B95FF, 0xFF2F64F0});
                 g.setShape(android.graphics.drawable.GradientDrawable.OVAL); b.setBackground(g);
@@ -109,13 +118,13 @@ public class MainActivity extends Activity {
             final int k = i;
             b.setOnClickListener(v -> { if (k == 0) go(0); else if (k == 1) go(1); else if (k == 2) addChooser(); else if (k == 3) go(2); else openSettings(); });
             Ui.press(b);
-            cell.addView(b, new FrameLayout.LayoutParams(Ui.dp(48), Ui.dp(48), Gravity.CENTER));
+            cell.addView(b, new FrameLayout.LayoutParams(Ui.dp(i == 2 ? 44 : 40), Ui.dp(i == 2 ? 44 : 40), Gravity.CENTER));
             tabBtns[i] = b;
             row.addView(cell, new LinearLayout.LayoutParams(0, -1, 1));
         }
         tabBar.addView(row, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, Ui.dp(68), Gravity.BOTTOM);
-        p.setMargins(Ui.dp(18), 0, Ui.dp(18), Ui.dp(20));
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, Ui.dp(58), Gravity.BOTTOM);
+        p.setMargins(Ui.dp(18), 0, Ui.dp(18), Ui.dp(12) + Ui.navInset);
         root.addView(tabBar, p);
         placeTabInd(false);
     }
@@ -124,10 +133,10 @@ public class MainActivity extends Activity {
         // the lit circle with its glow, as one ready-made drawable
         android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
         glow.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT); glow.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        glow.setColors(new int[]{(Ui.accent & 0x00FFFFFF) | 0x66000000, (Ui.accent & 0x00FFFFFF)}); glow.setGradientRadius(Ui.dp(26));
+        glow.setColors(new int[]{(Ui.accent & 0x00FFFFFF) | 0x66000000, (Ui.accent & 0x00FFFFFF)}); glow.setGradientRadius(Ui.dp(24));
         android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable(); dot.setShape(android.graphics.drawable.GradientDrawable.OVAL); dot.setColor(Ui.accent);
         android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{glow, dot});
-        int in = Ui.dp(4); ld.setLayerInset(1, in, in, in, in);
+        int in = Ui.dp(3); ld.setLayerInset(1, in, in, in, in);
         return ld;
     }
 
@@ -194,8 +203,11 @@ public class MainActivity extends Activity {
 
     private void applyBars() {
         Window w = getWindow();
-        w.setStatusBarColor(Ui.bg); w.setNavigationBarColor(Ui.bg);
-        int f = w.getDecorView().getSystemUiVisibility();
+        // the page background runs up behind the status bar and down behind the gesture bar
+        w.setStatusBarColor(0); w.setNavigationBarColor(0);
+        if (Build.VERSION.SDK_INT >= 29) { w.setNavigationBarContrastEnforced(false); w.setStatusBarContrastEnforced(false); }
+        int f = w.getDecorView().getSystemUiVisibility()
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
         if (!Ui.dark) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR; else f &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
         if (Build.VERSION.SDK_INT >= 26) { if (!Ui.dark) f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR; else f &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR; }
         w.getDecorView().setSystemUiVisibility(f);
@@ -447,7 +459,7 @@ public class MainActivity extends Activity {
 
     private View roundAct(String icon, String label, View.OnClickListener l) {
         LinearLayout b = Ui.col(this); b.setGravity(Gravity.CENTER_HORIZONTAL);
-        Icon ic = new Icon(this, icon, Ui.ink); ic.setBackground(Ui.edged(Ui.well, 24)); ic.setPadding(Ui.dp(13), Ui.dp(13), Ui.dp(13), Ui.dp(13));
+        Icon ic = new Icon(this, icon, Ui.ink); ic.setBackground(Ui.edged(Ui.well, 24)); ic.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(12));
         ic.setOnClickListener(l); Ui.press(ic);
         TextView t = Ui.text(this, 12.5f, Ui.sub, false); t.setText(label);
         b.addView(ic, Ui.lp(Ui.dp(48), Ui.dp(48))); b.addView(t, Ui.lpm(-2, -2, 0, 6, 0, 0));

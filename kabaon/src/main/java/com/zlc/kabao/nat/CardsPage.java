@@ -23,7 +23,7 @@ final class CardsPage {
     CardsPage(MainActivity a) {
         this.a = a;
         view = new ScrollView(a); view.setVerticalScrollBarEnabled(false);
-        body = Ui.col(a); body.setPadding(Ui.dp(16), 0, Ui.dp(16), Ui.dp(120));
+        body = Ui.col(a); body.setPadding(Ui.dp(16), 0, Ui.dp(16), Ui.dp(150));
         view.addView(body);
         body.addView(a.header("卡包", new String[]{"stack", "grid"}, new Runnable[]{() -> a.openPile(), () -> a.openWall()}));
         // search
@@ -40,11 +40,13 @@ final class CardsPage {
         body.addView(sb, Ui.lpm(-1, -2, 0, 0, 0, 12));
         // category bar with a highlight that slides to the picked one
         HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false);
-        FrameLayout segBox = new FrameLayout(a); segBox.setBackground(Ui.edged(Ui.glass, 20)); segBox.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
+        hs.setBackground(Ui.edged(Ui.glass, 22)); hs.setClipToOutline(true);
+        hs.setHorizontalFadingEdgeEnabled(true); hs.setFadingEdgeLength(Ui.dp(28)); hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        FrameLayout segBox = new FrameLayout(a); segBox.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
         ind = new View(a); ind.setBackground(Ui.round(Ui.accent, 16));
         segBox.addView(ind, new FrameLayout.LayoutParams(Ui.dp(60), Ui.dp(36)));
         seg = Ui.row(a); segBox.addView(seg);
-        hs.addView(segBox); body.addView(hs, Ui.lpm(-2, -2, 0, 0, 0, 14));
+        hs.addView(segBox); body.addView(hs, Ui.lpm(-1, -2, 0, 0, 0, 14));
         list = Ui.col(a); body.addView(list);
     }
 
