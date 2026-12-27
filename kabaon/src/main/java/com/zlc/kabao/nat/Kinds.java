@@ -4,10 +4,13 @@ package com.zlc.kabao.nat;
 final class Kinds {
     static final String[] IDS = {"debit", "credit", "invest", "wallet", "crypto"};
     static final String[] NAMES = {"儲蓄卡", "信用卡", "理財投資", "電子錢包", "加密貨幣"};
-    static final int[] COLORS = {0xFFC98B2E, 0xFFC2452D, 0xFF4F8A72, 0xFF4F7DB0, 0xFF8B6BB8};
+    static final int[] COLORS_DARK = {0xFF3B7BFF, 0xFFFF8A7A, 0xFF6FE3A5, 0xFFF5B754, 0xFFB48CFF};
+    static final int[] COLORS_LIGHT = {0xFF2F6BF0, 0xFFD2483A, 0xFF2BB673, 0xFFE9A23B, 0xFF9B6BF2};
+    static int[] COLORS = COLORS_DARK;
     static int idx(String k) { for (int i = 0; i < IDS.length; i++) if (IDS[i].equals(k)) return i; return 0; }
     static String name(String k) { return NAMES[idx(k)]; }
     static int color(String k) { return COLORS[idx(k)]; }
+    static void init(boolean dark) { COLORS = dark ? COLORS_DARK : COLORS_LIGHT; }
     static boolean asset(String k) { return !"credit".equals(k); }
 
     /** skin -> main colour, for small swatches */

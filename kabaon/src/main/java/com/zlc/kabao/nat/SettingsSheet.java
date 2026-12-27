@@ -70,7 +70,7 @@ final class SettingsSheet {
     }
 
     private View toggle(String s, boolean on, java.util.function.Consumer<Boolean> f) {
-        LinearLayout r = Ui.row(a); r.setBackground(Ui.panel(Ui.glass, 14, false)); r.setPadding(Ui.dp(16), Ui.dp(6), Ui.dp(10), Ui.dp(6));
+        LinearLayout r = Ui.row(a); r.setBackground(Ui.edged(Ui.glass, 14)); r.setPadding(Ui.dp(16), Ui.dp(6), Ui.dp(10), Ui.dp(6));
         TextView t = Ui.text(a, 15, Ui.ink, false); t.setText(s); r.addView(t, Ui.lpw(1));
         Switch sw = new Switch(a); sw.setChecked(on); sw.setOnCheckedChangeListener((v, c) -> f.accept(c)); r.addView(sw);
         r.setLayoutParams(Ui.lpm(-1, -2, 0, 0, 0, 8));

@@ -18,13 +18,13 @@ final class Sheet {
         layer.addView(mask, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout p = Ui.col(a);
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(Ui.bg); float r = Ui.dp(26); g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        g.setColor(Ui.dark ? 0xFF0B1228 : 0xFFF4F7FC); g.setStroke(Math.max(1, Ui.dp(1)), Ui.edge); float r = Ui.dp(26); g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         p.setBackground(g); p.setClickable(true);
         View grab = new View(a); grab.setBackground(Ui.round(Ui.faint, 3));
         LinearLayout.LayoutParams gp = Ui.lpm(Ui.dp(38), Ui.dp(5), 0, 8, 0, 4); gp.gravity = Gravity.CENTER_HORIZONTAL; p.addView(grab, gp);
         LinearLayout head = Ui.row(a); head.setPadding(Ui.dp(20), Ui.dp(6), Ui.dp(12), Ui.dp(6));
         TextView t = Ui.text(a, 18, Ui.ink, true); t.setText(title); head.addView(t, Ui.lpw(1));
-        Icon x = new Icon(a, "close", Ui.sub); x.setPadding(Ui.dp(9), Ui.dp(9), Ui.dp(9), Ui.dp(9)); x.setBackground(Ui.panel(Ui.well, 18, true));
+        Icon x = new Icon(a, "close", Ui.sub); x.setPadding(Ui.dp(9), Ui.dp(9), Ui.dp(9), Ui.dp(9)); x.setBackground(Ui.edged(Ui.well, 18));
         x.setOnClickListener(v -> close()); head.addView(x, Ui.lp(Ui.dp(36), Ui.dp(36)));
         p.addView(head);
         ScrollView sv = new ScrollView(a); sv.setVerticalScrollBarEnabled(false);
@@ -57,7 +57,7 @@ final class Sheet {
 
     EditText field(String hint, int inputType, String value) {
         EditText e = new EditText(a); e.setHint(hint); e.setHintTextColor(Ui.faint); e.setTextColor(Ui.ink); e.setTextSize(16);
-        e.setBackground(Ui.round(Ui.glass, 14)); e.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(14), Ui.dp(12)); e.setSingleLine(true);
+        e.setBackground(Ui.edged(Ui.glass, 14)); e.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(14), Ui.dp(12)); e.setSingleLine(true);
         if (inputType != 0) e.setInputType(inputType);
         if (value != null) e.setText(value);
         body.addView(e, Ui.lp(-1, -2));
@@ -69,9 +69,9 @@ final class Sheet {
         LinearLayout r = Ui.row(a);
         for (int i = 0; i < labels.length; i++) {
             final int k = i; boolean on = i == sel;
-            TextView c = Ui.text(a, 14, on ? Ui.bg : Ui.ink, on);
+            TextView c = Ui.text(a, 14, on ? 0xFFFFFFFF : Ui.ink, on);
             c.setText(labels[i]); c.setGravity(Gravity.CENTER); c.setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9));
-            c.setBackground(Ui.panel(on ? Ui.ink : Ui.glass, 16, true));
+            c.setBackground(on ? Ui.round(Ui.accent, 16) : Ui.panel(Ui.glass, 16, true));
             c.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); pick.accept(k); });
             r.addView(c, Ui.lpm(-2, -2, 0, 0, 8, 0));
         }
@@ -83,8 +83,8 @@ final class Sheet {
     }
 
     TextView button(String s, boolean primary, View.OnClickListener l) {
-        TextView b = Ui.text(a, 16, primary ? 0xFF1C1C1E : Ui.ink, true); b.setText(s); b.setGravity(Gravity.CENTER);
-        b.setBackground(Ui.panel(primary ? 0xFFEFC46E : Ui.glass, 18, true)); b.setOnClickListener(l); Ui.press(b);
+        TextView b = Ui.text(a, 16, primary ? 0xFFFFFFFF : Ui.ink, true); b.setText(s); b.setGravity(Gravity.CENTER);
+        b.setBackground(primary ? Ui.round(Ui.accent, 18) : Ui.panel(Ui.glass, 18, true)); b.setOnClickListener(l); Ui.press(b);
         body.addView(b, Ui.lpm(-1, Ui.dp(52), 0, 18, 0, 0));
         return b;
     }

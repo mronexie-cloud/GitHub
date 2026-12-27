@@ -36,6 +36,8 @@ final class Icon extends View {
             case "back": p.setStrokeWidth(2); cv.drawLine(15, 5, 8, 12, p); cv.drawLine(8, 12, 15, 19, p); break;
             case "left": p.setStrokeWidth(2); cv.drawLine(14, 6, 8, 12, p); cv.drawLine(8, 12, 14, 18, p); break;
             case "right": p.setStrokeWidth(2); cv.drawLine(10, 6, 16, 12, p); cv.drawLine(16, 12, 10, 18, p); break;
+            case "down": cv.drawLine(12, 4, 12, 15, p); cv.drawLine(7, 10, 12, 15, p); cv.drawLine(17, 10, 12, 15, p); cv.drawLine(5, 20, 19, 20, p); break;
+            case "pen": { Path a = new Path(); a.moveTo(4, 20); a.lineTo(8, 20); a.lineTo(19, 9); a.lineTo(15, 5); a.lineTo(4, 16); a.close(); cv.drawPath(a, p); break; }
             case "close": p.setStrokeWidth(2); cv.drawLine(7, 7, 17, 17, p); cv.drawLine(17, 7, 7, 17, p); break;
         }
         cv.restore();

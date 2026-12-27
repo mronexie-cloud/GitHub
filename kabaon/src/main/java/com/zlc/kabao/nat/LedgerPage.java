@@ -36,14 +36,14 @@ final class LedgerPage {
         // month switcher
         LinearLayout ms = Ui.row(a); ms.setGravity(Gravity.CENTER);
         Icon l = new Icon(a, "left", Ui.ink), r = new Icon(a, "right", Ui.ink);
-        l.setBackground(Ui.panel(Ui.glass, 20, true)); r.setBackground(Ui.panel(Ui.glass, 20, true));
+        l.setBackground(Ui.edged(Ui.well, 20)); r.setBackground(Ui.edged(Ui.well, 20));
         l.setOnClickListener(v -> moveMonth(-1)); r.setOnClickListener(v -> moveMonth(1));
         TextView mt = Ui.text(a, 17, Ui.ink, true); mt.setText(y + "年" + m + "月"); mt.setGravity(Gravity.CENTER);
         ms.addView(l, Ui.lp(Ui.dp(40), Ui.dp(40))); ms.addView(mt, Ui.lpw(1)); ms.addView(r, Ui.lp(Ui.dp(40), Ui.dp(40)));
         body.addView(ms, Ui.lpm(-1, -2, 0, 0, 0, 12));
         // summary
         double[] M = Store.month(month);
-        LinearLayout sum = Ui.row(a); sum.setBackground(Ui.panel(Ui.glass, 22, false)); sum.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
+        LinearLayout sum = Ui.row(a); sum.setBackground(Ui.edged(Ui.glass, 22)); sum.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
         sum.addView(stat("收入", Store.money(M[0]), Ui.green), Ui.lpw(1));
         sum.addView(stat("支出", Store.money(M[1]), Ui.red), Ui.lpw(1));
         sum.addView(stat("結餘", Store.money(M[0] - M[1]), Ui.ink), Ui.lpw(1));
@@ -59,6 +59,8 @@ final class LedgerPage {
         LinearLayout chart = Ui.section(a, "每日支出", daySel >= 0 ? (m + "月" + (daySel + 1) + "日 " + Store.money(per[daySel])) : "點一天看金額");
         BarsView bars = new BarsView(a, false); bars.set(per, new int[]{Ui.red});
         bars.select(daySel);
+        if (daySel < 0) { int mi = -1; double mv = 0; for (int i = 0; i < per.length; i++) if (per[i] > mv) { mv = per[i]; mi = i; }
+            if (mi >= 0) ((TextView) ((LinearLayout) chart.getChildAt(0)).getChildAt(1)).setText("最多 " + m + "月" + (mi + 1) + "日 " + Store.money(mv)); }
         bars.tap = i -> { daySel = daySel == i ? -1 : i; bars.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); build(); };
         chart.addView(bars, Ui.lp(-1, Ui.dp(90)));
         body.addView(chart, Ui.lpm(-1, -2, 0, 0, 0, 12));
@@ -82,7 +84,7 @@ final class LedgerPage {
             String t2 = (c != null ? c.bank + (c.last4.isEmpty() ? "" : " " + c.last4) : "") + (to != null ? " → " + to.bank : "") + (x.note.isEmpty() ? "" : " · " + x.note);
             double v = "income".equals(x.kind) ? x.amt : "expense".equals(x.kind) ? -x.amt : 0;
             String amt = "transfer".equals(x.kind) ? Store.money(x.amt) : Store.moneySigned(v);
-            TextView dot = new TextView(a); dot.setBackground(Ui.round(Cats.color(x.kind, x.cat), 14));
+            TextView dot = new TextView(a); android.graphics.drawable.GradientDrawable dg = new android.graphics.drawable.GradientDrawable(); dg.setShape(android.graphics.drawable.GradientDrawable.OVAL); dg.setColor(Cats.color(x.kind, x.cat)); dot.setBackground(dg);
             dot.setText(t1.isEmpty() ? "" : t1.substring(0, 1)); dot.setTextColor(0xFFFFFFFF); dot.setGravity(Gravity.CENTER); dot.setTextSize(13);
             dot.setLayoutParams(Ui.lp(Ui.dp(34), Ui.dp(34)));
             LinearLayout row = Ui.listRow(a, dot, t1, t2, amt, v > 0 ? Ui.green : Ui.ink, null, 0);

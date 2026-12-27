@@ -27,7 +27,7 @@ final class CardsPage {
         view.addView(body);
         body.addView(a.header("卡包", new String[]{"stack", "grid"}, new Runnable[]{() -> a.openPile(), () -> a.openWall()}));
         // search
-        LinearLayout sb = Ui.row(a); sb.setBackground(Ui.round(Ui.glass, 22)); sb.setPadding(Ui.dp(14), 0, Ui.dp(10), 0);
+        LinearLayout sb = Ui.row(a); sb.setBackground(Ui.edged(Ui.glass, 22)); sb.setPadding(Ui.dp(14), 0, Ui.dp(10), 0);
         sb.addView(new Icon(a, "search", Ui.sub), Ui.lp(Ui.dp(18), Ui.dp(18)));
         EditText et = new EditText(a); et.setHint("搜尋銀行、卡名、後四位"); et.setHintTextColor(Ui.faint); et.setTextColor(Ui.ink);
         et.setBackground(null); et.setSingleLine(true); et.setTextSize(15); et.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -40,8 +40,8 @@ final class CardsPage {
         body.addView(sb, Ui.lpm(-1, -2, 0, 0, 0, 12));
         // category bar with a highlight that slides to the picked one
         HorizontalScrollView hs = new HorizontalScrollView(a); hs.setHorizontalScrollBarEnabled(false);
-        FrameLayout segBox = new FrameLayout(a); segBox.setBackground(Ui.round(Ui.well, 20)); segBox.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
-        ind = new View(a); ind.setBackground(Ui.round(Ui.glass, 16)); ind.setElevation(Ui.dp(1));
+        FrameLayout segBox = new FrameLayout(a); segBox.setBackground(Ui.edged(Ui.glass, 20)); segBox.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
+        ind = new View(a); ind.setBackground(Ui.round(Ui.accent, 16));
         segBox.addView(ind, new FrameLayout.LayoutParams(Ui.dp(60), Ui.dp(36)));
         seg = Ui.row(a); segBox.addView(seg);
         hs.addView(segBox); body.addView(hs, Ui.lpm(-2, -2, 0, 0, 0, 14));
@@ -74,7 +74,7 @@ final class CardsPage {
     private void moveInd(boolean anim) {
         for (int i = 0; i < seg.getChildCount(); i++) {
             TextView b = (TextView) seg.getChildAt(i); boolean on = type.equals(b.getTag());
-            b.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT); b.setTextColor(on ? Ui.ink : Ui.sub);
+            b.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT); b.setTextColor(on ? 0xFFFFFFFF : Ui.sub);
             if (!on) continue;
             final int x = b.getLeft(), w = b.getWidth();
             if (w == 0) return;

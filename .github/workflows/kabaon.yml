@@ -56,4 +56,4 @@ jobs:
           gh release delete kabao-native --yes --cleanup-tag || true
           gh release create kabao-native "kabaon.apk#卡包原生試用.apk" --target "$GITHUB_SHA" --title "卡包記賬 原生試用" --notes "原生版試用包，用示範資料。" --latest=false --prerelease
           gh release delete kabao-v2 --yes --cleanup-tag || true
-          gh release create kabao-v2 "kabao2.apk#卡包記賬-2.0.apk" --target "$GITHUB_SHA" --title "卡包記賬 2.0 原生版" --notes "會取代舊版並搬過資料。裝之前請先在舊版匯出備份。" --latest=false --prerelease
+          gh release create kabao-v2 "kabao2.apk#卡包記賬-原生版.apk" --target "$GITHUB_SHA" --title "卡包記賬 原生版（最新）" --notes "會取代舊版並搬過資料。裝之前請先在舊版匯出備份。" --latest=false --prerelease

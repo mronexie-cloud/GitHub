@@ -91,7 +91,7 @@ final class CardForm {
                 TextView del = Ui.text(a, 14, Ui.red, true); del.setText("刪除"); del.setPadding(Ui.dp(10), Ui.dp(8), Ui.dp(10), Ui.dp(8));
                 del.setOnClickListener(v -> a.confirm("刪除這張卡的完整卡號？", "後四位和其他資料會保留。", "刪除", () -> { numDel = true; t.setText("儲存後會刪除完整卡號"); del.setVisibility(View.GONE); }));
                 r.addView(del);
-                r.setBackground(Ui.round(Ui.glass, 14)); r.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(6), Ui.dp(6));
+                r.setBackground(Ui.edged(Ui.glass, 14)); r.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(6), Ui.dp(6));
                 sh.body.addView(r);
             } else {
                 fNum = sh.field("12 到 19 位數字", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD, "");
@@ -118,7 +118,7 @@ final class CardForm {
     private TextView label(LinearLayout p, String s) { TextView t = Ui.text(a, 13, Ui.sub, true); t.setText(s); p.addView(t, Ui.lpm(-1, -2, 4, 14, 0, 6)); return t; }
     private EditText field(LinearLayout p, String hint, int type, String v) {
         EditText e = new EditText(a); e.setHint(hint); e.setHintTextColor(Ui.faint); e.setTextColor(Ui.ink); e.setTextSize(16);
-        e.setBackground(Ui.round(Ui.glass, 14)); e.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(14), Ui.dp(12)); e.setSingleLine(true); e.setInputType(type); e.setText(v);
+        e.setBackground(Ui.edged(Ui.glass, 14)); e.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(14), Ui.dp(12)); e.setSingleLine(true); e.setInputType(type); e.setText(v);
         p.addView(e, Ui.lp(-1, -2)); return e;
     }
 
@@ -159,7 +159,7 @@ final class CardForm {
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                 new int[]{Ui.lighten(Kinds.skinColor(s), .15f), Kinds.skinColor(s)});
             g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            if (s.equals(skin)) g.setStroke(Ui.dp(3), Ui.tint); else g.setStroke(Ui.dp(1), Ui.line);
+            if (s.equals(skin)) g.setStroke(Ui.dp(3), Ui.accent); else g.setStroke(Ui.dp(1), Ui.line);
             v.setBackground(g);
             v.setOnClickListener(x -> { skin = s; drawSkins(); updatePreview(); x.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); });
             r.addView(v, Ui.lpm(Ui.dp(34), Ui.dp(34), 0, 0, 10, 0));

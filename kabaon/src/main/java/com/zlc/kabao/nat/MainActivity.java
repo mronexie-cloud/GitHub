@@ -26,7 +26,6 @@ public class MainActivity extends Activity {
     private View[] pageViews;
     private int tab = 0;
     private FrameLayout tabBar;
-    private View tabInd;
     private Icon[] tabIcons = new Icon[3];
     private TextView[] tabTexts = new TextView[3];
     private final Deque<Object> overlays = new ArrayDeque<>();   // full-screen layers (View) and sheets (Sheet)
@@ -44,7 +43,7 @@ public class MainActivity extends Activity {
         String th = Store.set.optString("theme", "auto");
         boolean sysDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         boolean dark = "dark".equals(th) || ("auto".equals(th) && sysDark);
-        Ui.init(this, dark);
+        Ui.init(this, dark); Kinds.init(dark);
         applyBars();
         if (Store.set.optBoolean("secure", false)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         // draw the card pictures for the pile and the wall now, off the main thread, so opening them never waits
@@ -53,7 +52,7 @@ public class MainActivity extends Activity {
         Faces.get(bank, CardPileView.faceWidth(sw, dp), true, x -> { });
         Faces.get(bank, CardWallView.faceWidth(sw, dp), true, x -> { });
 
-        root = new FrameLayout(this); root.setBackgroundColor(Ui.bg);
+        root = new FrameLayout(this); root.setBackground(Ui.pageBg());
         pages = new FrameLayout(this);
         root.addView(pages, new FrameLayout.LayoutParams(-1, -1));
         home = new HomePage(this); cardsPage = new CardsPage(this); ledger = new LedgerPage(this);
@@ -83,7 +82,7 @@ public class MainActivity extends Activity {
         TextView t = Ui.text(this, 30, Ui.ink, true); t.setText(title); h.addView(t, Ui.lpw(1));
         for (int i = 0; i < icons.length; i++) {
             Icon ic = new Icon(this, icons[i], Ui.ink);
-            ic.setBackground(Ui.panel(Ui.glass, 22, true)); ic.setPadding(Ui.dp(11), Ui.dp(11), Ui.dp(11), Ui.dp(11));
+            ic.setBackground(Ui.edged(Ui.well, 22)); ic.setPadding(Ui.dp(11), Ui.dp(11), Ui.dp(11), Ui.dp(11));
             final Runnable r = acts[i]; ic.setOnClickListener(v -> r.run()); Ui.press(ic);
             h.addView(ic, Ui.lpm(Ui.dp(44), Ui.dp(44), 10, 0, 0, 0));
         }
@@ -91,45 +90,55 @@ public class MainActivity extends Activity {
     }
 
     // ---------- bottom bar ----------
+    private View[] tabBtns = new View[5];
     private void buildTabBar() {
+        // round-icon bottom bar: 資產, 卡包, +, 記賬, 設定. The picked one is a lit blue circle.
         tabBar = new FrameLayout(this);
-        tabBar.setBackground(Ui.round(Ui.glass, 31)); tabBar.setElevation(Ui.dp(6));
-        tabBar.setPadding(Ui.dp(5), Ui.dp(5), Ui.dp(5), Ui.dp(5));
-        tabInd = new View(this); tabInd.setBackground(Ui.round(Ui.dark ? 0x33E0A84A : 0x24B4791F, 26));
-        tabBar.addView(tabInd, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout row = Ui.row(this);
-        String[] ic = {"home", "cards", "ledger"}, nm = {"資產", "卡包", "記賬"};
-        for (int i = 0; i < 3; i++) {
-            LinearLayout b = Ui.col(this); b.setGravity(Gravity.CENTER);
-            tabIcons[i] = new Icon(this, ic[i], Ui.sub); tabTexts[i] = Ui.text(this, 11, Ui.sub, true); tabTexts[i].setText(nm[i]);
-            b.addView(tabIcons[i], Ui.lp(Ui.dp(22), Ui.dp(22))); b.addView(tabTexts[i], Ui.lpm(-2, -2, 0, 3, 0, 0));
-            final int k = i; b.setOnClickListener(v -> go(k));
-            row.addView(b, new LinearLayout.LayoutParams(0, -1, 1));
+        tabBar.setBackground(Ui.edged(Ui.dark ? 0xF20F1832 : 0xF7FFFFFF, 34)); tabBar.setElevation(Ui.dp(8));
+        LinearLayout row = Ui.row(this); row.setPadding(Ui.dp(8), 0, Ui.dp(8), 0);
+        String[] ic = {"home", "cards", "plus", "ledger", "gear"};
+        for (int i = 0; i < 5; i++) {
+            FrameLayout cell = new FrameLayout(this);
+            Icon b = new Icon(this, ic[i], i == 2 ? 0xFFFFFFFF : Ui.faint);
+            b.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(12));
+            if (i == 2) {
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFF5B95FF, 0xFF2F64F0});
+                g.setShape(android.graphics.drawable.GradientDrawable.OVAL); b.setBackground(g);
+            }
+            if (i < 3 && i != 2) tabIcons[i] = b; else if (i == 3) tabIcons[2] = b;
+            final int k = i;
+            b.setOnClickListener(v -> { if (k == 0) go(0); else if (k == 1) go(1); else if (k == 2) addChooser(); else if (k == 3) go(2); else openSettings(); });
+            Ui.press(b);
+            cell.addView(b, new FrameLayout.LayoutParams(Ui.dp(48), Ui.dp(48), Gravity.CENTER));
+            tabBtns[i] = b;
+            row.addView(cell, new LinearLayout.LayoutParams(0, -1, 1));
         }
         tabBar.addView(row, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, Ui.dp(62), Gravity.BOTTOM);
-        p.setMargins(Ui.dp(20), 0, Ui.dp(92), Ui.dp(20));
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, Ui.dp(68), Gravity.BOTTOM);
+        p.setMargins(Ui.dp(18), 0, Ui.dp(18), Ui.dp(20));
         root.addView(tabBar, p);
-        tabBar.post(() -> placeTabInd(false));
-        // + button
-        Icon fab = new Icon(this, "plus", 0xFF1C1C1E);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFFF6D58C, 0xFFE8B45A});
-        g.setShape(android.graphics.drawable.GradientDrawable.OVAL); fab.setBackground(g); fab.setElevation(Ui.dp(6));
-        fab.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(18), Ui.dp(18));
-        fab.setOnClickListener(v -> addChooser()); Ui.press(fab);
-        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(Ui.dp(62), Ui.dp(62), Gravity.BOTTOM | Gravity.END);
-        fp.setMargins(0, 0, Ui.dp(20), Ui.dp(20));
-        root.addView(fab, fp);
+        placeTabInd(false);
+    }
+
+    private android.graphics.drawable.Drawable litCircle() {
+        // the lit circle with its glow, as one ready-made drawable
+        android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
+        glow.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT); glow.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        glow.setColors(new int[]{(Ui.accent & 0x00FFFFFF) | 0x66000000, (Ui.accent & 0x00FFFFFF)}); glow.setGradientRadius(Ui.dp(26));
+        android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable(); dot.setShape(android.graphics.drawable.GradientDrawable.OVAL); dot.setColor(Ui.accent);
+        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{glow, dot});
+        int in = Ui.dp(4); ld.setLayerInset(1, in, in, in, in);
+        return ld;
     }
 
     private void placeTabInd(boolean anim) {
-        int w = tabBar.getWidth() - Ui.dp(10); if (w <= 0) return;
-        float seg = w / 3f;
-        tabInd.setPivotX(0); tabInd.setScaleX(1 / 3f);
-        float x = tab * seg;
-        if (anim) tabInd.animate().translationX(x).setDuration(360).setInterpolator(new android.view.animation.OvershootInterpolator(1.05f)).start();
-        else tabInd.setTranslationX(x);
-        for (int i = 0; i < 3; i++) { int c = i == tab ? Ui.tint : Ui.sub; tabIcons[i].setColor(c); tabTexts[i].setTextColor(c); }
+        int[] btn = {0, 1, 3};
+        for (int i = 0; i < 3; i++) {
+            View b = tabBtns[btn[i]]; boolean on = i == tab;
+            b.setBackground(on ? litCircle() : null);
+            ((Icon) b).setColor(on ? 0xFFFFFFFF : Ui.faint);
+            if (on && anim) { b.setScaleX(.86f); b.setScaleY(.86f); b.animate().scaleX(1).scaleY(1).setDuration(260).setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start(); }
+        }
     }
 
     void go(int i) {
@@ -296,7 +305,7 @@ public class MainActivity extends Activity {
 
     // ---------- full-screen layers: card pile, card wall, card details ----------
     private FrameLayout layer() {
-        FrameLayout f = new FrameLayout(this); f.setBackgroundColor(Ui.bg); f.setClickable(true);
+        FrameLayout f = new FrameLayout(this); f.setBackground(Ui.pageBg()); f.setClickable(true);
         root.addView(f, root.indexOfChild(meterText), new FrameLayout.LayoutParams(-1, -1));
         overlays.push(f);
         return f;
@@ -320,7 +329,7 @@ public class MainActivity extends Activity {
     }
 
     private Icon roundBtn(String icon) {
-        Icon ic = new Icon(this, icon, Ui.ink); ic.setBackground(Ui.panel(Ui.glass, 22, true)); ic.setElevation(Ui.dp(2));
+        Icon ic = new Icon(this, icon, Ui.ink); ic.setBackground(Ui.edged(Ui.well, 22)); ic.setElevation(Ui.dp(2));
         ic.setPadding(Ui.dp(11), Ui.dp(11), Ui.dp(11), Ui.dp(11)); Ui.press(ic); return ic;
     }
 
@@ -391,14 +400,14 @@ public class MainActivity extends Activity {
         }
         // actions
         LinearLayout acts = Ui.row(this);
-        acts.addView(actBtn("記一筆", v -> openRecord(null, c.id)), Ui.lpw(1));
-        acts.addView(actBtn("匯入賬單", v -> importBill(c.id)), new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(Ui.dp(10), 0, 0, 0); }});
-        acts.addView(actBtn("編輯", v -> new CardForm(this, c, false).show()), new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(Ui.dp(10), 0, 0, 0); }});
-        col.addView(acts, Ui.lpm(-1, -2, 0, 0, 0, 12));
+        acts.addView(roundAct("plus", "記一筆", v -> openRecord(null, c.id)), Ui.lpw(1));
+        acts.addView(roundAct("down", "匯入賬單", v -> importBill(c.id)), Ui.lpw(1));
+        acts.addView(roundAct("pen", "編輯", v -> new CardForm(this, c, false).show()), Ui.lpw(1));
+        col.addView(acts, Ui.lpm(-1, -2, 0, 0, 0, 14));
         if (c.isCard() && vault.has(c.id)) {
             LinearLayout nb = Ui.row(this); nb.setBackground(Ui.panel(Ui.glass, 18, true)); nb.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
             TextView nt = Ui.text(this, 16, Ui.ink, true); nt.setText("•••• •••• •••• " + c.last4); nt.setLetterSpacing(0.08f); nb.addView(nt, Ui.lpw(1));
-            TextView nr = Ui.text(this, 14, Ui.tint, true); nr.setText("顯示完整卡號"); nb.addView(nr);
+            TextView nr = Ui.text(this, 14, Ui.accentText, true); nr.setText("顯示完整卡號"); nb.addView(nr);
             nb.setOnClickListener(v -> auth(ok -> {
                 if (!ok) return;
                 String n = vault.get(c.id); if (n == null) { toast("讀不到完整卡號，可以重新填一次"); return; }
@@ -434,6 +443,15 @@ public class MainActivity extends Activity {
         f.setTranslationY(Ui.dp(40)); f.setAlpha(0);
         f.animate().translationY(0).alpha(1).setDuration(300).setInterpolator(EASE).withLayer().start();
         root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+    }
+
+    private View roundAct(String icon, String label, View.OnClickListener l) {
+        LinearLayout b = Ui.col(this); b.setGravity(Gravity.CENTER_HORIZONTAL);
+        Icon ic = new Icon(this, icon, Ui.ink); ic.setBackground(Ui.edged(Ui.well, 24)); ic.setPadding(Ui.dp(13), Ui.dp(13), Ui.dp(13), Ui.dp(13));
+        ic.setOnClickListener(l); Ui.press(ic);
+        TextView t = Ui.text(this, 12.5f, Ui.sub, false); t.setText(label);
+        b.addView(ic, Ui.lp(Ui.dp(48), Ui.dp(48))); b.addView(t, Ui.lpm(-2, -2, 0, 6, 0, 0));
+        return b;
     }
 
     private View actBtn(String s, View.OnClickListener l) {

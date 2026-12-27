@@ -50,7 +50,7 @@ final class CardFace {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         if (shadow) {
             Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            sp.setColor(0x47000000);
+            sp.setColor(Ui.dark ? 0x80000000 : 0x40324A80);
             sp.setMaskFilter(new BlurMaskFilter(m * 0.7f, BlurMaskFilter.Blur.NORMAL));
             RectF s = new RectF(rc); s.offset(0, m * 0.35f); s.inset(w * 0.03f, 0);
             cv.drawRoundRect(s, r, r, sp);
@@ -73,8 +73,20 @@ final class CardFace {
 
         cv.save();
         Path clip = new Path(); clip.addRoundRect(rc, r, r, Path.Direction.CW); cv.clipPath(clip);
-        // soft light from the top left and three fine wave lines, like the web version's pattern
-        p.setShader(new RadialGradient(rc.left + w * .25f, rc.top, w * .9f, light ? 0x30FFFFFF : 0x24FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        // brushed metal: fine slanted lines, drawn once into the picture
+        Paint bm = new Paint(Paint.ANTI_ALIAS_FLAG); bm.setStrokeWidth(Math.max(1f, w * 0.0022f));
+        float step = Math.max(2f, w * 0.006f), slant = h * 0.18f;
+        int k = 0;
+        for (float x = rc.left - slant; x < rc.right + slant; x += step, k++) {
+            bm.setColor((k & 1) == 0 ? (light ? 0x0DFFFFFF : 0x0CFFFFFF) : (light ? 0x08000000 : 0x0D000000));
+            cv.drawLine(x, rc.bottom, x + slant, rc.top, bm);
+        }
+        // glass sweep: a soft diagonal band of light
+        p.setShader(new LinearGradient(rc.left + w * .18f, rc.top, rc.left + w * .78f, rc.bottom,
+            new int[]{0x00FFFFFF, light ? 0x55FFFFFF : 0x5CFFFFFF, light ? 0x10FFFFFF : 0x14FFFFFF, 0x00FFFFFF}, new float[]{0.28f, 0.44f, 0.52f, 0.62f}, Shader.TileMode.CLAMP));
+        cv.drawRect(rc, p); p.setShader(null);
+        // light from the top edge
+        p.setShader(new LinearGradient(0, rc.top, 0, rc.top + h * .4f, light ? 0x30FFFFFF : 0x24FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
         cv.drawRect(rc, p); p.setShader(null);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, w * 0.0025f)); p.setColor(light ? 0x221C1C1E : 0x26FFFFFF);
         for (int i = 0; i < 3; i++) {
@@ -86,6 +98,11 @@ final class CardFace {
         }
         p.setStyle(Paint.Style.FILL);
         cv.restore();
+        // thin bright rim, like the edge of a metal card
+        Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG); rim.setStyle(Paint.Style.STROKE); rim.setStrokeWidth(Math.max(1f, w * 0.004f));
+        rim.setShader(new LinearGradient(0, rc.top, 0, rc.bottom, light ? 0x99FFFFFF : 0x73FFFFFF, light ? 0x14000000 : 0x26000000, Shader.TileMode.CLAMP));
+        RectF ri = new RectF(rc); ri.inset(rim.getStrokeWidth() / 2, rim.getStrokeWidth() / 2);
+        cv.drawRoundRect(ri, r, r, rim);
 
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         float px = rc.left + w * 0.07f;

@@ -95,9 +95,9 @@ final class BillSheet {
         for (Card c : Store.cards) {
             boolean sel = c.id.equals(card);
             LinearLayout chip = Ui.row(a); chip.setPadding(Ui.dp(8), Ui.dp(7), Ui.dp(12), Ui.dp(7));
-            chip.setBackground(Ui.panel(sel ? Ui.ink : Ui.glass, 16, true));
+            chip.setBackground(sel ? Ui.round(Ui.accent, 16) : Ui.panel(Ui.glass, 16, true));
             chip.addView(Ui.swatch(a, c, 18));
-            TextView t = Ui.text(a, 13, sel ? Ui.bg : Ui.ink, sel); t.setText(c.bank + (c.isCard() && !c.last4.isEmpty() ? " " + c.last4 : "")); chip.addView(t, Ui.lpm(-2, -2, 7, 0, 0, 0));
+            TextView t = Ui.text(a, 13, sel ? 0xFFFFFFFF : Ui.ink, sel); t.setText(c.bank + (c.isCard() && !c.last4.isEmpty() ? " " + c.last4 : "")); chip.addView(t, Ui.lpm(-2, -2, 7, 0, 0, 0));
             chip.setOnClickListener(v -> { card = c.id; markDups(); draw(); });
             pick.addView(chip, Ui.lpm(-2, -2, 0, 0, 8, 0));
         }
@@ -116,7 +116,7 @@ final class BillSheet {
         for (int i = 0; i < Math.min(500, rows.size()); i++) {
             Row x = rows.get(i);
             TextView ck = Ui.text(a, 14, 0xFFFFFFFF, true); ck.setGravity(Gravity.CENTER); ck.setText(x.on ? "✓" : "");
-            ck.setBackground(Ui.round(x.on ? Ui.tint : Ui.well, 12)); ck.setLayoutParams(Ui.lp(Ui.dp(26), Ui.dp(26)));
+            ck.setBackground(Ui.round(x.on ? Ui.accent : Ui.well, 13)); ck.setLayoutParams(Ui.lp(Ui.dp(26), Ui.dp(26)));
             ck.setOnClickListener(v -> { x.on = !x.on; x.touched = true; v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); draw(); });
             boolean in = "income".equals(x.kind);
             LinearLayout r = Ui.listRow(a, ck, x.desc.isEmpty() ? x.cat : x.desc, x.date + " · " + x.cat + (x.dup ? " · 可能已經記過" : ""),
@@ -130,7 +130,7 @@ final class BillSheet {
     }
 
     private View sw(String s, boolean on, java.util.function.Consumer<Boolean> f) {
-        LinearLayout r = Ui.row(a); r.setBackground(Ui.panel(Ui.glass, 14, false)); r.setPadding(Ui.dp(16), Ui.dp(6), Ui.dp(10), Ui.dp(6));
+        LinearLayout r = Ui.row(a); r.setBackground(Ui.edged(Ui.glass, 14)); r.setPadding(Ui.dp(16), Ui.dp(6), Ui.dp(10), Ui.dp(6));
         TextView t = Ui.text(a, 14, Ui.ink, false); t.setText(s); r.addView(t, Ui.lpw(1));
         Switch w = new Switch(a); w.setChecked(on); w.setOnCheckedChangeListener((v, c) -> f.accept(c)); r.addView(w);
         r.setLayoutParams(Ui.lpm(-1, -2, 0, 10, 0, 0));

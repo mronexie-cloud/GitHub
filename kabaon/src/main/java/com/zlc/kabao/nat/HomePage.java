@@ -32,38 +32,42 @@ final class HomePage {
         Context c = a; body.removeAllViews();
         body.addView(a.header("資產", new String[]{"eye", "gear"}, new Runnable[]{a::toggleHide, a::openSettings}));
         double[] T = Store.totals();
-        // ring of asset kinds
+        // net worth first: the big figure, this month's balance, assets and debt
+        double[] M0 = Store.month(Store.ymNow());
+        LinearLayout net = Ui.section(c, null, null); net.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(18), Ui.dp(16));
+        TextView nk = Ui.text(c, 13, Ui.sub, false); nk.setText("淨資產"); net.addView(nk);
+        TextView nv = Ui.line1(c, 34, Ui.ink, true); nv.setText(Store.money(T[2])); net.addView(nv, Ui.lpm(-1, -2, 0, 6, 0, 0));
+        double left0 = M0[0] - M0[1];
+        TextView nb = Ui.text(c, 13, left0 >= 0 ? Ui.green : Ui.red, true); nb.setText("本月結餘 " + Store.moneySigned(left0)); net.addView(nb, Ui.lpm(-2, -2, 0, 6, 0, 0));
+        LinearLayout tot = Ui.row(c);
+        tot.addView(kv2("總資產", Store.money(T[0]), Ui.ink), Ui.lpw(1));
+        tot.addView(kv2("總負債", Store.money(-T[1]), Ui.red), Ui.lpw(1));
+        net.addView(tot, Ui.lpm(-1, -2, 0, 14, 0, 0));
+        body.addView(net, Ui.lpm(-1, -2, 0, 0, 0, 12));
+        // the asset ring with its legend beside it
         List<Integer> ks = new ArrayList<>();
         for (int i = 0; i < Kinds.IDS.length; i++) if (Kinds.asset(Kinds.IDS[i]) && T[3 + i] > 0) ks.add(i);
-        String[] n = new String[ks.size()]; int[] col = new int[ks.size()]; double[] v = new double[ks.size()]; double sum = 0;
-        for (int i = 0; i < ks.size(); i++) { n[i] = Kinds.NAMES[ks.get(i)]; col[i] = Kinds.COLORS[ks.get(i)]; v[i] = T[3 + ks.get(i)]; sum += v[i]; }
+        String[] n = new String[ks.size()]; int[] col = new int[ks.size()]; double[] v = new double[ks.size()];
+        for (int i = 0; i < ks.size(); i++) { n[i] = Kinds.NAMES[ks.get(i)]; col[i] = Kinds.COLORS[ks.get(i)]; v[i] = T[3 + ks.get(i)]; }
+        LinearLayout rp = Ui.row(c); rp.setBackground(Ui.edged(Ui.glass, 22)); rp.setPadding(Ui.dp(14), Ui.dp(14), Ui.dp(16), Ui.dp(14));
         ring = new RingView(c); ring.setData(n, col, v);
-        body.addView(ring, Ui.lpm(-1, -2, 0, 4, 0, 8));
-        // totals
-        LinearLayout tot = Ui.row(c);
-        tot.addView(totalBox("總資產", Store.money(T[0]), Ui.ink), Ui.lpw(1));
-        View gap = new View(c); tot.addView(gap, Ui.lp(Ui.dp(10), 1));
-        tot.addView(totalBox("總負債", Store.money(-T[1]), Ui.red), Ui.lpw(1));
-        body.addView(tot, Ui.lpm(-1, -2, 0, 0, 0, 10));
-        // kind pills
-        HorizontalScrollView hs = new HorizontalScrollView(c); hs.setHorizontalScrollBarEnabled(false);
-        pills = Ui.row(c);
-        final double fs = sum <= 0 ? 1 : sum;
+        rp.addView(ring);
+        pills = Ui.col(c);
         for (int i = 0; i < n.length; i++) {
             final int k = i;
-            TextView p = Ui.text(c, 13, Ui.ink, false);
-            p.setText("● " + n[i] + " " + String.format(Locale.US, "%.1f%%", v[i] / fs * 100));
-            p.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), Ui.dp(8));
-            p.setOnClickListener(x -> ring.select(k, true));
-            pills.addView(p, Ui.lpm(-2, -2, 0, 0, 8, 0));
+            LinearLayout r = Ui.row(c); r.setPadding(Ui.dp(8), Ui.dp(7), Ui.dp(8), Ui.dp(7));
+            View dot = new View(c); android.graphics.drawable.GradientDrawable dd = new android.graphics.drawable.GradientDrawable(); dd.setShape(android.graphics.drawable.GradientDrawable.OVAL); dd.setColor(col[i]); dot.setBackground(dd);
+            r.addView(dot, Ui.lp(Ui.dp(8), Ui.dp(8)));
+            TextView nt = Ui.line1(c, 13, Ui.ink, false); nt.setText(n[i]); r.addView(nt, new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(Ui.dp(8), 0, Ui.dp(6), 0); }});
+            TextView vt = Ui.line1(c, 13, Ui.ink, true); vt.setText(Store.money(v[i])); r.addView(vt);
+            r.setOnClickListener(x -> ring.select(k, true));
+            pills.addView(r);
         }
-        hs.addView(pills); body.addView(hs, Ui.lpm(-1, -2, 0, 0, 0, 12));
+        TextView hint = Ui.text(c, 11.5f, Ui.faint, false); hint.setText(n.length > 1 ? "點圓環或名稱換一類" : ""); hint.setPadding(Ui.dp(8), Ui.dp(4), 0, 0);
+        pills.addView(hint);
+        rp.addView(pills, new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(Ui.dp(10), 0, 0, 0); }});
+        body.addView(rp, Ui.lpm(-1, -2, 0, 0, 0, 12));
         ring.listener = this::paintPills; paintPills(ring.selected());
-        // net worth
-        LinearLayout net = Ui.section(c, "淨資產", Store.cards.size() + " 張卡 / 賬戶");
-        TextView nv = Ui.text(c, 28, Ui.ink, true); nv.setText(Store.money(T[2])); net.addView(nv);
-        TextView nh = Ui.text(c, 12, Ui.sub, false); nh.setText("淨資產 = 總資產 − 信用卡欠款"); net.addView(nh, Ui.lpm(-2, -2, 0, 6, 0, 0));
-        body.addView(net, Ui.lpm(-1, -2, 0, 0, 0, 12));
         // repayments
         List<Card> cr = new ArrayList<>(); for (Card x : Store.cards) if ("credit".equals(x.kind) && x.due > 0) cr.add(x);
         cr.sort(Comparator.comparingInt(x -> Store.daysUntil(x.due)));
@@ -99,17 +103,22 @@ final class HomePage {
     }
 
     private void paintPills(int sel) {
-        for (int i = 0; i < pills.getChildCount(); i++) {
-            TextView p = (TextView) pills.getChildAt(i);
-            boolean on = i == sel;
-            p.setBackground(Ui.round(on ? Ui.glass : Ui.well, 16));
-            p.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            p.setTextColor(on ? Ui.ink : Ui.sub);
+        for (int i = 0; i < pills.getChildCount() - 1; i++) {
+            View r = pills.getChildAt(i);
+            r.setBackground(i == sel ? Ui.round(Ui.well, 12) : null);
         }
     }
 
+    private View kv2(String k, String v, int color) {
+        LinearLayout b = Ui.col(a);
+        TextView kt = Ui.text(a, 12.5f, Ui.sub, false); kt.setText(k);
+        TextView vt = Ui.line1(a, 18, color, true); vt.setText(v);
+        b.addView(kt); b.addView(vt, Ui.lpm(-1, -2, 0, 5, 0, 0));
+        return b;
+    }
+
     private View totalBox(String k, String v, int dot) {
-        LinearLayout b = Ui.col(a); b.setBackground(Ui.panel(Ui.glass, 20, false)); b.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
+        LinearLayout b = Ui.col(a); b.setBackground(Ui.edged(Ui.glass, 20)); b.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
         TextView kt = Ui.text(a, 13, Ui.sub, false); kt.setText("● " + k); kt.setTextColor(Ui.sub);
         TextView vt = Ui.line1(a, 19, dot == Ui.red ? Ui.red : Ui.ink, true); vt.setText(v);
         b.addView(kt); b.addView(vt, Ui.lpm(-1, -2, 0, 8, 0, 0));
@@ -144,9 +153,9 @@ final class HomePage {
             LinearLayout b = Ui.col(a); b.setGravity(Gravity.CENTER);
             b.setPadding(0, Ui.dp(8), 0, Ui.dp(8));
             boolean on = i == wsel;
-            b.setBackground(Ui.panel(on ? Ui.ink : 0x00000000, 14, true));
-            TextView w = Ui.text(a, 11, on ? Ui.bg : Ui.sub, false); w.setText(i == 0 ? "今天" : "週" + wk[d.get(Calendar.DAY_OF_WEEK) - 1]);
-            TextView dn = Ui.text(a, 17, on ? Ui.bg : Ui.ink, true); dn.setText(String.valueOf(day));
+            b.setBackground(on ? Ui.round(Ui.accent, 14) : Ui.panel(0x00000000, 14, true));
+            TextView w = Ui.text(a, 11, on ? 0xFFFFFFFF : Ui.sub, false); w.setText(i == 0 ? "今天" : "週" + wk[d.get(Calendar.DAY_OF_WEEK) - 1]);
+            TextView dn = Ui.text(a, 17, on ? 0xFFFFFFFF : Ui.ink, true); dn.setText(String.valueOf(day));
             LinearLayout dots = Ui.row(a); dots.setGravity(Gravity.CENTER);
             for (int j = 0; j < Math.min(3, L.size()); j++) {
                 View dot = new View(a); dot.setBackground(Ui.round("還款".equals(L.get(j)[1]) ? Ui.red : 0xFF8A8A92, 3));
