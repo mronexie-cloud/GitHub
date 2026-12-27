@@ -26,10 +26,12 @@ for T in light dark; do
   adb shell am start -n $PKG/.VoiceCommandActivity; sleep 1; shot app-voice-$T; sleep 9
 done
 adb shell am force-stop $PKG; sleep 4; adb shell am start -W -n $PKG/.MainActivity; sleep 10; shot app-darkstart
-adb logcat -d | grep -E "ActivityTaskManager|ActivityManager.*earbuds|AndroidRuntime" | tail -25
 tap "翻译"; sleep 2; shot app-translate
 tap "视频同传.*"; sleep 2; adb shell input swipe 540 1700 540 500 300; sleep 2; shot app-moviesheet
 tap "开始"; sleep 4; shot app-consent
 tap "Start|Start now|Start recording"; sleep 3; shot app-subtitles
 adb logcat -d | grep -E "FATAL EXCEPTION|chromium.*(Uncaught|Error)" -A12 | head -60
+# why did the app leave the screen, if it did?
+adb logcat -d | grep -iE "Killing|has died|obituary|Fatal signal|tombstone|DEBUG  *:|lowmemory|render.*(gone|crash)|ANR in|moveTaskToBack|KEYCODE_HOME|user_leave|wm_|START u0" | grep -vi "com.google.android.apps" | tail -80
+adb shell dumpsys activity exit-info $PKG | head -60
 rm -f $OUT/tap.xml
