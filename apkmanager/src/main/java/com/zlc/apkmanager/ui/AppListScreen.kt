@@ -275,13 +275,10 @@ private fun AppRow(app: AppInfo, sizeText: String, onClick: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(1.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(app.label, style = Type.Value, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.width(8.dp))
-                Leader(Modifier.weight(0.35f))
-                Spacer(Modifier.width(8.dp))
-                Text(sizeText, style = Type.Value, maxLines = 1)
-            }
+            LeaderRow(
+                start = { Text(app.label, style = Type.Value, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                end = { Text(sizeText, style = Type.Value, maxLines = 1) },
+            )
             Spacer(Modifier.height(12.dp))
             HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
         }

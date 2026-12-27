@@ -192,134 +192,136 @@ fun AdBlockScreen(onBack: () -> Unit) {
         refreshSoon()
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Deck.Canvas)
-            .verticalScroll(rememberScrollState()),
-    ) {
-        StageHeader("一键去广告", onBack = onBack)
-
-        // 仪表台：开着是整圈白弧 + 绿点，关着只有刻度
+    Box(Modifier.fillMaxSize().background(Deck.Canvas)) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         ) {
-            Spacer(Modifier.height(12.dp))
-            Dial(if (on) 1f else 0f, live = on, modifier = Modifier.size(272.dp)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        if (on) Icons.Outlined.VerifiedUser else Icons.Outlined.Shield,
-                        contentDescription = null,
-                        tint = if (on) Deck.Ink else Deck.Faint,
-                        modifier = Modifier.size(34.dp),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text("去广告", style = Type.Eyebrow, color = Deck.Sub)
-                    Text(if (on) "已开启" else "未开启", style = Type.Figure, color = Deck.Ink)
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            StatePill(if (on) "运行中" else "未保护", if (on) Deck.Ok else Deck.Caution, dark = true)
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = when {
-                    host?.contains("adguard", true) == true -> "私人 DNS：$host"
-                    vpnOn -> "本地模式运行中（AdGuard DNS）"
-                    else -> "开启后，网页和很多 App 里的广告会明显减少"
-                },
-                style = Type.Body,
-                color = Deck.Sub,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(20.dp))
-            if (on) {
-                PillButton("关闭去广告", onClick = { turnOff() }, container = Deck.Panel, content = Deck.Ink)
-            } else {
-                PillButton("一键开启", onClick = { turnOn() }, container = Color.White, content = Color(0xFF111114))
-            }
-            Spacer(Modifier.height(28.dp))
-        }
+            StageHeader("一键去广告", onBack = onBack)
 
-        Sheet {
-            // 说明当前用的是哪种方式
-            Section("工作方式") {
+            // 仪表台：开着是整圈白弧 + 绿点，关着只有刻度
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.height(12.dp))
+                Dial(if (on) 1f else 0f, live = on, modifier = Modifier.size(272.dp)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            if (on) Icons.Outlined.VerifiedUser else Icons.Outlined.Shield,
+                            contentDescription = null,
+                            tint = if (on) Deck.Ink else Deck.Faint,
+                            modifier = Modifier.size(34.dp),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text("去广告", style = Type.Eyebrow, color = Deck.Sub)
+                        Text(if (on) "已开启" else "未开启", style = Type.Figure, color = Deck.Ink)
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                StatePill(if (on) "运行中" else "未保护", if (on) Deck.Ok else Deck.Caution, dark = true)
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    text = if (canWrite) {
-                        "已获得授权：点“一键开启”会直接把系统私人 DNS 设置为 $ADGUARD_HOST，不需要任何确认。"
-                    } else {
-                        "点“一键开启”后，系统会弹出一次“连接请求”，点“确定”即可。它只接管域名查询，交给 AdGuard DNS（和私人 DNS 填 $ADGUARD_HOST 是同一套去广告服务器），不影响网速。状态栏会出现一个小钥匙图标，这是正常的。"
+                    text = when {
+                        host?.contains("adguard", true) == true -> "私人 DNS：$host"
+                        vpnOn -> "本地模式运行中（AdGuard DNS）"
+                        else -> "开启后，网页和很多 App 里的广告会明显减少"
                     },
                     style = Type.Body,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Deck.Sub,
+                    textAlign = TextAlign.Center,
                 )
-            }
-
-            // 能拦什么
-            Section("能拦截什么") {
-                Block(Deck.Ok, "能拦", "网页广告、大部分 App 的弹窗和横幅广告、广告跟踪")
-                Block(Deck.Alert, "拦不了", "YouTube、Facebook 等视频里的广告（它们和视频来自同一个服务器，无法区分）")
-            }
-
-            // 手动方式
-            Section("也可以手动设置私人 DNS（不占用 VPN）") {
-                Step("1", "点下面的按钮，地址会自动复制，并打开系统设置")
-                Step("2", "找到“私人 DNS”（找不到就在设置顶部搜索“DNS”）")
-                Step("3", "选“私人 DNS 提供商主机名”，长按粘贴，点保存")
-                Step("4", "回到这里，状态会变成“已开启”", last = true)
-                Spacer(Modifier.height(14.dp))
-                PillButton("复制地址并打开设置", onClick = {
-                    clipboard.setText(AnnotatedString(ADGUARD_HOST))
-                    toast("已复制 $ADGUARD_HOST")
-                    openPrivateDnsSettings(context)
-                })
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text = "小米：设置 → 连接与共享 → 私人 DNS\n三星：设置 → 连接 → 更多连接设置 → 私人 DNS\nOPPO / vivo / 荣耀：在设置里搜索“DNS”",
-                    style = Type.Meta.copy(lineHeight = 21.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            // 高级：电脑授权一次，之后真正写入私人 DNS
-            Section("高级：直接写入系统私人 DNS") {
-                if (canWrite) {
-                    Spacer(Modifier.height(4.dp))
-                    StatePill("已授权", Deck.Ok, dark = true)
+                Spacer(Modifier.height(20.dp))
+                if (on) {
+                    PillButton("关闭去广告", onClick = { turnOff() }, container = Deck.Panel, content = Deck.Ink)
                 } else {
+                    PillButton("一键开启", onClick = { turnOn() }, container = Color.White, content = Color(0xFF111114))
+                }
+                Spacer(Modifier.height(28.dp))
+            }
+
+            Sheet {
+                // 说明当前用的是哪种方式
+                Section("工作方式") {
                     Text(
-                        text = "安卓不允许普通 App 直接改私人 DNS。如果你有电脑，可以授权一次（以后都不用再弄）：",
+                        text = if (canWrite) {
+                            "已获得授权：点“一键开启”会直接把系统私人 DNS 设置为 $ADGUARD_HOST，不需要任何确认。"
+                        } else {
+                            "点“一键开启”后，系统会弹出一次“连接请求”，点“确定”即可。它只接管域名查询，交给 AdGuard DNS（和私人 DNS 填 $ADGUARD_HOST 是同一套去广告服务器），不影响网速。状态栏会出现一个小钥匙图标，这是正常的。"
+                        },
                         style = Type.Body,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.height(12.dp))
-                    AnimatedVisibility(showAdvanced) {
-                        Column {
-                            Step("1", "手机打开“开发者选项”里的 USB 调试，用数据线连电脑")
-                            Step("2", "电脑安装 ADB 工具（搜索 platform-tools 下载）")
-                            Step("3", "在电脑上运行下面这条命令（点击可复制）：", last = true)
-                            Text(
-                                text = ADB_COMMAND,
-                                style = Type.Meta.copy(fontFamily = FontFamily.Monospace, lineHeight = 20.sp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                    .clickable {
-                                        clipboard.setText(AnnotatedString(ADB_COMMAND))
-                                        toast("命令已复制")
-                                    }
-                                    .padding(16.dp),
-                            )
-                            Spacer(Modifier.height(12.dp))
-                        }
-                    }
-                    PillButton(if (showAdvanced) "收起" else "查看方法", onClick = { showAdvanced = !showAdvanced })
                 }
+
+                // 能拦什么
+                Section("能拦截什么") {
+                    Block(Deck.Ok, "能拦", "网页广告、大部分 App 的弹窗和横幅广告、广告跟踪")
+                    Block(Deck.Alert, "拦不了", "YouTube、Facebook 等视频里的广告（它们和视频来自同一个服务器，无法区分）")
+                }
+
+                // 手动方式
+                Section("也可以手动设置私人 DNS（不占用 VPN）") {
+                    Step("1", "点下面的按钮，地址会自动复制，并打开系统设置")
+                    Step("2", "找到“私人 DNS”（找不到就在设置顶部搜索“DNS”）")
+                    Step("3", "选“私人 DNS 提供商主机名”，长按粘贴，点保存")
+                    Step("4", "回到这里，状态会变成“已开启”", last = true)
+                    Spacer(Modifier.height(14.dp))
+                    PillButton("复制地址并打开设置", onClick = {
+                        clipboard.setText(AnnotatedString(ADGUARD_HOST))
+                        toast("已复制 $ADGUARD_HOST")
+                        openPrivateDnsSettings(context)
+                    })
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = "小米：设置 → 连接与共享 → 私人 DNS\n三星：设置 → 连接 → 更多连接设置 → 私人 DNS\nOPPO / vivo / 荣耀：在设置里搜索“DNS”",
+                        style = Type.Meta.copy(lineHeight = 21.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                // 高级：电脑授权一次，之后真正写入私人 DNS
+                Section("高级：直接写入系统私人 DNS") {
+                    if (canWrite) {
+                        Spacer(Modifier.height(4.dp))
+                        StatePill("已授权", Deck.Ok, dark = true)
+                    } else {
+                        Text(
+                            text = "安卓不允许普通 App 直接改私人 DNS。如果你有电脑，可以授权一次（以后都不用再弄）：",
+                            style = Type.Body,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        AnimatedVisibility(showAdvanced) {
+                            Column {
+                                Step("1", "手机打开“开发者选项”里的 USB 调试，用数据线连电脑")
+                                Step("2", "电脑安装 ADB 工具（搜索 platform-tools 下载）")
+                                Step("3", "在电脑上运行下面这条命令（点击可复制）：", last = true)
+                                Text(
+                                    text = ADB_COMMAND,
+                                    style = Type.Meta.copy(fontFamily = FontFamily.Monospace, lineHeight = 20.sp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                        .clickable {
+                                            clipboard.setText(AnnotatedString(ADB_COMMAND))
+                                            toast("命令已复制")
+                                        }
+                                        .padding(16.dp),
+                                )
+                                Spacer(Modifier.height(12.dp))
+                            }
+                        }
+                        PillButton(if (showAdvanced) "收起" else "查看方法", onClick = { showAdvanced = !showAdvanced })
+                    }
+                }
+                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.navigationBarsPadding())
             }
-            Spacer(Modifier.height(28.dp))
-            Spacer(Modifier.navigationBarsPadding())
         }
+        StatusBarScrim()
     }
 }
 

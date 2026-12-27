@@ -20,13 +20,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,9 +56,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -244,6 +249,38 @@ fun Leader(modifier: Modifier = Modifier) {
             cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 4.5.dp.toPx())),
         )
     }
+}
+
+/** 左边内容 ···· 右边内容：右边永远贴右对齐，点线填满中间 */
+@Composable
+fun LeaderRow(modifier: Modifier = Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
+    Layout(
+        content = {
+            Box { start() }
+            Leader()
+            Box { end() }
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) { items, limits ->
+        val w = limits.maxWidth
+        val gap = 8.dp.roundToPx()
+        val right = items[2].measure(Constraints(maxWidth = w * 7 / 10))
+        val left = items[0].measure(Constraints(maxWidth = (w - right.width - gap * 2).coerceAtLeast(0)))
+        val lead = (w - left.width - right.width - gap * 2).coerceAtLeast(0)
+        val dots = items[1].measure(Constraints(minWidth = lead, maxWidth = lead))
+        val h = maxOf(left.height, right.height)
+        layout(w, h) {
+            left.placeRelative(0, (h - left.height) / 2)
+            if (lead > gap) dots.placeRelative(left.width + gap, (h - dots.height) / 2)
+            right.placeRelative(w - right.width, (h - right.height) / 2)
+        }
+    }
+}
+
+/** 整页滚动时，状态栏后面垫一条深色，免得内容和时间、电量叠在一起 */
+@Composable
+fun StatusBarScrim() {
+    Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Deck.Canvas))
 }
 
 /** 压在仪表台上的面板 */

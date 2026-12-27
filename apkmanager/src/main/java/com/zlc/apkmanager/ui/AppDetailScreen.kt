@@ -152,6 +152,7 @@ fun AppDetailScreen(
                 Spacer(Modifier.navigationBarsPadding())
             }
         }
+        StatusBarScrim()
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 
@@ -224,13 +225,11 @@ private fun ActionButton(
 /** 标签 ···· 数值 */
 @Composable
 private fun InfoRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = Type.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(10.dp))
-        Leader(Modifier.weight(1f))
-        Spacer(Modifier.width(10.dp))
-        Text(value, style = Type.Value, textAlign = TextAlign.End, modifier = Modifier.weight(3f, fill = false))
-    }
+    LeaderRow(
+        Modifier.padding(vertical = 10.dp),
+        start = { Text(label, style = Type.Body, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        end = { Text(value, style = Type.Value, textAlign = TextAlign.End) },
+    )
 }
 
 /** 放不进一行的长内容：小字在上，等宽内容在下 */
