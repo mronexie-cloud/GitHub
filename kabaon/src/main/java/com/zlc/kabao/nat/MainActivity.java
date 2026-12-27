@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
         root.addView(meterText, mp);
         meter = new Meter(meterText, getWindowManager().getDefaultDisplay()); meter.show();
         meterText.setOnClickListener(v -> meter.reset());
+        if (!preview) meterText.setVisibility(View.GONE);   // the frame readout is for test builds only
         setContentView(root);
         showTab(0, false);
         home.refresh(true);
@@ -73,7 +74,7 @@ public class MainActivity extends Activity {
         if (!preview && !mp2.getBoolean("migrated", false) && Store.cards.isEmpty() && Store.recs.isEmpty()) moveOldData(false);
     }
 
-    @Override protected void onResume() { super.onResume(); meter.start(); }
+    @Override protected void onResume() { super.onResume(); if (meterText.getVisibility() == View.VISIBLE) meter.start(); }
     @Override protected void onPause() { meter.stop(); super.onPause(); }
 
     // ---------- header used by every page ----------
