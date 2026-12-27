@@ -173,8 +173,9 @@ button.autocard:active{opacity:.75;transform:scale(.985)}
 .msg .cursor{display:inline-block;width:2px;height:1em;background:var(--tang);margin-left:2px;vertical-align:-2px;animation:bl 1s infinite}
 
 /* fade that keeps the transcript from running under the fixed controls */
-.veil{position:fixed;left:0;right:0;bottom:0;height:270px;z-index:10;pointer-events:none;opacity:0;background:linear-gradient(180deg,transparent,var(--peach) 38%,var(--floor))}
+.veil{position:fixed;left:0;right:0;bottom:0;height:270px;z-index:10;pointer-events:none;opacity:0;background:linear-gradient(180deg,transparent,var(--peach) 27%,var(--floor))}
 .veil.on{opacity:1}
+@media (max-height:780px){.veil.tr{opacity:1}} /* short screens: the empty text would meet the start button */
 
 /* dock */
 .dock{position:fixed;left:20px;right:20px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:15;border-radius:24px;background:var(--bar);box-shadow:var(--shbar);padding:14px 16px 16px;display:none}
@@ -504,7 +505,7 @@ const ICON_SPK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9h4l5-4
 /* ================= tabs ================= */
 let tab='buds';
 function setTab(t){tab=t;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='pg-'+t));
-  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#horizon').classList.toggle('tall',t==='tr');renderDock()}
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#horizon').classList.toggle('tall',t==='tr');$('#veil').classList.toggle('tr',t==='tr');renderDock()}
 document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 
 /* ================= earbuds page ================= */

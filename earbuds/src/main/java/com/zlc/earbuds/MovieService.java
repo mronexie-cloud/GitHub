@@ -268,6 +268,7 @@ public class MovieService extends Service {
         close.setOnClickListener(v -> stopSelf());
 
         FrameLayout root = new FrameLayout(this);
+        root.setPadding(dp(14), 0, dp(14), 0); // keeps both ends of the box on the screen
         root.addView(box, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP | Gravity.END);
         clp.setMargins(0, dp(9), dp(10), 0);
@@ -279,7 +280,6 @@ public class MovieService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        lp.horizontalMargin = 0.04f;
         lp.y = dp(90);
 
         // drag up / down to move the subtitles
