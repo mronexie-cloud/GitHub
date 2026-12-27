@@ -644,6 +644,24 @@ html,body{background:var(--bg);font-family:-apple-system,"SF Pro Text","PingFang
 :root[data-theme="dark"] .lnk{color:var(--text)}
 :root[data-theme="dark"] .dlg .bs{border-color:var(--line)}
 :root[data-theme="dark"] .dlg .bs button+button{border-color:var(--line)}
+
+/* dark mode: category and accent colours used as text or icons are lifted so they read on dark grey */
+#typeSeg button[data-t="all"].on b{color:var(--bg)}
+:root[data-theme="dark"] #typeSeg button.on{color:var(--text);color:color-mix(in srgb,var(--kc) 60%,#fff)}
+:root[data-theme="dark"] #typeSeg button[data-t="all"].on{color:var(--text)}
+:root[data-theme="dark"] .kindh .kic svg{stroke:color-mix(in srgb,var(--kc) 60%,#fff)}
+:root[data-theme="dark"] .kindh .kt b{color:color-mix(in srgb,var(--kc) 55%,#fff)}
+:root[data-theme="dark"] .ci{color:color-mix(in srgb,var(--cc) 62%,#fff)}
+:root[data-theme="dark"] .cats button span{color:color-mix(in srgb,var(--cc) 62%,#fff)}
+:root[data-theme="dark"] .cats button.on span{color:#fff}
+:root[data-theme="dark"] .dot.inc,:root[data-theme="dark"] .iot i.inc{background:#5FA77E}
+:root[data-theme="dark"] .dot.exp,:root[data-theme="dark"] .iot i.exp,:root[data-theme="dark"] .daych rect{fill:#E0954A;background:#E0954A}
+:root[data-theme="dark"] .daych rect.zero,:root[data-theme="dark"] .daych rect.fut{fill:var(--well)}
+:root[data-theme="dark"] .daych rect.now{fill:#E9B45C}
+:root[data-theme="dark"] .daych rect{opacity:.85}
+:root[data-theme="dark"] .daych rect.sel{fill:var(--text)}
+:root[data-theme="dark"] .in{color:var(--green)}
+:root[data-theme="dark"] .safe .si{color:#E9C98F}
 </style>
 </head>
 <body>
@@ -1272,7 +1290,7 @@ function drawTypeSeg(){
   const types=[["all","全部"],["debit","儲蓄卡"],["credit","信用卡"],["wallet","錢包"],["invest","投資"],["crypto","加密"]];
   const cnt=id=>id==="all"?D.cards.length:D.cards.filter(c=>c.kind===id).length;
   const seg=$("typeSeg");
-  seg.innerHTML = `<i class="ind" id="segInd"></i>` + types.map(([id,n])=>{ const col=id==="all"?"#111113":kindOf(id).color, c=cnt(id);
+  seg.innerHTML = `<i class="ind" id="segInd"></i>` + types.map(([id,n])=>{ const col=id==="all"?"var(--text)":kindOf(id).color, c=cnt(id);
     return `<button class="${S.type===id?"on":""}" data-t="${id}" style="--kc:${col}" onclick="pickType('${id}')"><svg viewBox="0 0 24 24">${TYPE_IC[id]}</svg>${n}${c?`<b>${c}</b>`:""}</button>`; }).join("");
   placeSegInd(false);
 }
@@ -1304,7 +1322,7 @@ function renderCards(){
       : `<div class="empty">${emptyIc("search")}<p>沒有找到符合的卡片</p></div>`; return; }
   const cardsL = list.filter(isCard), accts = list.filter(c=>!isCard(c));
   const hk = KN[S.type] ? S.type : "";
-  const acctSec = accts.length ? `<div style="padding:0 16px"><div class="kindh" style="--kc:${hk?kindOf(hk).color:"#6E6E73"}"><span class="kt"><i class="kic"><svg viewBox="0 0 24 24">${TYPE_IC[hk||"all"]}</svg></i>${KN[S.type]||"其他賬戶"}<b>${accts.length} 個</b></span><span class="ks">${money(accts.reduce((a,c)=>a+(+c.bal||0),0))}</span></div>
+  const acctSec = accts.length ? `<div style="padding:0 16px"><div class="kindh" style="--kc:${hk?kindOf(hk).color:"var(--sub)"}"><span class="kt"><i class="kic"><svg viewBox="0 0 24 24">${TYPE_IC[hk||"all"]}</svg></i>${KN[S.type]||"其他賬戶"}<b>${accts.length} 個</b></span><span class="ks">${money(accts.reduce((a,c)=>a+(+c.bal||0),0))}</span></div>
       <div class="sec" style="margin:4px 0 0;padding:4px 14px">${accts.map(rowHtml).join("")}</div>
       <button class="btn" style="width:100%;margin-top:10px" onclick="${KN[S.type]?`openCardForm(null,'acct','${S.type}')`:"addChooser()"}">＋ 新增${KN[S.type]||"其他賬戶"}</button></div>` : "";
   if(S.list || !cardsL.length){
@@ -1741,7 +1759,7 @@ function drawSettings(){
       <div class="fr">${si("trash","#C2452D")}<button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
     </div>
     <div class="safe">${svgI("lock","si")}<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
-    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.7 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.7.1 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
 }
 /* light / dark: follow the phone, or the choice made in settings */
 const DARKQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
