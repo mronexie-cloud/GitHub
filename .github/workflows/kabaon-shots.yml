@@ -45,11 +45,19 @@ jobs:
       - name: Print the screenshots into the log (smaller JPEG, base64)
         if: always()
         run: |
-          for f in kabaon-shots/*.png; do
-            echo "=====BEGIN $(basename "$f" .png)"
-            convert "$f" -resize 70% -quality 85 jpg:- | base64 -w 120
-            echo "=====END"
-          done
+          python3 -m pip install -q pillow || true
+          python3 - <<'PY'
+          import glob, io, base64, os
+          from PIL import Image
+          for f in sorted(glob.glob('kabaon-shots/*.png')):
+              im = Image.open(f).convert('RGB'); w, h = im.size
+              im = im.resize((w * 7 // 10, h * 7 // 10), Image.LANCZOS)
+              b = io.BytesIO(); im.save(b, 'JPEG', quality=85)
+              s = base64.b64encode(b.getvalue()).decode()
+              print('=====BEGIN ' + os.path.basename(f)[:-4])
+              for i in range(0, len(s), 120): print(s[i:i + 120])
+              print('=====END')
+          PY
       - name: Keep the screenshots (workflow artifact, not a release)
         if: always()
         uses: actions/upload-artifact@v4
