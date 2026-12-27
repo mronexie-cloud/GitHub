@@ -75,6 +75,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gameocr.app.R
 import com.gameocr.app.capture.CaptureStartMode
+import com.gameocr.app.ui.theme.apricotPillShadow
+import com.gameocr.app.ui.theme.apricotShadow
 
 internal enum class CaptureSetupStepState { TODO, ACTIVE, DONE }
 
@@ -194,8 +196,11 @@ internal fun CaptureServiceCard(
     onNaturalHeightChanged: (Int) -> Unit = {},
 ) {
     Card(
-        modifier = modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .apricotShadow(MaterialTheme.shapes.large)
+            .fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -208,8 +213,8 @@ internal fun CaptureServiceCard(
             modifier = Modifier
                 .wrapContentHeight(unbounded = true)
                 .onSizeChanged { onNaturalHeightChanged(it.height) }
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             CaptureCardHeader(showSetup, setup.busy, serviceRunning, startAvailable, modeLabel)
             if (showSetup) {
@@ -266,7 +271,7 @@ internal fun CaptureServiceCard(
                 ) { running ->
                     if (running) {
                         Button(
-                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            modifier = Modifier.fillMaxWidth().height(54.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.errorContainer,
                                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -277,11 +282,11 @@ internal fun CaptureServiceCard(
                             Text(stringResource(R.string.main_action_stop), modifier = Modifier.padding(start = 8.dp))
                         }
                     } else if (!startAvailable) {
-                        Button(modifier = Modifier.fillMaxWidth().height(56.dp), onClick = onFixOverlay) {
+                        Button(modifier = Modifier.fillMaxWidth().height(54.dp).apricotPillShadow(), onClick = onFixOverlay) {
                             Text(stringResource(R.string.main_action_grant_overlay_first))
                         }
                     } else {
-                        Button(modifier = Modifier.fillMaxWidth().height(56.dp), onClick = onStart) {
+                        Button(modifier = Modifier.fillMaxWidth().height(54.dp).apricotPillShadow(), onClick = onStart) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null)
                             Text(
                                 stringResource(R.string.main_action_start_format, modeLabel),
@@ -302,8 +307,7 @@ private fun CaptureCardHeader(showSetup: Boolean, busy: Boolean, running: Boolea
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(
                 stringResource(R.string.main_section_capture),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleLarge,
             )
             Text(
                 when {
@@ -345,13 +349,13 @@ private fun chipColors(tone: ChipTone): Pair<Color, Color> = when (tone) {
     ChipTone.WARN -> HomeStatusColors.warnContainer() to HomeStatusColors.warn()
 }
 
-/** Status colors for chips only; the app stays on its Slate palette everywhere else. */
+/** Status colors for chips only; warm olive and amber, so nothing leaves the apricot family. */
 internal object HomeStatusColors {
     @Composable fun dark() = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    @Composable fun ok() = if (dark()) Color(0xFF4ADE80) else Color(0xFF15803D)
-    @Composable fun okContainer() = if (dark()) Color(0xFF14532D) else Color(0xFFDCFCE7)
-    @Composable fun warn() = if (dark()) Color(0xFFFBBF24) else Color(0xFFB45309)
-    @Composable fun warnContainer() = if (dark()) Color(0xFF422006) else Color(0xFFFEF3C7)
+    @Composable fun ok() = if (dark()) Color(0xFFC9D08F) else Color(0xFF6B6A1E)
+    @Composable fun okContainer() = if (dark()) Color(0xFF3A3820) else Color(0xFFF1EED2)
+    @Composable fun warn() = if (dark()) Color(0xFFFFB46B) else Color(0xFFB4500F)
+    @Composable fun warnContainer() = if (dark()) Color(0xFF4A2D1A) else Color(0xFFFFE3CB)
 }
 
 @Composable
@@ -368,7 +372,7 @@ private fun CaptureStatusChip(label: String, tone: ChipTone) {
     )
     Row(
         modifier = Modifier
-            .background(animatedContainer, RoundedCornerShape(13.dp))
+            .background(animatedContainer, CircleShape)
             .heightIn(min = 26.dp)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -410,7 +414,7 @@ private fun KeyStatusTile(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxHeight().heightIn(min = 76.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -458,7 +462,7 @@ private fun KeyStatusTile(
 @Composable
 private fun PrimaryActionButton(label: String, busy: Boolean, onClick: () -> Unit) {
     Button(
-        modifier = Modifier.fillMaxWidth().height(56.dp),
+        modifier = Modifier.fillMaxWidth().height(54.dp).apricotPillShadow(enabled = !busy),
         enabled = !busy,
         onClick = onClick,
     ) {
@@ -508,12 +512,12 @@ private fun SetupStepRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(rowBg, RoundedCornerShape(12.dp))
+            .background(rowBg, RoundedCornerShape(16.dp))
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(36.dp).background(tileBg, RoundedCornerShape(10.dp)),
+            Modifier.size(38.dp).background(tileBg, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             AnimatedContent(
@@ -558,7 +562,7 @@ private fun UsageRow(usageText: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.Transparent,
     ) {
         Row(
@@ -566,7 +570,7 @@ private fun UsageRow(usageText: String, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(36.dp).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(10.dp)),
+                Modifier.size(38.dp).background(MaterialTheme.colorScheme.surfaceContainer, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.AutoMirrored.Outlined.HelpOutline, null,

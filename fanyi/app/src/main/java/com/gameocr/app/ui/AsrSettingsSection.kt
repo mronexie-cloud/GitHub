@@ -245,7 +245,7 @@ internal fun AsrSettingsSection(
             )
         }
         HorizontalDivider()
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
             .clickable(role = Role.Button) { onAdvancedExpandedChange(!advancedExpanded) }
             .padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_niutrans_advanced), Modifier.weight(1f),

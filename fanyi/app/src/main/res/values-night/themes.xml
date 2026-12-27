@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Fanyi.Chat" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/apricot_bg</item>
+        <item name="android:statusBarColor">@color/apricot_bg</item>
+        <item name="android:navigationBarColor">@color/fanyi_chat_bar</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/apricot_accent</item>
+    </style>
+    <color name="fanyi_chat_bar">#5A2D14</color>
+</resources>

@@ -81,13 +81,13 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.gameocr.app.ui.theme.ApricotScaffold as Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.gameocr.app.ui.theme.ApricotTopAppBar as TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -184,6 +184,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import com.gameocr.app.ui.theme.apricotShadow
+import com.gameocr.app.ui.theme.ApricotOrb
+import com.gameocr.app.ui.theme.GlassPill
+import com.gameocr.app.ui.theme.HORIZON_FULL
 
 @SuppressLint("ProduceStateDoesNotAssignValue")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -756,24 +762,23 @@ fun MainScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        horizon = HORIZON_FULL,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.headlineMedium,
+                        maxLines = 1,
                     )
                 },
                 actions = {
-                    if (showMoreHome) TextButton(onClick = onOpenLogs) {
-                        Icon(Icons.AutoMirrored.Filled.List, contentDescription = null)
-                        Text(" ${stringResource(R.string.main_logs)}", modifier = Modifier.padding(start = 4.dp))
+                    if (showMoreHome) {
+                        GlassPill(Icons.AutoMirrored.Filled.List, stringResource(R.string.main_logs), onOpenLogs)
+                        Spacer(Modifier.width(8.dp))
                     }
-                    TextButton(onClick = onOpenSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = null)
-                        Text(" ${stringResource(R.string.main_settings)}", modifier = Modifier.padding(start = 4.dp))
-                    }
+                    GlassPill(Icons.Default.Settings, stringResource(R.string.main_settings), onOpenSettings)
+                    Spacer(Modifier.width(12.dp))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
@@ -788,7 +793,7 @@ fun MainScreen(
                 .padding(inner)
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // zlc 全能翻譯: chat translation first, then the screen translator
             ChatEntryCard()
@@ -804,16 +809,14 @@ fun MainScreen(
                     onStop = { context.startService(CaptureService.stopIntent(context)) },
                     onOpenSettings = onOpenSettings,
                 )
-                TextButton(
+                GlassPill(
+                    icon = if (showMoreHome) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    label = stringResource(
+                        if (showMoreHome) R.string.quick_less else R.string.quick_more
+                    ),
                     onClick = { showMoreHome = !showMoreHome },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        stringResource(
-                            if (showMoreHome) R.string.quick_less else R.string.quick_more
-                        )
-                    )
-                }
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
             }
             if (initialCaptureSetupPending || showMoreHome) {
             CaptureGalleryCarousel(
@@ -1232,7 +1235,7 @@ private fun SharePromptDialog(
                 .fillMaxWidth()
                 .widthIn(max = 440.dp)
                 .padding(horizontal = 24.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = surfaceColor,
             contentColor = textColor,
             border = BorderStroke(1.dp, borderColor),
@@ -1245,7 +1248,7 @@ private fun SharePromptDialog(
                 Surface(
                     modifier = Modifier.size(44.dp),
                     shape = CircleShape,
-                    color = borderColor.copy(alpha = 0.24f),
+                    color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = accentColor,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1616,7 +1619,7 @@ private fun MainGalleryTaskSummary(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = if (isMainGalleryTaskActive(task.status)) {
             MaterialTheme.colorScheme.surfaceContainer
         } else {
@@ -1644,7 +1647,7 @@ private fun MainGalleryTaskEmptyPlaceholder() {
             verticalArrangement = Arrangement.spacedBy(17.dp),
         ) {
             Box(Modifier.size(width = 96.dp, height = 75.dp)) {
-                val photoShape = RoundedCornerShape(10.dp)
+                val photoShape = RoundedCornerShape(12.dp)
                 Box(
                     Modifier.align(Alignment.TopStart)
                         .padding(top = 2.dp)
@@ -1832,9 +1835,9 @@ private fun MainGalleryTaskShimmer(modifier: Modifier) {
     ) {
         Box(Modifier.size(44.dp).background(block, CircleShape))
         Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Box(Modifier.fillMaxWidth(0.6f).height(12.dp).background(block, RoundedCornerShape(6.dp)))
-            Box(Modifier.fillMaxWidth(0.85f).height(10.dp).background(block, RoundedCornerShape(6.dp)))
-            Box(Modifier.fillMaxWidth(0.5f).height(18.dp).background(block, RoundedCornerShape(9.dp)))
+            Box(Modifier.fillMaxWidth(0.6f).height(12.dp).background(block, RoundedCornerShape(10.dp)))
+            Box(Modifier.fillMaxWidth(0.85f).height(10.dp).background(block, RoundedCornerShape(10.dp)))
+            Box(Modifier.fillMaxWidth(0.5f).height(18.dp).background(block, RoundedCornerShape(13.dp)))
         }
     }
 }
@@ -1844,7 +1847,7 @@ private fun GalleryCountChip(text: String, container: Color, content: Color) {
     Text(
         text,
         modifier = Modifier
-            .background(container, RoundedCornerShape(11.dp))
+            .background(container, CircleShape)
             .padding(horizontal = 8.dp, vertical = 3.dp),
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.SemiBold,
@@ -1916,8 +1919,8 @@ internal fun PresetCarouselCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.apricotShadow(MaterialTheme.shapes.large).fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -2312,7 +2315,7 @@ private fun PresetStateChip(text: String, container: Color, content: Color) {
         text = text,
         modifier = Modifier
             .padding(start = 8.dp)
-            .background(container, RoundedCornerShape(10.dp))
+            .background(container, CircleShape)
             .padding(horizontal = 8.dp, vertical = 2.dp),
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.SemiBold,
@@ -2433,8 +2436,9 @@ private fun ActionCard(
     Card(
         modifier = modifier
             .padding(horizontal = MainScreenHorizontalPadding)
+            .apricotShadow(MaterialTheme.shapes.large)
             .fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface
@@ -2460,8 +2464,7 @@ private fun ActionCard(
                 Text(
                     title,
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLarge
                 )
                 if (titleTrailing != null) {
                     Text(
@@ -2487,7 +2490,7 @@ private fun AutoUpdateCheckOverlay() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.45f))
+            .background(Color(0xFF1D1916).copy(alpha = 0.55f))
             .clickable(interactionSource = source, indication = null) { /* 吞点击 */ },
         contentAlignment = Alignment.Center
     ) {
@@ -2495,7 +2498,8 @@ private fun AutoUpdateCheckOverlay() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CircularProgressIndicator(color = Color.White)
+            ApricotOrb(size = 72.dp)
+            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = Color.White)
             Text(
                 text = stringResource(R.string.update_auto_checking),
                 color = Color.White

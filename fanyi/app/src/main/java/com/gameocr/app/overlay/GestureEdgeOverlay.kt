@@ -46,7 +46,7 @@ internal class GestureEdgeOverlay(
         }
         val height = (bounds.height() * heightPercent / 100f).toInt()
         val view = object : View(context) {
-            private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x590F172A }
+            private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66F26B1D }
             override fun onDraw(canvas: Canvas) {
                 if (suppressed) return
                 val x = if (this@GestureEdgeOverlay.right) width - 7 * density else 3 * density

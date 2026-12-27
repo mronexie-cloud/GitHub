@@ -14,9 +14,9 @@ class SwipeUpGuideFrameTest {
         )
 
         listOf(
-            Case("status vertical guide on light Slate", Color(0xFF0F172A), Color(0xFF1976D2)),
-            Case("preset horizontal guide on dark Slate", Color(0xFFF8FAFC), Color(0xFF1976D2)),
-            Case("capture horizontal guide on custom theme", Color(0xFF6750A4), Color(0xFF1976D2)),
+            Case("status vertical guide on light Slate", Color(0xFF0F172A), Color(0xFFF26B1D)),
+            Case("preset horizontal guide on dark Slate", Color(0xFFF8FAFC), Color(0xFFF26B1D)),
+            Case("capture horizontal guide on custom theme", Color(0xFF6750A4), Color(0xFFF26B1D)),
         ).forEach { case ->
             assertEquals(
                 case.name,

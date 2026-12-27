@@ -11,11 +11,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.os.ParcelFileDescriptor;
+import com.gameocr.app.R;
+
 import java.io.OutputStream;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
@@ -61,6 +65,7 @@ public class ChatActivity extends Activity {
     static final String CH_MSG = "chat_messages";
     static final String CH_MSG_SILENT = "chat_messages_silent";
     private WebView web;
+    private FrameLayout root;
     private int notifSeq = 0;
     private static final int PICK_FILE = 42;
     private ValueCallback<Uri[]> fileCallback;
@@ -93,7 +98,11 @@ public class ChatActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new WebViewClient());
+        web.setBackgroundColor(getColor(R.color.apricot_bg));
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) { syncBars(); }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             // lets <input type="file"> open the phone's photo / video picker
             @Override
@@ -150,8 +159,7 @@ public class ChatActivity extends Activity {
         });
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(this), "Android");
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF0E7C6B);
+        root = new FrameLayout(this);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -164,6 +172,7 @@ public class ChatActivity extends Activity {
             root.setFitsSystemWindows(true);
         }
         setContentView(root);
+        paintBars(isNight());
         createChannels();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
@@ -173,6 +182,41 @@ public class ChatActivity extends Activity {
         } else {
             web.loadUrl("file:///android_asset/chat/index.html");
         }
+    }
+
+    private boolean isNight() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Colours the bar areas like the page: cream (or warm dark) on top, the sunrise wash at the bottom. */
+    private void paintBars(boolean dark) {
+        if (fullView != null) return;
+        int top = dark ? 0xFF1D1916 : 0xFFFBF6EF;
+        // before Android 8.1 the navigation buttons are always white, so they need a darker bar
+        boolean lightNav = !dark && Build.VERSION.SDK_INT >= 27;
+        int bottom = lightNav ? 0xFFFFB37E : 0xFF5A2D14;
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, top, top, bottom, bottom, bottom}));
+        getWindow().setStatusBarColor(top);
+        getWindow().setNavigationBarColor(bottom);
+        View decor = getWindow().getDecorView();
+        int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        int flags = decor.getSystemUiVisibility() & ~light;
+        if (!dark) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (lightNav) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        decor.setSystemUiVisibility(flags);
+    }
+
+    /** Asks the page whether it shows its light or dark look, so the bars always match it. */
+    private void syncBars() {
+        web.evaluateJavascript("matchMedia('(prefers-color-scheme: dark)').matches", r -> paintBars("true".equals(r)));
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        getTheme().applyStyle(R.style.Theme_Fanyi_Chat, true); // light or dark variant, which the page follows
+        super.onConfigurationChanged(c);
+        web.setBackgroundColor(getColor(R.color.apricot_bg));
+        web.postDelayed(this::syncBars, 250);
     }
 
     private void createChannels() {
@@ -194,6 +238,8 @@ public class ChatActivity extends Activity {
         ((FrameLayout) getWindow().getDecorView()).removeView(fullView);
         fullView = null;
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        paintBars(isNight());
+        syncBars();
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         if (fullCallback != null) fullCallback.onCustomViewHidden();
         fullCallback = null;

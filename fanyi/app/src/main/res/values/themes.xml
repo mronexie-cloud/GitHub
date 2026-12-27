@@ -3,6 +3,9 @@
     <style name="Theme.GameOcr" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:statusBarColor" tools:targetApi="l">@android:color/transparent</item>
         <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:windowBackground">@color/apricot_bg</item>
+        <item name="colorPrimary">@color/apricot_accent</item>
+        <item name="android:colorAccent">@color/apricot_accent</item>
     </style>
 
     <style name="Theme.GameOcr.Transparent" parent="Theme.GameOcr">
@@ -14,11 +17,11 @@
 
     <!-- zlc 全能翻譯: plain theme for the WebView chat page (from 译聊) -->
     <style name="Theme.Fanyi.Chat" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
-        <item name="android:windowBackground">@color/fanyi_chat_bg</item>
-        <item name="android:statusBarColor">@color/fanyi_chat_bar</item>
+        <item name="android:windowBackground">@color/apricot_bg</item>
+        <item name="android:statusBarColor">@color/apricot_bg</item>
         <item name="android:navigationBarColor">@color/fanyi_chat_bar</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">@color/apricot_accent</item>
     </style>
-    <color name="fanyi_chat_bg">#EEF1EE</color>
-    <color name="fanyi_chat_bar">#0E7C6B</color>
+    <color name="fanyi_chat_bar">#FFB37E</color>
 </resources>

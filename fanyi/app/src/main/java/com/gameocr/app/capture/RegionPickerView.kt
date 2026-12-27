@@ -56,7 +56,7 @@ class RegionPickerView(
     }
 
     private val mask = Paint().apply {
-        color = 0x99000000.toInt()
+        color = 0x991D1916.toInt()
         style = Paint.Style.FILL
     }
     private val rectStroke = Paint().apply {
@@ -75,7 +75,7 @@ class RegionPickerView(
         isAntiAlias = true
     }
     private val handleBorder = Paint().apply {
-        color = 0xFF1976D2.toInt() // Material primary blue, 跟暗色遮罩对比清晰
+        color = 0xFFF26B1D.toInt() // 主题橘色，跟暗色遮罩对比清晰
         style = Paint.Style.STROKE
         strokeWidth = dp(1.5f)
         isAntiAlias = true
@@ -91,7 +91,7 @@ class RegionPickerView(
         isAntiAlias = true
     }
     private val sizeBg = Paint().apply {
-        color = 0xAA000000.toInt()
+        color = 0xCC2A2420.toInt()
         style = Paint.Style.FILL
     }
 

@@ -132,7 +132,7 @@ internal fun ModelImportSheet(
                                     Text(stringResource(R.string.model_check_trial), Modifier.weight(1f),
                                         style = MaterialTheme.typography.bodySmall)
                                     OutlinedButton(onClick = onTry, enabled = !busy, modifier = Modifier.height(36.dp),
-                                        shape = RoundedCornerShape(8.dp)) {
+                                        shape = RoundedCornerShape(14.dp)) {
                                         Text(stringResource(R.string.model_try_now), style = MaterialTheme.typography.labelMedium)
                                     }
                                 }

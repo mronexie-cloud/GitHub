@@ -17,7 +17,7 @@ internal fun shouldShowTranslationCardSpeechButton(
 ): Boolean = speechEnabled && !text.isNullOrBlank()
 
 /** Fixed blue for translation actions and dictionary links, independent of overlay borders. */
-internal const val TRANSLATION_ACTION_ACCENT_COLOR: Int = 0xFF90CAF9.toInt()
+internal const val TRANSLATION_ACTION_ACCENT_COLOR: Int = 0xFFFFB07A.toInt()
 
 internal fun translationActionMarkerColor(accentColor: Int): Int =
     (accentColor and 0x00FFFFFF) or 0x66000000

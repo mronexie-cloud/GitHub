@@ -274,9 +274,9 @@ internal class FloatingMenuTourOverlay(
             elevation = dp(12).toFloat()
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(20).toFloat()
+                cornerRadius = dp(24).toFloat()
                 setColor(colors.surface)
-                setStroke(dp(2), colors.border)
+                setStroke(dp(1), colors.border)
             }
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
@@ -299,7 +299,7 @@ internal class FloatingMenuTourOverlay(
         stateListAnimator = null
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(10).toFloat()
+            cornerRadius = dp(23).toFloat()
             setColor(if (filled) colors.accent else Color.TRANSPARENT)
         }
         setOnClickListener { onClick() }

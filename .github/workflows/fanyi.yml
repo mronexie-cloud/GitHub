@@ -67,5 +67,83 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete fanyi --yes --cleanup-tag || true
-          gh release create fanyi "fanyi.apk#全能翻譯（聊天翻譯＋螢幕翻譯，64 位安卓 8.0+）.apk" --target "$GITHUB_SHA" --title "全能翻譯 App 下載" --notes "點中文名稱即可下載安裝。聊天翻譯來自 譯聊，螢幕翻譯基於開源項目 屏譯（ciddwd/overlay-translator，Apache-2.0）修改，由 GitHub Actions 自動編譯。可以和 譯聊、全屏翻譯 同時安裝。" --latest=false
+          if [[ "$GITHUB_REF" == refs/heads/ui/* ]]; then
+            # redesign preview: its own prerelease, the normal download stays untouched
+            gh release delete ui-fanyi --yes --cleanup-tag || true
+            gh release create ui-fanyi "fanyi.apk" --target "$GITHUB_SHA" --title "全能翻譯 UI preview" --notes "Redesign preview from branch $GITHUB_REF_NAME" --prerelease --latest=false
+          else
+            gh release delete fanyi --yes --cleanup-tag || true
+            gh release create fanyi "fanyi.apk#全能翻譯（聊天翻譯＋螢幕翻譯，64 位安卓 8.0+）.apk" --target "$GITHUB_SHA" --title "全能翻譯 App 下載" --notes "點中文名稱即可下載安裝。聊天翻譯來自 譯聊，螢幕翻譯基於開源項目 屏譯（ciddwd/overlay-translator，Apache-2.0）修改，由 GitHub Actions 自動編譯。可以和 譯聊、全屏翻譯 同時安裝。" --latest=false
+          fi
+
+  # Redesign branches only: unit tests here and on the commit the branch started from, to compare.
+  unit-tests:
+    if: startsWith(github.ref, 'refs/heads/ui/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, head]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+          ref: ${{ matrix.side == 'base' && '3e09f7c948d521d57ae9aba31e8d82bc9595e2e8' || github.sha }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Unit tests
+        working-directory: fanyi
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          for i in 1 2; do ./gradlew :app:testDebugUnitTest --continue --no-daemon > test.log 2>&1; grep -qE "Could not (resolve|GET|HEAD)|timed out" test.log || break; sleep 20; done
+          grep -E "^e: |error:|FAILED|tests completed|BUILD" test.log | head -150 || true
+          python3 - <<'PY'
+          import glob,xml.etree.ElementTree as E
+          n=0;bad=[]
+          for f in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              for c in E.parse(f).getroot().iter('testcase'):
+                  n+=1
+                  x=c.find('failure')
+                  if x is not None: bad.append((c.get('classname')+'.'+c.get('name'),(x.get('message') or '')[:200].replace('\n',' ')))
+          print('SUMMARY total',n,'failed',len(bad))
+          for b in sorted(bad): print('FAILED-TEST',*b)
+          PY
+
+  # Redesign branches only: open the real APK on an emulator and keep pictures of the main screens.
+  shots:
+    if: startsWith(github.ref, 'refs/heads/ui/')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: fanyi-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Take pictures
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 tests/ui-shots.py fanyi.apk com.zlc.fanyi shots
+      - name: Publish pictures
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p shots && cd shots && zip -q ../shots.zip * && cd ..
+          gh release delete ui-fanyi-shots --yes --cleanup-tag || true
+          gh release create ui-fanyi-shots shots.zip --target "$GITHUB_SHA" --title "全能翻譯 UI screenshots" --notes "emulator run" --prerelease --latest=false

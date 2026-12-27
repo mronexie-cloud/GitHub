@@ -46,7 +46,7 @@ internal class FloatingLongPressCueOverlay(
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = dp(18).toFloat()
-                setColor(Color.rgb(24, 92, 190))
+                setColor(Color.rgb(242, 107, 29))
             }
             elevation = dp(8).toFloat()
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES

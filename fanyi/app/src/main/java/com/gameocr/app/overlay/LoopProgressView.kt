@@ -28,7 +28,7 @@ class LoopProgressView(context: Context) : View(context) {
         strokeWidth = 3f * density
         strokeCap = Paint.Cap.ROUND
         // 醒目色，与白色外框区分。半透明避免太抢眼。
-        color = 0xCC4CAF50.toInt() // 半透明绿色
+        color = 0xE67A3A14.toInt() // 半透明深橘褐
     }
     private var progress: Float = 0f
     private var mode: Mode = Mode.COUNTDOWN

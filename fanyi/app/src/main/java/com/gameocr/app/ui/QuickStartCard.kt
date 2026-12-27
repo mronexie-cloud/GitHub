@@ -54,6 +54,10 @@ import com.gameocr.app.data.OpenAiProvider
 import com.gameocr.app.data.TranslatorEngine
 import com.gameocr.app.translate.BuiltInGroqPolicy
 import com.gameocr.app.data.Settings as AppSettings
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.BorderStroke
+import com.gameocr.app.ui.theme.apricotPillShadow
+import com.gameocr.app.ui.theme.apricotShadow
 
 /**
  * zlc fork: a simplified "pick a mode, pick languages, press Start" entry at the top of the home
@@ -61,10 +65,10 @@ import com.gameocr.app.data.Settings as AppSettings
  * translator engine), so everything it sets can still be fine-tuned in the full settings screen.
  */
 internal enum class QuickMode(val labelRes: Int, val descRes: Int, val badge: String, val color: Color) {
-    FULL(R.string.quick_mode_full, R.string.quick_mode_full_desc, "A", Color(0xFF16A34A)),
-    REGION(R.string.quick_mode_region, R.string.quick_mode_region_desc, "⛶", Color(0xFF2563EB)),
-    AUTO(R.string.quick_mode_auto, R.string.quick_mode_auto_desc, "∞", Color(0xFFF59E0B)),
-    INSTANT(R.string.quick_mode_instant, R.string.quick_mode_instant_desc, "⚡", Color(0xFF14B8A6)),
+    FULL(R.string.quick_mode_full, R.string.quick_mode_full_desc, "A", Color(0xFFF26B1D)),
+    REGION(R.string.quick_mode_region, R.string.quick_mode_region_desc, "⛶", Color(0xFFB5561C)),
+    AUTO(R.string.quick_mode_auto, R.string.quick_mode_auto_desc, "∞", Color(0xFFE08A1E)),
+    INSTANT(R.string.quick_mode_instant, R.string.quick_mode_instant_desc, "⚡", Color(0xFFD9483B)),
 }
 
 internal fun quickModeOf(skill: FloatingSkill, loopTrigger: LoopTriggerMode): QuickMode = when (skill) {
@@ -211,21 +215,26 @@ internal fun QuickStartCard(
     var engineMenuOpen by remember { mutableStateOf(false) }
 
     Card(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .apricotShadow(MaterialTheme.shapes.large)
+            .fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Language pair: source -> target
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 QuickLanguageBubble(
+                    modifier = Modifier.weight(1f),
                     name = Languages.nameOf(context, s.sourceLang),
                     codes = QUICK_LANGUAGE_CODES.filter { code ->
                         !code.equals(s.targetLang, ignoreCase = true) && !(offline && code == "auto")
@@ -235,9 +244,11 @@ internal fun QuickStartCard(
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.primary,
                 )
                 QuickLanguageBubble(
+                    modifier = Modifier.weight(1f),
                     name = Languages.nameOf(context, s.targetLang),
                     codes = QUICK_LANGUAGE_CODES.filter { code ->
                         code != "auto" && !code.equals(s.sourceLang, ignoreCase = true)
@@ -247,21 +258,22 @@ internal fun QuickStartCard(
             }
 
             // Mode dropdown + Start
-            Row(
-                modifier = Modifier.fillMaxWidth().height(60.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Box(modifier = Modifier.weight(1f)) {
+                Box(modifier = Modifier.fillMaxWidth()) {
                     Surface(
+                        onClick = { modeMenuOpen = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(60.dp)
-                            .clip(RoundedCornerShape(topStart = 30.dp, bottomStart = 30.dp))
-                            .clickable { modeMenuOpen = true },
-                        color = MaterialTheme.colorScheme.surface,
+                            .height(52.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp),
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             QuickModeBadge(mode)
@@ -303,10 +315,13 @@ internal fun QuickStartCard(
                             onStart()
                         }
                     },
-                    modifier = Modifier.weight(1f).height(60.dp),
-                    shape = RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp),
+                    modifier = Modifier.fillMaxWidth().height(54.dp).apricotPillShadow(enabled = !serviceRunning),
+                    shape = CircleShape,
                     colors = if (serviceRunning) {
-                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.inverseSurface,
+                            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                        )
                     } else {
                         ButtonDefaults.buttonColors()
                     },
@@ -315,7 +330,7 @@ internal fun QuickStartCard(
                         text = stringResource(
                             if (serviceRunning) R.string.quick_stop else R.string.quick_start
                         ),
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -334,12 +349,12 @@ internal fun QuickStartCard(
                                     ?: stringResource(R.string.quick_engine_custom),
                             ),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Icon(
                             Icons.Filled.ArrowDropDown,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     DropdownMenu(expanded = engineMenuOpen, onDismissRequest = { engineMenuOpen = false }) {
@@ -371,7 +386,7 @@ internal fun QuickStartCard(
                     Text(
                         text = stringResource(R.string.quick_engine_offline_hint),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -388,7 +403,7 @@ internal fun QuickStartCard(
 @Composable
 private fun QuickModeBadge(mode: QuickMode) {
     Box(
-        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(mode.color),
+        modifier = Modifier.size(30.dp).clip(CircleShape).background(mode.color),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = mode.badge, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -400,29 +415,32 @@ private fun QuickLanguageBubble(
     name: String,
     codes: List<String>,
     onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box {
-            Box(
-                modifier = Modifier
-                    .size(84.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { open = true },
-                contentAlignment = Alignment.Center,
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth()) {
+            Surface(
+                onClick = { open = true },
+                modifier = Modifier.fillMaxWidth().height(76.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
-                Text(
-                    text = name,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(start = 14.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = name,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+                }
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 codes.forEach { option ->
