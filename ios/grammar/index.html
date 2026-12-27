@@ -7,105 +7,118 @@
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="0基础英语发音">
-<meta name="theme-color" content="#F5F4EF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-/* 0基础英语发音：Iris Rungs。暖白底、白卡片、一块鸢尾紫主卡、青柠色只给「现在该点的」。
-   零基础用户：英文大、中文提示清楚，一屏只做一件事。只用系统字体。 */
+/* VOICE: cheerful, patient coach for a total beginner — short Chinese hints, big English words
+   IDEA: a stamped exercise-book adventure map; each grammar chapter is one stop on a winding road
+   PICTURE: the level map itself — big round stops on a dotted road, stars stamped under each
+   COLOUR: ink blue field (from the chart's dark blue) + paper white + tomato accent for stars/hearts
+   TYPE: Baloo 2 for English & numbers, system Chinese sans for 中文; LAYOUT: one centred phone column */
 :root{color-scheme:light dark;
---bg:light-dark(#F5F4EF,#101116);--surf:light-dark(#FFFFFF,#1B1C23);--well:light-dark(#ECEAE3,#282A34);--line:light-dark(#E4E2DA,#2D2F3A);
---ink:light-dark(#16171D,#F3F2EE);--inv:light-dark(#FFFFFF,#16171D);--soft:light-dark(#5E606B,#A9ABB8);--ter:light-dark(#8A8C97,#777A88);
---iris:light-dark(#5546FF,#9A90FF);--iris1:#5546FF;--iris2:#3A2BD9;--isoft:light-dark(#E9E7FF,#2B2852);--lime:#D4F53C;--lime2:#2B3A00;
---ok:light-dark(#0B7A52,#7BE0B4);--okbg:light-dark(#DDF5EA,#15382B);--bad:light-dark(#B8301D,#FF9F8E);--badbg:light-dark(#FFE7E2,#43201A);--amb:#F2A31B;
---acc:var(--iris);--blue:var(--iris);--paper:var(--surf);--paper2:var(--well);
---round:ui-rounded,"SF Pro Rounded","PingFang SC",system-ui,sans-serif}
+--bg:light-dark(#2342c8,#0f1a4d);--paper:light-dark(#ffffff,#18224f);--paper2:light-dark(#eef2ff,#222d63);
+--ink:light-dark(#141a33,#eef1ff);--soft:light-dark(#5a6386,#aab3dc);--blue:light-dark(#2342c8,#8ea4ff);
+--acc:#ff5a36;--gold:#ffc83d;--ok:#1fa463;--bad:#e5384f;--line:light-dark(#d9def0,#2f3a78)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,"SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-.en,.num,h1,h2,h3{font-family:var(--round)}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-align:inherit;padding:0;transition:transform .14s,filter .14s}
-button:active{transform:scale(.97);filter:brightness(.94)}
-button:focus-visible{outline:3px solid var(--iris);outline-offset:2px}
-.app{max-width:560px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 28px)}
-.app.nav{padding-bottom:calc(env(safe-area-inset-bottom) + 112px)}
-.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
-h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.2}
-.top{display:flex;align-items:center;gap:12px;margin-bottom:14px;min-height:48px}.top h1{font-size:30px;flex:1}.top h1.s{font-size:22px}
-.back{width:48px;height:48px;border-radius:50%;background:var(--surf);border:1px solid var(--line);display:grid;place-items:center;flex:none}
-.card,.sec{background:var(--surf);border:1px solid var(--line);border-radius:28px;padding:20px}
-.sub{color:var(--soft);margin:0 0 14px;font-size:16px}
-.pill{display:inline-flex;align-items:center;gap:6px;background:var(--surf);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-weight:700;font-size:15px;white-space:nowrap}
-/* 三级小梯子：几颗星就亮几格 */
-.rungs{display:inline-flex;align-items:flex-end;gap:4px;height:26px;flex:none}.rungs i{width:7px;border-radius:4px;background:var(--well)}.rungs i:nth-child(1){height:42%}.rungs i:nth-child(2){height:70%}.rungs i:nth-child(3){height:100%}.rungs i.on{background:var(--iris)}
-.rungs.xl{height:110px;gap:14px}.rungs.xl i{width:30px;border-radius:15px}.rungs.xl i.on{animation:grow .5s cubic-bezier(.2,1.3,.4,1) backwards;transform-origin:bottom}.rungs.xl i:nth-child(2){animation-delay:.12s!important}.rungs.xl i:nth-child(3){animation-delay:.24s!important}@keyframes grow{from{transform:scaleY(.1)}}
-/* 首页 */
-.due{border-radius:34px;padding:22px 22px 20px;background:linear-gradient(150deg,var(--iris1),var(--iris2));color:#fff;margin-bottom:12px;position:relative;overflow:hidden}
-.due .k{font-size:15px;opacity:.86}.due .n{font:800 88px/.95 var(--round);letter-spacing:-.05em;margin:4px 0 2px;display:flex;align-items:baseline;gap:8px}.due .n span{font-size:20px;font-weight:700;letter-spacing:0;opacity:.86}
-.mix{display:flex;gap:4px;margin:14px 0 18px}.mix i{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.2)}.mix i.on{background:#fff}.mix i.now{background:var(--lime)}
-.lime{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;border-radius:24px;background:var(--lime);color:var(--lime2);font-weight:800;font-size:19px;padding:10px 20px;text-align:left;line-height:1.3}.lime small{display:block;font-size:14px;font-weight:600;opacity:.8}
-.week{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;margin-bottom:12px}.week div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--soft)}.week i{width:26px;height:26px;border-radius:50%;background:var(--well);display:grid;place-items:center;color:var(--inv)}.week i .ic{width:15px;height:15px;stroke-width:3.2;color:#fff}.week i.on{background:var(--iris1)}.week .td i:not(.on){background:var(--lime)}.week .td{color:var(--ink);font-weight:700}
-.week .st{align-items:flex-start;gap:0;font-size:13px;margin-right:4px}.week .st b{font:800 28px/1.05 var(--round);color:var(--ink)}
-.stop{display:flex;align-items:center;gap:16px;width:100%;padding:14px 18px 14px 14px;margin-bottom:10px;background:var(--surf);border:1px solid var(--line);border-radius:26px;text-align:left}
-.stop .no{width:56px;height:56px;border-radius:20px;background:var(--isoft);color:var(--iris);display:grid;place-items:center;font:800 26px var(--round);flex:none}
-.stop .tx{flex:1}.stop .t{display:block;font-weight:700;font-size:19px;line-height:1.3}.stop .d{display:block;color:var(--soft);font-size:15px;line-height:1.35}
-.stop.locked{background:transparent}.stop.locked .no{background:var(--well);color:var(--ter)}.stop.locked .t{color:var(--soft)}
-.stop.now .no{background:var(--lime);color:var(--lime2)}
-.tabbar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16px);margin:0 auto;width:max-content;z-index:5;display:flex;gap:4px;background:var(--surf);border:1px solid var(--line);border-radius:34px;padding:6px;box-shadow:0 8px 24px rgba(22,23,29,.1)}
-.tabbar button{height:50px;min-width:58px;border-radius:25px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 17px;color:var(--soft);font-weight:700;font-size:16px}.tabbar button.on{background:var(--ink);color:var(--inv)}
-.tabbar .bd{font:700 13px var(--round);background:var(--badbg);color:var(--bad);border-radius:99px;padding:1px 8px}
-/* 关卡页 */
-.uh{padding:8px 4px 22px}.uh .no{font:800 100px/.95 var(--round);letter-spacing:-.05em;color:var(--iris)}.uh h2{font-size:36px;margin-top:8px}.uh p{margin:6px 0 0;color:var(--soft);font-size:18px}
-.go{display:block;width:100%;text-align:left;border-radius:32px;padding:22px;margin-bottom:12px;background:var(--surf);border:1px solid var(--line)}.go .hd{display:flex;align-items:center;gap:16px}.go b{display:block;font:800 24px/1.25 var(--round)}.go span.d{color:var(--soft);font-size:16px}
-.go .g{width:58px;height:58px;border-radius:21px;background:var(--isoft);color:var(--iris);display:grid;place-items:center;flex:none}.go .g .ic{width:28px;height:28px}
-.go.p{background:linear-gradient(150deg,var(--iris1),var(--iris2));color:#fff;border:0}.go.p .g{background:rgba(255,255,255,.16);color:#fff}.go.p span.d{color:rgba(255,255,255,.86)}.go.p .lime{margin-top:18px}
-.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:62px;border-radius:26px;font-weight:800;font-size:19px;margin-bottom:10px;padding:8px 20px;text-align:center}
-.b1{background:var(--lime);color:var(--lime2)}.b2{background:var(--surf);border:1px solid var(--line)}.b3{background:var(--iris1);color:#fff}
-/* 学习页 */
-.card.flat{background:none;border:0;padding:0;border-radius:0}.sec{margin:0 0 12px}.sec h3{margin:0 0 10px;font-size:24px}
-.note{background:var(--well);border-radius:20px;padding:14px 16px;font-size:16px;color:var(--soft);margin:8px 0}.note b{color:var(--ink)}
-.sec:has(>.note:only-child){background:none;border:0;padding:0}
-.row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0;padding-bottom:4px}
-.row .w{font:800 24px/1.25 var(--round);letter-spacing:-.01em}.row .z{color:var(--soft);font-size:16px;font-weight:400;letter-spacing:0}.row .ex{font-size:20px;line-height:1.4;font-weight:600}.row .ex.en{font-weight:700}
-.row u,.qp u{text-decoration-color:var(--iris);text-decoration-thickness:3px;text-underline-offset:4px;color:var(--iris)}
-.say{flex:none;width:50px;height:50px;border-radius:50%;background:var(--isoft);display:grid;place-items:center;color:var(--iris)}.say svg,.sp svg{width:24px;height:24px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.tile{background:var(--well);border-radius:24px;padding:12px 6px;text-align:center;min-height:84px}.tile .w{font:800 34px/1.1 var(--round);letter-spacing:-.02em}.tile .z{font-size:15px;color:var(--soft);line-height:1.35}
-.tile.v{background:var(--isoft)}.tile.v .w{color:var(--iris)}
-table{width:100%;border-collapse:collapse;font-size:17px}th,td{padding:11px 4px;border-bottom:1px solid var(--line);text-align:left}th{font-size:15px;color:var(--soft);font-weight:600}tr:last-child td{border:0}td.e{font:700 19px/1.25 var(--round);color:var(--iris);cursor:pointer}
-.who{padding:16px 0;border-bottom:1px solid var(--line)}.who:last-child{border:0;padding-bottom:0}.who>b{font-size:24px;font-weight:800}.who .fs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.who button{background:var(--well);border-radius:18px;padding:9px 14px;text-align:left}.who button:first-child{background:var(--isoft)}.who button b{display:block;font:800 22px/1.25 var(--round)}.who button span{font-size:14px;color:var(--soft)}
-.tag{display:inline-block;background:var(--isoft);border-radius:14px;padding:7px 13px;margin:4px 4px 0 0;font:700 18px/1.3 var(--round);color:var(--iris);cursor:pointer}
-/* 闯关 */
-.play{display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 42px)}
-.play .mix{flex:1;margin:0}.play .mix i{height:12px;border-radius:6px;background:var(--well)}.play .mix i.on{background:var(--iris1)}.play .mix i.now{background:var(--lime);box-shadow:inset 0 0 0 1px rgba(43,58,0,.16)}
-.hearts{display:flex;gap:3px;color:var(--bad);font-weight:800;white-space:nowrap}.hearts svg{width:24px;height:24px}.hearts .off{color:var(--line)}
-.deck{position:relative;margin:4px 0 22px;flex:1;display:flex;max-height:420px}.deck:before,.deck:after{content:"";position:absolute;background:var(--surf);border:1px solid var(--line);border-radius:34px;bottom:-7px;left:14px;right:14px;top:30px;opacity:.75}.deck:after{bottom:-14px;left:30px;right:30px;opacity:.5;z-index:-1}
-.q{position:relative;z-index:1;border-radius:34px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px 20px;gap:12px;min-height:220px}
-.q.l{align-items:stretch;text-align:left;justify-content:flex-start}
-.qk{color:var(--soft);font-size:15px}.qp{font:800 27px/1.35 var(--round);letter-spacing:-.01em;overflow-wrap:anywhere}.qp .en{font-size:38px;line-height:1.25}.qp .en.lg{font-size:28px;line-height:1.4}
-.blank{display:inline-block;min-width:74px;border-radius:14px;background:var(--isoft);text-align:center;color:var(--iris);padding:0 12px}
-.qz{color:var(--soft);font-size:18px}
-.sp{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--isoft);color:var(--iris);flex:none}.sp.huge{width:128px;height:128px;background:linear-gradient(150deg,var(--iris1),var(--iris2));color:#fff}.sp.huge svg{width:58px;height:58px}
-.opts{display:grid;gap:10px}.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.opt{min-height:70px;border-radius:26px;border:1px solid var(--line);background:var(--surf);padding:10px 16px;font:700 22px/1.25 var(--round);text-align:center;color:var(--ink);overflow-wrap:anywhere}
-.opts:not(.two) .opt{text-align:left;min-height:62px;font-size:20px}
-.opt.sel{border-color:var(--iris1);background:var(--isoft);color:var(--iris)}.opt.ok{border-color:transparent;background:var(--okbg);color:var(--ok)}.opt.no{border-color:transparent;background:var(--badbg);color:var(--bad)}.opt.ok:after{content:" ✓"}.opt.no:after{content:" ✕"}
-.opt.done{opacity:.28;pointer-events:none;background:var(--okbg)}.opt:disabled{cursor:default}
-.mcol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mcol>div{display:grid;gap:10px;align-content:start}.mcol .opt{font-size:20px}
-.ans{min-height:132px;background:var(--well);border-radius:24px;display:flex;flex-wrap:wrap;gap:8px;padding:12px;align-content:flex-start}
-.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px}
-.chip{min-height:52px;padding:6px 18px;border-radius:20px;border:1px solid var(--line);background:var(--surf);font:700 21px var(--round)}.chip.used{visibility:hidden}
-.fb{position:fixed;left:0;right:0;bottom:0;padding:22px 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(110%);transition:transform .3s cubic-bezier(.2,.9,.3,1);visibility:hidden;border-radius:34px 34px 0 0;z-index:8}
-.fb.show{transform:none;visibility:visible}.fb .in{max-width:524px;margin:0 auto}.fb.good{background:var(--okbg);color:var(--ok)}.fb.wrong{background:var(--badbg);color:var(--bad)}
-.fb h4{margin:0 0 4px;font:800 28px/1.2 var(--round)}.fb p{margin:0 0 16px;font-size:19px;font-weight:600;color:var(--ink)}.fb p:empty{display:none}.fb .big{margin:0;background:var(--ink);color:var(--inv)}
-/* 结束、错题 */
-.end{padding:30px 0 0}.end h2{font-size:42px;margin:22px 0 6px}.end .n{color:var(--soft);font-size:18px;margin:0 0 20px}.lost{width:96px;height:96px;border-radius:34px;background:var(--badbg);color:var(--bad);display:grid;place-items:center}.lost svg{width:50px;height:50px}
-.wq{padding:15px 0;border-bottom:1px solid var(--line)}.wq:last-child{border:0;padding-bottom:2px}.wq .ex{font:700 20px/1.35 var(--round)}.wq .z{color:var(--soft);font-size:16px}.wq .a{display:inline-block;background:var(--okbg);color:var(--ok);border-radius:12px;padding:3px 12px;font-weight:700;margin-top:6px}
-.numeral{font:800 88px/.95 var(--round);letter-spacing:-.05em}.numeral span{font-size:20px;letter-spacing:0;color:var(--soft);margin-left:8px}
-.empty{color:var(--soft);padding:8px 0;font-size:18px}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 16px);transform:translate(-50%,-220%);background:var(--ink);color:var(--inv);padding:13px 20px;border-radius:22px;font-size:16px;font-weight:600;transition:transform .3s cubic-bezier(.2,.9,.3,1);z-index:9;width:max-content;max-width:90vw;text-align:center}.toast.show{transform:translate(-50%,0)}
-.pop{animation:pop .3s cubic-bezier(.2,.9,.3,1)}@keyframes pop{from{transform:translateY(14px) scale(.97);opacity:.3}}
-@media(prefers-reduced-motion:reduce){.pop,.rungs.xl i.on{animation:none!important}.fb,.toast{transition:none}}
-@media(max-height:700px){.q{min-height:170px;padding:16px;gap:8px}.qp .en{font-size:32px}.sp.huge{width:96px;height:96px}.opt{min-height:58px}.opts:not(.two) .opt{min-height:54px}.end{padding-top:10px}}
-@media(max-width:372px){.opt{font-size:19px;padding:8px 10px}.stop .t{font-size:18px}.due .n{font-size:76px}.week i{width:23px;height:23px}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.en,.num{font-family:"Baloo 2","PingFang SC",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 28px)}
+.top{display:flex;align-items:center;gap:10px;color:#fff;margin-bottom:14px}
+.top h1{font:800 30px/1.05 "Baloo 2","PingFang SC",sans-serif;margin:0;flex:1}
+.pill{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.16);border-radius:99px;padding:6px 12px;font-weight:700;white-space:nowrap}
+.back{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.16);color:#fff;font-size:22px;display:grid;place-items:center}
+.card{background:var(--paper);border-radius:22px;padding:18px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.sub{color:#dfe5ff;margin:0 0 12px;font-size:15px}
+/* map */
+.map{position:relative;padding:6px 0 10px}
+.stop{display:flex;align-items:center;gap:14px;width:78%;margin:0 0 6px;padding:10px;border-radius:20px;text-align:left;position:relative}
+.stop:nth-child(even){margin-left:auto;flex-direction:row-reverse;text-align:right}
+.dot{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font:800 30px "Baloo 2",sans-serif;color:#fff;box-shadow:inset 0 -7px 0 rgba(0,0,0,.2),0 5px 0 rgba(0,0,0,.25);border:4px solid #fff}
+.stop.locked .dot{background:#8b93b8!important;color:#d9ddef}
+.stop .t{color:#fff;font-weight:800;font-size:17px;line-height:1.25}
+.stop .d{color:#cfd7ff;font-size:13px}
+.stars{color:var(--gold);letter-spacing:2px;font-size:15px}
+.stars i{color:rgba(255,255,255,.3);font-style:normal}
+.road{position:absolute;inset:0;pointer-events:none}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.tool{background:var(--paper);border-radius:18px;padding:14px;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.18);min-height:44px}
+.tool b{display:block;font-size:16px}.tool span{color:var(--soft);font-size:13px}
+/* unit */
+.hero{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.hero .dot{width:64px;height:64px;font-size:26px}
+.hero h2{margin:0;color:#fff;font-size:24px;line-height:1.15}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border-radius:18px;font-weight:800;font-size:18px;box-shadow:0 5px 0 rgba(0,0,0,.22);margin-bottom:12px}
+.b1{background:var(--gold);color:#3a2a00}.b2{background:#fff;color:#2342c8}.b3{background:var(--acc);color:#fff}
+.b2.dk{background:var(--paper);color:var(--blue)}
+/* learn */
+.sec{margin:0 0 14px}
+.sec h3{margin:0 0 8px;font-size:17px}
+.note{background:var(--paper2);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--soft);margin:8px 0}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .w{font:700 20px/1.2 "Baloo 2",sans-serif;color:var(--blue)}
+.row .z{color:var(--soft);font-size:14px}
+.row .ex{font-size:14px}
+.say{flex:none;width:40px;height:40px;border-radius:12px;background:var(--paper2);display:grid;place-items:center;color:var(--blue)}
+.say svg,.sp svg{width:20px;height:20px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{background:var(--paper2);border-radius:14px;padding:8px 4px;text-align:center;min-height:44px}
+.tile .w{font:800 24px/1.1 "Baloo 2",sans-serif;color:var(--blue)}
+.tile .z{font-size:12px;color:var(--soft)}
+.tile.v .w{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--soft);font-weight:600}
+td.e{font:700 16px "Baloo 2",sans-serif;color:var(--blue);cursor:pointer}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;background:var(--paper2);border-radius:8px;padding:2px 8px;margin:2px;font:600 15px "Baloo 2",sans-serif;color:var(--blue);cursor:pointer}
+/* game */
+.bar{flex:1;height:14px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .3s}
+.hearts{color:#ff8a9a;font-weight:800;white-space:nowrap}
+.q{min-height:150px}
+.qk{color:var(--soft);font-size:14px;margin-bottom:6px}
+.qp{font-size:22px;font-weight:800;line-height:1.35;margin-bottom:6px}
+.qp .en{font-size:26px}
+.blank{display:inline-block;min-width:64px;border-bottom:3px solid var(--acc);text-align:center;color:var(--acc)}
+.qz{color:var(--soft);font-size:15px}
+.sp{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--blue);color:#fff;vertical-align:middle;margin-right:8px}
+.sp.huge{width:96px;height:96px;border-radius:28px;margin:6px auto 10px;display:grid}.sp.huge svg{width:44px;height:44px}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{min-height:54px;border-radius:16px;border:2px solid var(--line);border-bottom-width:5px;background:var(--paper);padding:8px 12px;font:700 18px "Baloo 2","PingFang SC",sans-serif;text-align:center}
+.opt.sel{border-color:var(--blue);background:var(--paper2)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--paper));color:var(--ok)}
+.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--paper));color:var(--bad)}
+.opt.done{opacity:.3;pointer-events:none}
+.opt:disabled{cursor:default}
+.mcol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.mcol>div{display:grid;gap:10px}
+.ans{min-height:60px;border-bottom:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;margin-top:10px}
+.bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:center}
+.chip{min-height:46px;padding:6px 14px;border-radius:14px;border:2px solid var(--line);border-bottom-width:4px;background:var(--paper);font:700 18px "Baloo 2",sans-serif}
+.chip.used{visibility:hidden}
+.fb{position:fixed;left:0;right:0;bottom:0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);transform:translateY(110%);transition:transform .25s;visibility:hidden}
+.fb.show{transform:none;visibility:visible}
+.fb .in{max-width:560px;margin:0 auto}
+.fb.good{background:#d8f7e6;color:#0d6b3d}.fb.wrong{background:#ffe0e4;color:#a01a2d}
+.fb h4{margin:0 0 4px;font-size:20px}.fb p{margin:0 0 10px;font-size:15px}
+.fb .big{margin:0}
+.fb.good .big{background:var(--ok);color:#fff}.fb.wrong .big{background:var(--bad);color:#fff}
+.check{position:sticky;bottom:12px;margin-top:16px}
+.end{text-align:center;padding:26px 18px}
+.end .s{font-size:52px;color:var(--gold);letter-spacing:6px}.end .s i{color:var(--line);font-style:normal}
+.end h2{margin:6px 0;font-size:28px}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-150%);background:#141a33;color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;transition:transform .25s;z-index:9;max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.empty{text-align:center;color:var(--soft);padding:24px 8px}
+.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.fb,.toast,.bar i{transition:none}}
+@media(max-width:380px){.dot{width:64px;height:64px;font-size:26px}.stop{width:88%}.qp{font-size:20px}.opt{font-size:16px}}
 </style>
 </head>
 <body>
@@ -269,38 +282,42 @@ function blank(s){return `<span class="en">${esc(s).replace("___",'<span class="
 /* ---------- 页面 ---------- */
 let view="home",cur=null;
 function go(v,arg){view=v;cur=arg;render();window.scrollTo(0,0)}
-const IC={home:'<path d="M3.500 11.500 12 4l8.500 7.500V20h-6v-5.500h-5V20h-6z"/>',wrong:'<path d="M5 4h10.500L19 7.500V20H5zM9.500 10.500l5 5M14.500 10.500l-5 5"/>',clock:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>',lock:'<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>',back:'<path d="M14.500 5.500 8 12l6.500 6.500"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',go:'<path d="M5 12h14M13 6l6 6-6 6"/>',book:'<path d="M12 6.500C10 5 7 4.500 3.500 4.500v14c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2v-14c-3.500 0-6.500.5-8.500 2zM12 6.500v14"/>',flag:'<path d="M6 21V4M6 5c4-2.500 7 2 12 0v8.500c-5 2-8-2.500-12 0"/>',ok:'<path d="M5 12.500 10 17.500 19.500 7"/>'};
-const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
-const HEART='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21C4 15.500 2 12 2 8.300A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.300C22 12 20 15.500 12 21z"/></svg>';
-const rungs=(n,xl)=>`<span class="rungs ${xl?"xl":""}" role="img" aria-label="${n} 颗星，满分 3 颗">${[1,2,3].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span>`;
-const tabbar=on=>`<nav class="tabbar"><button id="goHome" class="${on==="home"?"on":""}" aria-label="课程">${ic("home")}${on==="home"?"课程":""}</button><button id="goWrong" class="${on==="wrong"?"on":""}" aria-label="错题本">${ic("wrong")}${on==="wrong"?"错题本":S.wrong.length?`<span class="bd">${S.wrong.length}</span>`:""}</button><button id="goAll" class="${on==="all"?"on":""}" aria-label="时态速查">${ic("clock")}${on==="all"?"时态速查":""}</button></nav>`;
+function stars(n){return "★".repeat(n)+`<i>${"★".repeat(3-n)}</i>`}
+
 function home(){
- const st=streak(),tot=totalStars(),max=UNITS.length*3;
- let ni=UNITS.findIndex((u,i)=>unlocked(i)&&!(S.stars[u.id]||0));const fresh=ni>=0;if(!fresh)ni=Math.max(0,UNITS.findIndex((u,i)=>unlocked(i)&&(S.stars[u.id]||0)<3));
- const nu=UNITS[ni];
- const stops=UNITS.map((u,i)=>{const lk=!unlocked(i),s=S.stars[u.id]||0;return `<button class="stop ${lk?"locked":""} ${i===ni?"now":""}" data-u="${i}">
-  <span class="no">${lk?ic("lock"):u.n}</span><span class="tx"><span class="t">${u.t}</span><span class="d">${u.d}</span></span>${lk?"":rungs(s)}</button>`}).join("");
- const d0=new Date(),wk=[];for(let i=6;i>=0;i--){const d=new Date(d0);d.setDate(d.getDate()-i);const k=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();wk.push(`<div class="${i?"":"td"}"><i class="${S.days.includes(k)?"on":""}">${S.days.includes(k)?ic("ok"):""}</i>${"日一二三四五六"[d.getDay()]}</div>`)}
- return `<div class="top"><h1>0基础英语发音</h1></div>
- <div class="due"><div class="k">已经拿到的星星</div><div class="n">${tot}<span>/ ${max} 颗</span></div>
-  <div class="mix">${UNITS.map((u,i)=>`<i class="${(S.stars[u.id]||0)?"on":i===ni?"now":""}"></i>`).join("")}</div>
-  <button class="lime" data-u="${ni}"><span>${tot?"继续学习":"从这里开始"}<small>第 ${nu.n} 关 · ${nu.t}</small></span>${ic("go")}</button></div>
- <div class="card week"><div class="st"><b>${st}</b>连续天数</div>${wk.join("")}</div>
- <p class="sub" style="margin:22px 4px 12px">零基础从第 1 关开始：先「学习」，再「闯关」。拿到星星就能解锁下一关。</p>
- ${stops}${tabbar("home")}`;
+ const st=streak();
+ const stops=UNITS.map((u,i)=>{const lk=!unlocked(i);return `<button class="stop ${lk?"locked":""}" data-u="${i}">
+  <span class="dot" style="background:${u.color}">${lk?"🔒":u.n}</span>
+  <span><span class="t">${u.t}</span><br><span class="d">${u.d}</span><br><span class="stars">${stars(S.stars[u.id]||0)}</span></span></button>`}).join("");
+ return `<div class="top"><h1 style="font-size:26px">0基础英语发音</h1><span class="pill num">🔥 ${st}</span><span class="pill num">⭐ ${totalStars()}</span></div>
+ <p class="sub">零基础从第 1 关开始：先「学习」，再「闯关」。拿到星星就能解锁下一关。</p>
+ <div class="map" id="map"><svg class="road" id="road"></svg>${stops}</div>
+ <div class="tools">
+  <button class="tool" id="goWrong"><b>📕 错题本</b><span>${S.wrong.length} 道题待复习</span></button>
+  <button class="tool" id="goAll"><b>📋 时态速查</b><span>16 种时态一览</span></button>
+ </div>`;
 }
+function drawRoad(){
+ const m=$("#map"),svg=$("#road");if(!m||!svg)return;
+ const r=m.getBoundingClientRect();const pts=[...m.querySelectorAll(".dot")].map(d=>{const b=d.getBoundingClientRect();return [b.left-r.left+b.width/2,b.top-r.top+b.height/2]});
+ svg.setAttribute("viewBox",`0 0 ${r.width} ${r.height}`);
+ let p="";pts.forEach((q,i)=>{if(i===0)p=`M${q[0]} ${q[1]}`;else{const a=pts[i-1],my=(a[1]+q[1])/2;p+=` C${a[0]} ${my} ${q[0]} ${my} ${q[0]} ${q[1]}`}});
+ svg.innerHTML=`<path d="${p}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="6" stroke-dasharray="2 12" stroke-linecap="round"/>`;
+}
+const roadObs=new ResizeObserver(()=>drawRoad());
+
 function unitPage(i){
- const u=UNITS[i],s=S.stars[u.id]||0;
- return `<div class="top"><button class="back" id="back" aria-label="返回">${ic("back")}</button><h1 class="s">第 ${u.n} 关</h1>${rungs(s)}<b class="num">${s}/3 星</b></div>
- <div class="uh"><div class="no">${u.n}</div><h2>${u.t}</h2><p>${u.d}</p></div>
- <button class="go" id="learn"><span class="hd"><span class="g">${ic("book")}</span><span><b>学习</b><span class="d">先看这里，点一点就能听发音</span></span></span></button>
- <button class="go p" id="play"><span class="hd"><span class="g">${ic("flag")}</span><span><b>闯关</b><span class="d">10 题 · 3 颗爱心</span></span></span><span class="lime">开始闯关${ic("go")}</span></button>`;
+ const u=UNITS[i];
+ return `<div class="top"><button class="back" id="back" aria-label="返回">‹</button><h1 style="font-size:22px">第 ${u.n} 关</h1><span class="pill"><span class="stars">${stars(S.stars[u.id]||0)}</span></span></div>
+ <div class="hero"><span class="dot" style="background:${u.color}">${u.n}</span><div><h2>${u.t}</h2><span style="color:#cfd7ff">${u.d}</span></div></div>
+ <button class="big b2" id="learn">📖 学习（先看这里）</button>
+ <button class="big b1" id="play">🎮 开始闯关（10题）</button>`;
 }
 
 function learnPage(i){
  const u=UNITS[i];let h="";
  if(u.id==="abc"){
-  h=`<div class="sec"><h3>26 个字母</h3><div class="note">点任意字母听发音。紫色的是 5 个元音字母 A E I O U，其余 21 个是辅音字母。</div>
+  h=`<div class="sec"><h3>26 个字母</h3><div class="note">点任意字母听发音。红色的是 5 个元音字母 A E I O U，其余 21 个是辅音字母。</div>
   <div class="grid">${LETTERS.map(([L,w,z])=>`<button class="tile ${VOWELS.includes(L)?"v":""}" data-say="${L}"><div class="w">${L}${L.toLowerCase()}</div><div class="z en">${w}</div><div class="z">${z}</div></button>`).join("")}</div></div>
   <div class="sec"><h3>12 个单元音（音标）</h3><div class="note">音标就是「发音的写法」。方括号里的是音标，后面是含这个音的单词，点喇叭听这个单词就能听到这个音。ː 表示长音。</div>
   ${["前元音","中元音","后元音"].map(c=>`<div class="z" style="margin-top:6px;color:var(--soft)">${c}</div>${VOW12.filter(x=>x[1]===c).map(([v,,w,z])=>`<div class="row">${sb(w)}<div class="w" style="width:62px">[${v}]</div><div><div class="en"><b>${w}</b></div><div class="z">${z}</div></div></div>`).join("")}`).join("")}</div>
@@ -308,7 +325,7 @@ function learnPage(i){
  }
  if(u.id==="pron"){
   h=`<div class="sec"><h3>人称代词表</h3><div class="note">主格放在动词前（<b>I</b> like…），宾格放在动词/介词后（like <b>me</b>）。形容词性物主后面要跟名词（<b>my</b> book），名词性物主单独用（It's <b>mine</b>）。点英文可以听发音。</div>
-  ${PRON.map(r=>`<div class="who"><b>${r[0]}</b><div class="fs">${r.slice(1).map((w,k)=>`<button data-say="${w}"><b>${w}</b><span>${PRON_HEAD[k]}</span></button>`).join("")}</div></div>`).join("")}</div>
+  <div class="scroll"><table><tr><th></th>${PRON_HEAD.map(x=>`<th>${x}</th>`).join("")}</tr>${PRON.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(w=>`<td class="e" data-say="${w}">${w}</td>`).join("")}</tr>`).join("")}</table></div></div>
   <div class="sec"><h3>其他代词</h3>${OPRON.map(([n,d])=>`<div class="row" style="display:block"><b>${n}</b><div class="z en" style="font-size:15px">${d}</div></div>`).join("")}
   ${OPRON_Q.map(([s,z,a])=>{const e=s.replace("___",a);return `<div class="row">${sb(e)}<div><div class="ex en">${esc(e)}</div><div class="z">${z}</div></div></div>`}).join("")}</div>
   <div class="sec"><h3>例句</h3>${PRON_Q.slice(0,10).map(([s,z,a])=>{const e=s.replace("___",a);return `<div class="row">${sb(e)}<div><div class="ex en">${esc(e)}</div><div class="z">${z}</div></div></div>`}).join("")}</div>`;
@@ -338,7 +355,7 @@ function learnPage(i){
   <div class="row">${sb(e)}<div><div class="ex en">${e}</div><div class="z">${z}</div></div></div>
   <div>标志词：${sg.split("|").map(w=>`<span class="tag" data-say="${w}">${w}</span>`).join("")}</div></div>`).join("")}
   <div class="sec"><h3>进阶：过去完成时 <span class="en" style="color:var(--acc)">had done</span></h3><div class="z" style="color:var(--soft)">「过去的过去」：在过去某个时间之前已经完成。<br>标志词：${PAST_PERF}</div></div>
-  <button class="big b2" id="goAll2">查看全部 16 种时态（带例句）${ic("go")}</button>`;
+  <button class="big b2 dk" id="goAll2">📋 查看全部 16 种时态（带例句）</button>`;
  }
  if(u.id==="be"){
   h=`<div class="sec"><h3>be 动词口诀</h3>${BE_RULE.map(([r,e])=>`<div class="row">${sb(e)}<div><div><b>${r}</b></div><div class="ex en">${e}</div></div></div>`).join("")}</div>
@@ -354,39 +371,39 @@ function learnPage(i){
   <div class="sec"><h3>形容词比较</h3>${CMP.map(([n,f,e,z])=>`<div class="row">${sb(e)}<div><div><b>${n}</b> <span class="en" style="color:var(--acc)">${f}</span></div><div class="ex en">${e}</div><div class="z">${z}</div></div></div>`).join("")}
   <table style="margin-top:8px"><tr><th>原级</th><th>比较级</th><th>最高级</th></tr>${CMP_FORM.map(r=>`<tr>${r.map(w=>`<td class="e" data-say="${w}">${w}</td>`).join("")}</tr>`).join("")}</table></div>`;
  }
- return `<div class="top"><button class="back" id="back" aria-label="返回">${ic("back")}</button><h1 class="s">${u.t}</h1></div>
- <div class="card flat">${h}</div><button class="big b1" id="play" style="justify-content:space-between;margin-top:18px">学完了，去闯关${ic("go")}</button>`;
+ return `<div class="top"><button class="back" id="back" aria-label="返回">‹</button><h1 style="font-size:22px">📖 ${u.t}</h1></div>
+ <div class="card">${h}</div><div style="height:14px"></div><button class="big b1" id="play">学完了，去闯关 🎮</button>`;
 }
 
 function allTenses(){
- return `<div class="top">${cur==="home"?"":`<button class="back" id="back" aria-label="返回">${ic("back")}</button>`}<h1>16 种时态</h1></div>
+ return `<div class="top"><button class="back" id="back" aria-label="返回">‹</button><h1 style="font-size:22px">📋 16 种时态</h1></div>
  <div class="card"><div class="note" style="margin-top:0">用 do 代表任何动词：done 是过去分词，doing 是现在分词。每个时态都用「做作业」举例，方便对比。点喇叭听例句。</div>
- ${T16.map(([n,f,use,e,w,z],i)=>`<div class="row">${sb(e)}<div><div><span class="num" style="color:var(--soft)">${i+1}.</span> <b>${n}</b> <span class="en" style="color:var(--acc)">${f}</span></div><div class="z">${use}</div><div class="ex en">${e.replace(w,`<u><b>${w}</b></u>`)}</div><div class="z">${z}</div></div></div>`).join("")}</div>${cur==="home"?tabbar("all"):""}`;
+ ${T16.map(([n,f,use,e,w,z],i)=>`<div class="row">${sb(e)}<div><div><span class="num" style="color:var(--soft)">${i+1}.</span> <b>${n}</b> <span class="en" style="color:var(--acc)">${f}</span></div><div class="z">${use}</div><div class="ex en">${e.replace(w,`<u><b>${w}</b></u>`)}</div><div class="z">${z}</div></div></div>`).join("")}</div>`;
 }
 
 /* ---------- 游戏 ---------- */
 let G=null;
 function start(qs,unit){G={qs,i:0,hearts:3,miss:0,unit,wrongs:[]};go("game")}
 function gamePage(){
- const q=G.qs[G.i],n=G.qs.length;
- const head=`<div class="top"><button class="back" id="quit" aria-label="退出">${ic("x")}</button><div class="mix" role="img" aria-label="第 ${G.i+1} 题，共 ${n} 题">${G.qs.map((_,i)=>`<i class="${i<G.i?"on":i===G.i?"now":""}"></i>`).join("")}</div><span class="hearts num">${[1,2,3].map(i=>`<span class="${i<=G.hearts?"":"off"}">${HEART}</span>`).join("")}</span></div>`;
- const k=`<div class="qk">第 ${G.i+1} / ${n} 题</div>`;let card="",body="";
+ const q=G.qs[G.i];
+ const head=`<div class="top"><button class="back" id="quit" aria-label="退出">✕</button><div class="bar"><i style="width:${G.i/G.qs.length*100}%"></i></div><span class="hearts num">♥ ${G.hearts}</span></div>`;
+ let body=`<div class="qk">第 ${G.i+1} / ${G.qs.length} 题</div>`;
  if(q.k==="listen"){
-  card=`${k}<button class="sp huge" data-say="${esc(q.say)}" aria-label="再听一次">${SPK}</button><div class="qp" style="font-size:22px">${q.p}</div>`;
-  body=`<div class="opts two">${q.o.map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  body+=`<div class="qp" style="font-size:18px">${q.p}</div><button class="sp huge" data-say="${esc(q.say)}" aria-label="再听一次">${SPK}</button>
+  <div class="opts two">${q.o.map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
  }else if(q.k==="choice"){
-  const long=q.p.replace(/<[^>]+>/g,"").length>16;
-  card=`${k}<div class="qp">${long?q.p.replace('class="en"','class="en lg"'):q.p}</div><div class="qz">${q.z||""}</div>${q.say?`<button class="sp" data-say="${esc(q.say)}" aria-label="朗读">${SPK}</button>`:""}`;
-  body=`<div class="opts ${q.o.every(o=>o.length<12)?"two":""}">${q.o.map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  body+=`<div class="qp">${q.say?`<button class="sp" data-say="${esc(q.say)}" aria-label="朗读">${SPK}</button>`:""}${q.p}</div><div class="qz">${q.z||""}</div>
+  <div class="opts ${q.o.every(o=>o.length<12)?"two":""}">${q.o.map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
  }else if(q.k==="match"){
   const L=shuf(q.pairs.map(p=>p[0])),R=shuf(q.pairs.map(p=>p[1]));
-  return `<div class="play">${head}<div style="padding:10px 4px 20px">${k}<div class="qp">${q.p}</div><div class="qz">先点左边，再点右边对应的</div></div>
-  <div class="mcol pop"><div>${L.map(x=>`<button class="opt" data-l="${esc(x)}">${esc(x)}</button>`).join("")}</div><div>${R.map(x=>`<button class="opt" data-r="${esc(x)}">${esc(x)}</button>`).join("")}</div></div></div>`;
+  body+=`<div class="qp" style="font-size:19px">${q.p}</div><div class="qz">先点左边，再点右边对应的</div>
+  <div class="mcol"><div>${L.map(x=>`<button class="opt" data-l="${esc(x)}">${esc(x)}</button>`).join("")}</div><div>${R.map(x=>`<button class="opt" data-r="${esc(x)}">${esc(x)}</button>`).join("")}</div></div>`;
  }else if(q.k==="build"){
-  card=`${k}<div class="qp" style="font-size:22px">${q.p}</div><div class="qz" style="font-size:22px;color:var(--ink)">${q.z}</div><div class="ans" id="ans"></div>`;
-  body=`<div class="bank">${q.words.map((w,j)=>`<button class="chip" data-w="${j}">${esc(w)}</button>`).join("")}</div><button class="big b3" id="chk">检查</button>`;
+  body+=`<div class="qp" style="font-size:19px">${q.p}</div><div class="qz">${q.z}</div><div class="ans" id="ans"></div>
+  <div class="bank">${q.words.map((w,j)=>`<button class="chip" data-w="${j}">${esc(w)}</button>`).join("")}</div>
+  <div class="check"><button class="big b3" id="chk">检查</button></div>`;
  }
- return `<div class="play">${head}<div class="deck pop"><div class="card q ${q.k==="build"?"l":""}">${card}</div></div>${body}</div>`;
+ return head+`<div class="card q pop">${body}</div>`;
 }
 function bindGame(){
  const q=G.qs[G.i];
@@ -441,33 +458,28 @@ function finish(){
   if(!S.days.includes(today()))S.days.push(today());if(S.days.length>400)S.days=S.days.slice(-400);save()}
  G.done={pass,st};go("end");
 }
-const wrow=(q,z)=>`<div class="wq"><div class="ex">${q.p.replace('<span class="blank">?</span>',"___").replace(/<[^>]+>/g,"")}</div>${z&&q.z?`<div class="z">${esc(q.z.replace(/<[^>]+>/g,""))}</div>`:""}<div class="a">答案：${esc(q.a||q.cat)}</div></div>`;
 function endPage(){
  const {pass,st}=G.done;const ui=UNITS.findIndex(u=>u.id===G.unit);const next=ui>=0&&ui<UNITS.length-1&&pass?ui+1:-1;
- const ws=G.wrongs.filter(q=>q.k!=="match").slice(0,5);
- return `<div class="end pop">${pass?rungs(st,1):`<div class="lost">${HEART}</div>`}
+ return `<div style="height:30px"></div><div class="card end pop">
+ <div class="s">${pass?stars(st):"💔"}</div>
  <h2>${pass?(G.review?"复习完成！":st===3?"满分通关！":"通关成功！"):"爱心用完了"}</h2>
- <p class="n">${pass?`${G.review?"":`拿到 ${st} 颗星。`}答错 ${G.miss} 次${G.wrongs.length?"，错题已放进错题本":""}`:"别灰心，先回去看看「学习」，再来挑战"}</p>
- ${next>0?`<button class="big b1" id="nextU" style="justify-content:space-between">下一关：${UNITS[next].t}${ic("go")}</button>`:""}
- <button class="big ${next>0?"b2":"b3"}" id="again">${pass?"再玩一次":"再试一次"}</button>
- <button class="big b2" id="home">回到课程</button>
- ${ws.length?`<div class="card" style="margin-top:14px"><h3 style="font-size:22px">答错的题</h3>${ws.map(q=>wrow(q)).join("")}</div>`:""}</div>`;
+ <p style="color:var(--soft)">${pass?`答错 ${G.miss} 次${G.wrongs.length?"，错题已放进错题本":""}`:"别灰心，先回去看看「学习」，再来挑战"}</p>
+ ${G.wrongs.length?`<div style="text-align:left;margin:12px 0">${G.wrongs.filter(q=>q.k!=="match").slice(0,5).map(q=>`<div class="row"><div><div class="ex">${q.p.replace(/<[^>]+>/g,"").replace("?","___")}</div><div class="z">答案：${esc(q.a||q.cat)}</div></div></div>`).join("")}</div>`:""}
+ ${next>0?`<button class="big b1" id="nextU">下一关：${UNITS[next].t} →</button>`:""}
+ <button class="big b3" id="again">${pass?"再玩一次":"再试一次"}</button>
+ <button class="big b2 dk" id="home">回到地图</button></div>`;
 }
 function wrongPage(){
- const n=S.wrong.length;
- return `<div class="top"><h1>错题本</h1></div>
- ${n?`<div style="padding:4px 4px 18px"><div class="numeral">${n}<span>道错题</span></div><p class="sub" style="margin-top:8px">复习时答对就会自动移出错题本。</p>
- <button class="big b1" id="review" style="justify-content:space-between">开始复习${ic("go")}</button></div>
- <div class="card">${S.wrong.slice().reverse().slice(0,30).map(q=>wrow(q,1)).join("")}</div>`
- :`<div class="card"><h3 style="font-size:24px;margin-bottom:4px">还没有错题</h3><div class="empty">继续加油！闯关时答错的题会自动收进来。</div></div>`}${tabbar("wrong")}`;
+ return `<div class="top"><button class="back" id="back" aria-label="返回">‹</button><h1 style="font-size:22px">📕 错题本</h1></div>
+ <div class="card">${S.wrong.length?`<p style="margin-top:0">共 ${S.wrong.length} 道错题。复习时答对就会自动移出错题本。</p>
+ <button class="big b3" id="review">开始复习</button>
+ ${S.wrong.slice().reverse().slice(0,30).map(q=>`<div class="row"><div><div class="ex">${q.p.replace(/<[^>]+>/g,"").replace("?","___")}</div><div class="z">${q.z?esc(q.z.replace(/<[^>]+>/g,""))+" · ":""}答案：${esc(q.a||q.cat)}</div></div></div>`).join("")}`
+ :`<div class="empty">还没有错题，继续加油！</div>`}</div>`;
 }
 
 /* ---------- 渲染 ---------- */
-/* 系统状态栏跟页面底色一致（浅色 / 深色） */
-const darkQ=window.matchMedia?matchMedia("(prefers-color-scheme:dark)"):null;
-function paintBar(){const c=darkQ&&darkQ.matches?"#101116":"#F5F4EF";const m=$("meta[name=theme-color]");if(m)m.content=c;try{if(window.Android&&Android.bar)Android.bar(c)}catch(e){}}
-try{darkQ.addEventListener("change",paintBar)}catch(e){}
 function render(){
+ roadObs.disconnect();
  const a=$("#app");
  if(view==="home")a.innerHTML=home();
  else if(view==="unit")a.innerHTML=unitPage(cur);
@@ -477,10 +489,10 @@ function render(){
  else if(view==="end")a.innerHTML=endPage();
  else if(view==="wrong")a.innerHTML=wrongPage();
  const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
- a.classList.toggle("nav",!!$(".tabbar"));paintBar();
- on("goHome",()=>go("home"));on("goWrong",()=>go("wrong"));on("goAll",()=>go("all","home"));
  if(view==="home"){
-  document.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{const i=+b.dataset.u;if(!unlocked(i)){toast("先在上一关拿到至少 1 颗星");return}go("unit",i)});
+  document.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{const i=+b.dataset.u;if(!unlocked(i)){toast("先在上一关拿到至少 1 颗星 ⭐");return}go("unit",i)});
+  on("goWrong",()=>go("wrong"));on("goAll",()=>go("all","home"));
+  drawRoad();roadObs.observe($("#map"));
  }
  if(view==="unit"){on("back",()=>go("home"));on("learn",()=>go("learn",cur));on("play",()=>start(gen(UNITS[cur].id),UNITS[cur].id))}
  if(view==="learn"){on("back",()=>go("unit",cur));on("play",()=>start(gen(UNITS[cur].id),UNITS[cur].id));on("goAll2",()=>go("all",cur))}
