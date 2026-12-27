@@ -3,11 +3,13 @@ package com.zlc.grammar;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -85,6 +87,23 @@ public class MainActivity extends Activity {
     class Bridge {
         private final Context ctx;
         Bridge(Context c) { ctx = c; }
+
+        /** The page tells the shell which colour is at its top, so the system bars match it. */
+        @JavascriptInterface
+        public void bar(String color) {
+            runOnUiThread(() -> {
+                try {
+                    int c = Color.parseColor(color);
+                    boolean light = Color.luminance(c) > 0.35f;
+                    getWindow().setStatusBarColor(c);
+                    View d = getWindow().getDecorView();
+                    int f = d.getSystemUiVisibility();
+                    d.setSystemUiVisibility(light ? f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                            : f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+                } catch (IllegalArgumentException ignored) {
+                }
+            });
+        }
 
         @JavascriptInterface
         public void vibrate(int ms) {
