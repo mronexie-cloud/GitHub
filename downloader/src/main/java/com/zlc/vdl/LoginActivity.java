@@ -2,16 +2,12 @@ package com.zlc.vdl;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -28,25 +24,15 @@ public class LoginActivity extends Activity {
         boolean auto = getIntent().getBooleanExtra("auto", false);
         String home = Engine.platformHome(platform);
         if (home == null) { finish(); return; }
-        float d = getResources().getDisplayMetrics().density;
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Color.parseColor("#1D2B6B"));
-        bar.setPadding((int) (16 * d), (int) (10 * d), (int) (10 * d), (int) (10 * d));
-        TextView title = new TextView(this);
-        title.setText(Engine.platformName(platform) + (auto ? " · 正在获取 Cookie…" : " · 登录后点“完成”"));
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(15);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        Button done = new Button(this);
-        done.setText("完成");
+        root.setBackgroundColor(getColor(R.color.bg));
+        TextView title = Look.text(this, Engine.platformName(platform), R.color.accent, 19, true);
+        TextView sub = Look.text(this, auto ? "正在获取 Cookie…" : "登录后点“完成”", R.color.ink2, 13, false);
+        TextView done = Look.capsule(this, "完成", true);
         done.setOnClickListener(v -> close());
-        bar.addView(done);
+        LinearLayout bar = Look.bar(this, title, sub, done);
         root.addView(bar);
 
         web = new WebView(this);

@@ -3,65 +3,104 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e0f13">
+<meta name="theme-color" content="#f5f4e1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="万能下载">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>万能下载</title>
 <style>
-:root{--bg:#0e0f13;--card:#1b1d24;--card2:#262933;--fg:#f4f5f7;--sub:#9aa0ad;--acc:#ff3b5c;--acc2:#7c5cff;--ok:#30d158}
+/* Cream Float: cream graph paper, lilac-pink haze, one ultramarine block, one floating card */
+:root{
+  --bg:#f5f4e1;--grid:#ecead2;--surface:#fff;--ink:#1f1e22;--muted:#5c5b66;--faint:#85848f;
+  --accent:#2b2be8;--deep:#1e1ebe;--mid:#5c5cf2;--soft:#b9bcf5;--tint:#e3e3fc;--on:#fff;--hero:#2b2be8;
+  --sun:#facc15;--ok:#17784a;--warn:#c22f25;--field:#f5f4ea;--h1:#d8dcec;--h2:#f0dfe3;--shadow:0 10px 30px rgba(0,0,0,.12);
+  --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","OnePlus Sans","PingFang TC","PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#2b282c;--grid:#322f34;--surface:#3a383d;--ink:#f4f2f5;--muted:#c0bdc6;--faint:#98959f;
+  --accent:#a3a3ff;--deep:#4a4af0;--mid:#7c7cff;--soft:#6a6ae0;--tint:#494769;--on:#fff;--hero:#4343ee;
+  --ok:#6fd8a2;--warn:#ff978c;--field:#2f2c31;--h1:#33324a;--h2:#40323c;--shadow:0 10px 30px rgba(0,0,0,.34);color-scheme:dark}}
+[hidden]{display:none!important}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-body::before{content:"";position:fixed;inset:0;background:radial-gradient(80% 40% at 20% 0%,#ff3b5c33,transparent 70%),radial-gradient(70% 40% at 100% 10%,#7c5cff33,transparent 70%);pointer-events:none}
-main{position:relative;max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 40px)}
-h1{font-size:30px;font-weight:800;letter-spacing:.5px}
-.sub{color:var(--sub);font-size:14px;margin-top:2px}
-.plats{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
-.plats span{font-size:12px;padding:3px 10px;border-radius:12px;background:var(--card2);color:var(--sub)}
-.box{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-textarea{width:100%;height:96px;border:0;outline:0;resize:none;background:var(--card2);color:var(--fg);border-radius:14px;padding:12px;font-size:16px}
-.row{display:flex;gap:10px;margin-top:10px}
-button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
-.btn{flex:1;height:50px;border-radius:14px;font-size:17px;font-weight:700;background:var(--card2)}
-.btn.main{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
-.btn:active{transform:scale(.97)}.btn[disabled]{opacity:.5}
-.st{margin:16px 4px 0;color:var(--sub);font-size:14px;display:flex;gap:10px;align-items:center}
-.st.err{color:#ff6b6b}
-.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #ffffff33;border-top-color:#fff;animation:sp .8s linear infinite;flex:none}
-@keyframes sp{to{transform:rotate(360deg)}}
-.res{margin-top:16px;background:var(--card);border-radius:20px;overflow:hidden;animation:in .35s ease}
-@keyframes in{from{opacity:0;transform:translateY(10px)}}
-.cov{position:relative;aspect-ratio:16/9;background:#000 center/cover no-repeat}
-.cov .pf{position:absolute;left:12px;top:12px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:10px;background:rgba(0,0,0,.6)}
-.cov .du{position:absolute;right:12px;bottom:12px;font-size:12px;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.6)}
-.meta{padding:14px 16px 4px}.meta b{font-size:17px;display:block}.meta small{color:var(--sub)}
-.ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:12px 16px 16px}
-.ch a{display:flex;align-items:center;justify-content:center;gap:6px;height:48px;border-radius:13px;background:var(--card2);color:var(--fg);text-decoration:none;font-weight:600}
-.ch a:first-child{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
-.tip{margin:0 16px 16px;font-size:13px;color:var(--sub);background:var(--card2);border-radius:12px;padding:10px 12px}
-h2{font-size:18px;margin:28px 4px 10px}
-.hist a{display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--card);border-radius:14px;margin-bottom:8px;color:var(--fg);text-decoration:none}
-.hist a span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
-.hist a small{color:var(--sub);font-size:12px;flex:none}
-.set{margin-top:28px;font-size:13px;color:var(--sub)}
-.set summary{cursor:pointer;padding:6px 4px}
-.set input{width:100%;margin-top:8px;height:42px;border-radius:12px;border:0;outline:0;background:var(--card2);color:var(--fg);padding:0 12px;font-size:15px}
-.setup{background:var(--card);border-radius:20px;padding:16px;margin-top:16px;font-size:14px;color:var(--sub)}
-.setup b{color:var(--fg)}
-.wm{text-align:center;color:#ffffff40;font-size:12px;margin-top:30px}
+html{min-height:100%;background:var(--bg)}
+body{min-height:100vh;color:var(--ink);font:400 16px/1.45 var(--body);overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+  linear-gradient(transparent calc(100% - 300px),var(--h1) calc(100% - 110px),var(--h2)),
+  linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px,var(--bg)}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.hero{position:relative;height:236px;margin:0 20px;border-radius:22px;background:var(--hero);overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.float{position:relative;z-index:2;margin:-76px 36px 0;background:var(--surface);border-radius:26px;box-shadow:var(--shadow);padding:16px;transition:transform .15s}
+.float textarea{display:block;width:100%;height:92px;resize:none;border:0;outline:0;border-radius:16px;padding:13px 14px;background:var(--field);line-height:1.45;font-size:16px}
+.float textarea:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+textarea::placeholder,input::placeholder{color:var(--faint)}
+.plats{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 2px 0}
+.plats span{font-size:13px;color:var(--muted)}
+.cap{height:56px;border-radius:28px;padding:0 24px;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--surface);color:var(--accent);transition:transform .15s,background .2s}
+.cap svg{width:22px;height:22px;flex:none}
+.cap:active,.rnd:active{transform:translateY(2px) scale(.98)}
+.cap.go{background:var(--hero);color:var(--on)}
+.cap:disabled{opacity:.5}
+.rnd{width:46px;height:46px;border-radius:50%;background:var(--surface);color:var(--accent);display:grid;place-items:center;flex:none;transition:transform .15s}
+.rnd svg{width:22px;height:22px}
+.dock{position:fixed;z-index:10;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:12px;max-width:600px;margin:0 auto;padding:0 20px}
+.dock .cap{flex:1}
+.dock::before{content:"";position:fixed;z-index:-1;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 116px);background:linear-gradient(transparent,var(--h1) 52%,var(--h2));pointer-events:none}
+.spin{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--soft);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:13px 20px;border-radius:24px;font-size:15px;font-weight:500;z-index:40;max-width:88%;text-align:center}
+main{max-width:600px;margin:0 auto;padding:0 0 calc(env(safe-area-inset-bottom) + 104px)}
+h1{font-size:22px;font-weight:600;color:var(--accent);text-align:center;padding-top:calc(env(safe-area-inset-top) + 16px);line-height:1.25}
+.sub{color:var(--muted);font-size:13px;text-align:center;margin:2px 20px 14px}
+.st{margin:20px 20px 0;background:var(--surface);border-radius:22px;padding:16px;color:var(--muted);font-size:15px;display:flex;gap:12px;align-items:center}
+.st.err{color:var(--warn)}
+.st a{color:var(--accent)!important;font-weight:500}
+.res{margin:20px 20px 0;background:var(--surface);border-radius:22px;overflow:hidden;animation:rise .3s ease;padding:12px}
+.cov{position:relative;aspect-ratio:16/9;border-radius:16px;background:var(--tint) center/cover no-repeat}
+.cov .pf,.cov .du{position:absolute;font-size:12px;font-weight:500;padding:3px 9px;border-radius:8px;background:rgba(20,20,40,.74);color:#fff}
+.cov .pf{left:10px;top:10px}.cov .du{right:10px;bottom:10px;font-variant-numeric:tabular-nums}
+.meta{padding:14px 4px 0}.meta b{font-size:18px;font-weight:600;line-height:1.35;display:block}.meta small{color:var(--muted);font-size:13px}
+.ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px;padding:14px 0 0}
+.ch a{display:flex;align-items:center;justify-content:center;gap:6px;height:48px;border-radius:24px;background:var(--tint);color:var(--accent);text-decoration:none;font-weight:600;font-size:15px}
+.ch a:first-child{grid-column:1/-1;height:56px;border-radius:28px;font-size:17px;background:var(--hero);color:#fff}
+.tip{margin:14px 4px 4px;font-size:13px;line-height:1.6;color:var(--muted)}
+h2{font-size:17px;font-weight:600;margin:30px 26px 12px}
+.hist{background:var(--surface);border-radius:22px;margin:0 20px;padding:6px 16px}
+.hist a{display:flex;gap:12px;align-items:center;min-height:52px;color:var(--ink);text-decoration:none}
+.hist a span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.hist a small{color:var(--muted);font-size:13px;flex:none}
+.hist a small:first-child{background:var(--tint);color:var(--accent);font-weight:600;padding:3px 9px;border-radius:8px}
+.set{margin:28px 20px 0;font-size:15px;color:var(--muted)}
+.set summary{cursor:pointer;padding:10px 6px;color:var(--accent);font-weight:500;list-style:none}
+.set summary::-webkit-details-marker{display:none}
+.set input{width:100%;height:56px;border-radius:28px;border:0;outline:0;background:var(--surface);padding:0 22px;font-size:16px}
+.set input:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.setup{background:var(--surface);border-radius:22px;padding:16px 18px;margin:20px 20px 0;font-size:15px;line-height:1.6;color:var(--muted)}
+.setup b{color:var(--ink);font-weight:600}
+.wm{text-align:center;color:var(--faint);font-size:12px;margin-top:26px}
 </style>
 </head>
 <body>
 <main>
   <h1>万能下载</h1>
   <div class="sub">粘贴分享链接，一键下载无水印视频</div>
-  <div class="plats"><span>抖音</span><span>TikTok</span><span>小红书</span><span>哔哩哔哩</span><span>X</span><span>Instagram</span><span>YouTube</span><span>Facebook</span></div>
-  <div class="box">
+  <div class="hero"><svg viewBox="0 0 350 236" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <circle cx="292" cy="62" r="96" fill="#1e1ebe"/><circle cx="292" cy="62" r="60" fill="#17179a"/>
+ <circle cx="292" cy="62" r="27" fill="#facc15"/><path d="M285 50.500v23a2 2 0 003 1.700l19-11.500a2 2 0 000-3.400l-19-11.500a2 2 0 00-3 1.700z" fill="#17179a"/>
+ <rect x="22" y="64" width="112" height="70" rx="12" fill="#5c5cf2"/><rect x="34" y="76" width="112" height="70" rx="12" fill="#b9bcf5"/>
+ <path d="M90 90v24m-11-10l11 11 11-11M76 128h28" fill="none" stroke="#1e1ebe" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M160 111h76" stroke="#b9bcf5" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9"/>
+</svg></div>
+  <div class="float">
     <textarea id="t" placeholder="把分享链接或整段分享文字粘贴到这里"></textarea>
-    <div class="row"><button class="btn" id="paste">粘贴</button><button class="btn main" id="go">解析视频</button></div>
+    <div class="plats"><span>抖音</span><span>TikTok</span><span>小红书</span><span>哔哩哔哩</span><span>X</span><span>Instagram</span><span>YouTube</span><span>Facebook</span></div>
   </div>
   <div id="st" class="st" hidden></div>
   <div id="setup" class="setup" hidden></div>
@@ -72,6 +111,7 @@ h2{font-size:18px;margin:28px 4px 10px}
   </details>
   <div class="wm">zlc · 万能下载</div>
 </main>
+<div class="dock"><button class="cap" id="paste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/></svg>粘贴</button><button class="cap go" id="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>解析视频</button></div>
 <script>
 {
 /* After the Render server is deployed, put its address here so nobody has to type it. */
@@ -100,7 +140,7 @@ function render(d,text){
   $('#res').innerHTML=`<div class="res">
     <div class="cov" style="background-image:url('${esc(d.thumb)}')"><span class="pf">${esc(d.platformName)}</span>${d.duration?`<span class="du">${fmtDur(d.duration)}</span>`:''}</div>
     <div class="meta"><b>${esc(d.title)}</b><small>${esc(d.uploader||'')}</small></div>
-    <div class="ch">${d.choices.map(c=>`<a href="${esc(dlUrl(text,c.q))}" target="_blank" rel="noopener" data-q="${esc(c.q)}">⬇︎ ${esc(c.label)}</a>`).join('')}</div>
+    <div class="ch">${d.choices.map(c=>`<a href="${esc(dlUrl(text,c.q))}" target="_blank" rel="noopener" data-q="${esc(c.q)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>${esc(c.label)}</a>`).join('')}</div>
     <div class="tip">${isApple?'点下载后在 Safari 里点「下载」。下完在「文件」App 的「下载」文件夹里，打开视频点分享 →「存储视频」就进相册了。':'点下载后浏览器会开始下载，下完在下载列表里。'}视频较大时要等一会儿才开始。</div></div>`;
   $('#res').querySelectorAll('.ch a').forEach(a=>a.addEventListener('click',()=>setStatus('已交给浏览器下载，稍等片刻就会弹出下载提示','')));
 }
@@ -117,7 +157,7 @@ async function analyze(){
   if(!text){setStatus('先粘贴分享链接','err');return}
   if(!/https?:\/\//.test(text)){setStatus('没找到链接，请粘贴完整的分享链接','err');return}
   if(!server){showSetup();setStatus('先设置下载服务器地址','err');return}
-  $('#res').innerHTML='';$('#go').disabled=true;
+  $('#res').innerHTML='';$('#go').disabled=true;scrollTo({top:0,behavior:'smooth'});
   setStatus('<i class="spin"></i>正在解析…');
   const slow=setTimeout(()=>setStatus('<i class="spin"></i>服务器在唤醒（免费服务器闲置会休眠），第一次大约要等 1 分钟…'),6000);
   const ctl=new AbortController();const kill=setTimeout(()=>ctl.abort(),120000);
