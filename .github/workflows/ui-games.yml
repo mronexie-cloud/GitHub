@@ -1,0 +1,50 @@
+name: UI redesign - games
+
+on:
+  push:
+    branches: ["ui/games"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build APKs (one failing module does not stop the others)
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          mkdir -p out
+          failed=""
+          for m in app xiangqi sanguo mahjong stickfight; do
+            ok=""
+            for i in 1 2 3; do ./gradlew :$m:assembleDebug --no-daemon && ok=1 && break; sleep 15; done
+            if [ -n "$ok" ]; then cp $m/build/outputs/apk/debug/$m-debug.apk out/$m.apk; else failed="$failed $m"; fi
+          done
+          echo "FAILED=$failed" >> "$GITHUB_ENV"
+      - name: Upload to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ui-games --yes || true
+          gh release create ui-games out/*.apk --draft --target "$GITHUB_SHA" --title ui-games --notes "draft, not published"
+          [ -z "$FAILED" ] || { echo "failed:$FAILED"; exit 1; }
+
+  mahjong-online:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Two players online
+        run: |
+          npm i --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+          node tests/mj-e2e.js mahjong/src/main/assets/index.html shots
