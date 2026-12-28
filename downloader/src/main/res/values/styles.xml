@@ -2,9 +2,17 @@
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bar</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/haze</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">@color/accent</item>
     </style>
-    <color name="bg">#F3F4F7</color>
-    <color name="bar">#1D2B6B</color>
+    <color name="bg">#F5F4E1</color>
+    <color name="haze">#F0DFE3</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#1F1E22</color>
+    <color name="ink2">#5C5B66</color>
+    <color name="accent">#2B2BE8</color>
+    <color name="hero">#2B2BE8</color>
 </resources>

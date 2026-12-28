@@ -40,6 +40,7 @@ public class MainActivity extends Activity implements Engine.Listener {
         s.setDomStorageEnabled(true);
         s.setTextZoom(100);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        web.setBackgroundColor(getColor(R.color.bg));
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         web.setWebViewClient(new WebViewClient() {
             @Override

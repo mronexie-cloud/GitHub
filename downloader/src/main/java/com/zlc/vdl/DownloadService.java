@@ -49,6 +49,7 @@ public class DownloadService extends Service {
                 .setContentTitle("正在下载 " + Math.max(n, 1) + " 个")
                 .setContentText(p + "%")
                 .setProgress(100, p, n > 0 && p == 0)
+                .setColor(0xFF2B2BE8)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(pi);

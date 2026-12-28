@@ -35,7 +35,7 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setStyle(new Notification.BigTextStyle().bigText(intent.getStringExtra("text")))
                 .setContentIntent(open)
                 .setAutoCancel(true)
-                .setColor(0xFF0A84FF);
+                .setColor(0xFF5B4BFF);
         try {
             nm.notify(key == null ? 1 : key.hashCode(), b.build());
         } catch (SecurityException ignored) {

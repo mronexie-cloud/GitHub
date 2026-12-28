@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
-        web.setBackgroundColor(0xFF000000);
+        applyBars(getSharedPreferences("app", MODE_PRIVATE).getString("bars", "dark"));
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
@@ -149,6 +149,23 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (recognizer != null) recognizer.close();
         super.onDestroy();
+    }
+
+    /** Matches the window, status bar and navigation bar to the page's own theme. */
+    private void applyBars(String theme) {
+        boolean light = "light".equals(theme);
+        int c = light ? 0xFFF5F3EE : 0xFF100F1C;
+        Window w = getWindow();
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
+        w.setStatusBarColor(c);
+        w.setNavigationBarColor(Build.VERSION.SDK_INT >= 26 ? c : 0xFF100F1C);
+        web.setBackgroundColor(c);
+        int f = w.getDecorView().getSystemUiVisibility();
+        f = light ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        if (Build.VERSION.SDK_INT >= 26) {
+            f = light ? (f | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+        w.getDecorView().setSystemUiVisibility(f);
     }
 
     class Bridge {
@@ -245,20 +262,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setBars(String theme) {
             runOnUiThread(() -> {
-                boolean light = "light".equals(theme);
-                int c = light ? 0xFFF2F2F6 : 0xFF000000;
-                Window w = getWindow();
-                w.setStatusBarColor(c);
-                w.setNavigationBarColor(c);
-                web.setBackgroundColor(c);
-                int f = w.getDecorView().getSystemUiVisibility();
-                if (Build.VERSION.SDK_INT >= 23) {
-                    f = light ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-                }
-                if (Build.VERSION.SDK_INT >= 26) {
-                    f = light ? (f | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-                }
-                w.getDecorView().setSystemUiVisibility(f);
+                getSharedPreferences("app", MODE_PRIVATE).edit().putString("bars", theme).apply();
+                applyBars(theme);
             });
         }
     }

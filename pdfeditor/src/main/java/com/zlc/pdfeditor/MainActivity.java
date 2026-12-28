@@ -42,6 +42,8 @@ public class MainActivity extends Activity {
         super.onCreate(state);
 
         web = new WebView(this);
+        web.setBackgroundColor(0xFFECEEEE);
+        web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         setContentView(web);
 
         WebSettings s = web.getSettings();

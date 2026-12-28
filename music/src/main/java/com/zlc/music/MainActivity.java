@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setTextZoom(100);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
-        web.setBackgroundColor(dark() ? 0xFF16130F : 0xFFFAF7F4);
+        web.setBackgroundColor(dark() ? 0xFF05090C : 0xFFFFFFFF);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -387,6 +387,21 @@ public class MainActivity extends Activity {
                 } catch (Exception e) {
                     try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (Exception ignored) { }
                 }
+            });
+        }
+
+        /** The full player is a night view: dark system bars while it is open. */
+        @JavascriptInterface
+        public void bars(boolean night) {
+            ui.post(() -> {
+                int c = night ? 0xFF05090C : 0xFFFFFFFF;
+                android.view.Window w = getWindow();
+                w.setStatusBarColor(c);
+                w.setNavigationBarColor(!night && Build.VERSION.SDK_INT < 27 ? 0xFF05090C : c);
+                int light = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                if (Build.VERSION.SDK_INT >= 26) light |= android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                android.view.View d = w.getDecorView();
+                d.setSystemUiVisibility(night ? d.getSystemUiVisibility() & ~light : d.getSystemUiVisibility() | light);
             });
         }
 
