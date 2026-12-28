@@ -82,7 +82,7 @@ final class HomePage {
                 LinearLayout r = Ui.listRow(c, Ui.swatch(c, x, 26), x.title(), (x.last4.isEmpty() ? "" : x.last4 + " · ") + "每月 " + x.due + " 號還款",
                     Store.money(x.bal), Ui.ink, d == 0 ? "今天還款" : "還有 " + d + " 天", d <= 3 ? Ui.red : Ui.sub);
                 r.setOnClickListener(vv -> a.openCard(x));
-                rep.addView(r);
+                Ui.addRow(rep, r);
             }
             body.addView(rep, Ui.lpm(-1, -2, 0, 0, 0, 12));
         }

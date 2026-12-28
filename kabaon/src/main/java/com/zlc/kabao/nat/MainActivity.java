@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
             case "ledger": go(2); break;
             case "wall": openWall(); break;
             case "pile": openPile(); break;
-            case "detail": if (!bank.isEmpty()) openCard(bank.get(Math.min(4, bank.size() - 1))); break;
+            case "detail": if (!bank.isEmpty()) openCard(bank.get(Math.min(3, bank.size() - 1))); break;
             case "record": openRecord(null, null); break;
             case "addcard": new CardForm(this, null, false).show(); break;
             case "settings": openSettings(); break;
@@ -461,13 +461,16 @@ public class MainActivity extends Activity {
             Rec r = L.get(i);
             boolean in = "income".equals(r.kind) || ("transfer".equals(r.kind) && c.id.equals(r.to));
             String name = "transfer".equals(r.kind) ? ("credit".equals(c.kind) && c.id.equals(r.to) ? "還款" : "轉賬") : r.cat;
-            LinearLayout row = Ui.listRow(this, null, name, r.date.substring(5).replace('-', '/') + (r.note.isEmpty() ? "" : " · " + r.note),
+            LinearLayout row = Ui.listRow(this, Ui.catDot(this, name), name, r.date.substring(5).replace('-', '/') + (r.note.isEmpty() ? "" : " · " + r.note),
                 Store.moneySigned(in ? r.amt : -r.amt), in ? Ui.green : Ui.ink, null, 0);
             row.setOnClickListener(v -> openRecord(r, null));
-            rs.addView(row);
+            Ui.addRow(rs, row);
         }
         col.addView(rs);
         Icon back = roundBtn("back"); back.setOnClickListener(v -> closeLayer());
+        TextView top = Ui.line1(this, 17, Ui.ink, true); top.setText(c.bank); top.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-1, Ui.dp(42), Gravity.TOP); tp.setMargins(Ui.dp(70), Ui.dp(16), Ui.dp(70), 0);
+        f.addView(top, tp);
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(Ui.dp(42), Ui.dp(42), Gravity.TOP | Gravity.START); bp.setMargins(Ui.dp(16), Ui.dp(16), 0, 0);
         f.addView(back, bp);
         f.setTranslationY(Ui.dp(40)); f.setAlpha(0);

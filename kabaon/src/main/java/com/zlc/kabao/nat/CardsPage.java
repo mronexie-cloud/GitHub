@@ -131,7 +131,7 @@ final class CardsPage {
             for (Card c : other) {
                 LinearLayout r = Ui.listRow(a, Ui.swatch(a, c, 30), c.title(), c.kindName(), c.money(), Ui.ink, null, 0);
                 r.setOnClickListener(x -> a.openCard(c));
-                s.addView(r);
+                Ui.addRow(s, r);
             }
             list.addView(s, Ui.lpm(-1, -2, 0, 16, 0, 0));
         }

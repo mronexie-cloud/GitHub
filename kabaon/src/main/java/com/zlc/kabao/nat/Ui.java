@@ -182,6 +182,24 @@ final class Ui {
         return r;
     }
 
+    /** adds a row to a list panel, with a hairline between rows */
+    static void addRow(LinearLayout panel, View row) {
+        int n = panel.getChildCount();
+        if (n > 0 && "row".equals(panel.getChildAt(n - 1).getTag())) {
+            View d = new View(panel.getContext()); d.setBackgroundColor(line);
+            panel.addView(d, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        }
+        row.setTag("row"); panel.addView(row);
+    }
+
+    /** a round glass dot with the category's first character, for record rows */
+    static TextView catDot(Context c, String name) {
+        TextView dot = new TextView(c); dot.setBackground(glassCircle());
+        dot.setText(name == null || name.isEmpty() ? "" : name.substring(0, 1)); dot.setTextColor(ink); dot.setGravity(Gravity.CENTER);
+        dot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13); dot.setLayoutParams(lp(dp(36), dp(36)));
+        return dot;
+    }
+
     static void press(View v) {
         v.setOnTouchListener((vv, e) -> {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) vv.animate().scaleX(.96f).scaleY(.96f).setDuration(90).start();
