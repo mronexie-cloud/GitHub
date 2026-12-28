@@ -23,7 +23,7 @@
 
 **苹果手机版：** 用 Safari 打开 https://mronexie-cloud.github.io/GitHub/ ，选游戏后通过"分享 → 添加到主屏幕"安装。苹果版文件在 `ios/` 目录，和安卓版互不影响。
 
-每次推送到 main 分支，GitHub Actions 都会自动编译这些 APK，并更新上面的下载链接。
+每次推送到 main 分支，GitHub Actions 都会自动检查能不能编译。`releases/latest` 的下载链接要在 Actions → Build APK → Run workflow 手动更新；有自己下载标签的 App，改到它的目录时会更新它自己的链接。
 
 象棋 App 支持完整走法规则、人机对战（电脑会往后计算 4 步）和双人对战，被将军时手机会震动，同样会自动保存棋局。
 

@@ -28,6 +28,13 @@ on:
       - "downloader-server/**"
       - "render.yaml"
       - ".github/workflows/crosspay.yml"
+      - "fanyi/**"
+      - ".github/workflows/fanyi.yml"
+      - "kabao/**"
+      - ".github/workflows/kabao.yml"
+      - "kabaon/**"
+      - ".github/workflows/kabaon.yml"
+      - ".github/workflows/kabaon-shots.yml"
   workflow_dispatch:
 
 permissions:
@@ -78,7 +85,8 @@ jobs:
             video/build/outputs/apk/debug/video-debug.apk
             english/build/outputs/apk/debug/english-debug.apk
       - name: Publish APK as release
-        if: github.ref == 'refs/heads/main'
+        # 公開下載「latest」只在手動按 Run workflow 時更新，平常推送只檢查能不能編譯
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
