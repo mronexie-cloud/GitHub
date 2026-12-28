@@ -195,6 +195,12 @@ public class MainActivity extends Activity {
             case "addcard": new CardForm(this, null, false).show(); break;
             case "settings": openSettings(); break;
             case "add": addChooser(); break;
+            case "longhome": case "longcards": {   // test build only: a card with a long name and a big amount
+                boolean has = false; for (Card x : Store.cards) if ("9999".equals(x.last4)) has = true;
+                if (!has) { Card x = Card.make(Store.uid(), "中國工商銀行股份有限公司", "白金尊享無限信用卡", "9999", "credit", "navy", 12345678.90, "Mastercard");
+                    x.due = 30; x.limit = 20000000; Store.cards.add(x); Store.save(); refreshPages(); }
+                if ("longcards".equals(s)) go(1); else home.refresh(false);
+                break; }
             default: break;
         }
     }

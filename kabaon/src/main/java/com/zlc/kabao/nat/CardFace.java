@@ -131,10 +131,15 @@ final class CardFace {
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         float px = rc.left + w * 0.07f;
         t.setShadowLayer(w * 0.008f, 0, w * 0.002f, light ? 0x59FFFFFF : 0x47000000);
+        // long names shrink to fit beside the last four digits instead of running into them
+        float l4w = 0; if (!c.last4.isEmpty()) { t.setTextSize(w * 0.05f); t.setLetterSpacing(0.12f); l4w = t.measureText("•••• " + c.last4); t.setLetterSpacing(0); }
+        float nameMax = rc.right - w * 0.07f - l4w - w * 0.04f - px;
         t.setColor(ink); t.setTextSize(w * 0.064f); t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        cv.drawText(c.bank, px, rc.top + h * 0.155f, t);
+        String bank = c.bank == null ? "" : c.bank;
+        if (t.measureText(bank) > nameMax) t.setTextSize(Math.max(w * 0.038f, w * 0.064f * nameMax / t.measureText(bank)));
+        cv.drawText(fit(bank, t, nameMax), px, rc.top + h * 0.155f, t);
         t.setTypeface(Typeface.DEFAULT); t.setTextSize(w * 0.04f); t.setColor(sub);
-        if (c.prod != null) cv.drawText(c.prod, px, rc.top + h * 0.232f, t);
+        if (c.prod != null) cv.drawText(fit(c.prod, t, nameMax), px, rc.top + h * 0.232f, t);
         if (!c.last4.isEmpty()) {
             t.setColor(ink); t.setTextSize(w * 0.05f); t.setLetterSpacing(0.12f); t.setTextAlign(Paint.Align.RIGHT);
             cv.drawText("•••• " + c.last4, rc.right - w * 0.07f, rc.top + h * 0.155f, t);
@@ -171,6 +176,12 @@ final class CardFace {
             cv.drawText(c.net, bx, rc.top + h * 0.9f, t);
         }
         return b;
+    }
+
+    private static String fit(String s, Paint t, float max) {
+        if (t.measureText(s) <= max) return s;
+        while (s.length() > 1 && t.measureText(s + "…") > max) s = s.substring(0, s.length() - 1);
+        return s + "…";
     }
 
     private static int a(int rgb, float alpha) { return (Math.round(alpha * 255) << 24) | (rgb & 0xFFFFFF); }

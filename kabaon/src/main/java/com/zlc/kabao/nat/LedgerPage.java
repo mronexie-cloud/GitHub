@@ -84,7 +84,7 @@ final class LedgerPage {
             String t2 = (c != null ? c.bank + (c.last4.isEmpty() ? "" : " " + c.last4) : "") + (to != null ? " → " + to.bank : "") + (x.note.isEmpty() ? "" : " · " + x.note);
             double v = "income".equals(x.kind) ? x.amt : "expense".equals(x.kind) ? -x.amt : 0;
             String amt = "transfer".equals(x.kind) ? Store.money(x.amt) : Store.moneySigned(v);
-            TextView dot = Ui.catDot(a, t1);
+            View dot = Ui.catDot(a, t1);
             LinearLayout row = Ui.listRow(a, dot, t1, t2, amt, v > 0 ? Ui.green : Ui.ink, null, 0);
             final Rec rec = x; row.setOnClickListener(vv -> a.openRecord(rec, null));
             Ui.addRow(s, row);

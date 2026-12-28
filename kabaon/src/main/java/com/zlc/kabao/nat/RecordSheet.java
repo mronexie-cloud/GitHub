@@ -87,7 +87,7 @@ final class RecordSheet {
         for (String n : L) {
             boolean on = n.equals(cat);
             LinearLayout b = Ui.col(a); b.setGravity(Gravity.CENTER); b.setPadding(0, Ui.dp(6), 0, Ui.dp(6));
-            TextView dot = Ui.text(a, 15, on ? Ui.onAccent : Ui.ink, false); dot.setText(n.substring(0, 1)); dot.setGravity(Gravity.CENTER);
+            Icon dot = new Icon(a, Cats.icon(n), on ? Ui.onAccent : Ui.ink); dot.setPadding(Ui.dp(13), Ui.dp(13), Ui.dp(13), Ui.dp(13));
             int col = Cats.color(kind, n);
             android.graphics.drawable.GradientDrawable dg = Ui.glassCircle(); if (on) { dg.setColor(Ui.accent); dg.setStroke(0, 0); } dot.setBackground(dg);
             TextView t = Ui.text(a, 12, on ? Ui.ink : Ui.sub, on); t.setText(n);

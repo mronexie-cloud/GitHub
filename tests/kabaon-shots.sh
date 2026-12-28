@@ -23,5 +23,13 @@ for th in dark light; do
     fi
   done
 done
+for s in longhome longcards; do
+  adb shell am force-stop com.zlc.kabao.preview
+  adb shell am start -W -n com.zlc.kabao.preview/com.zlc.kabao.nat.MainActivity --es shot "$s" --es theme dark
+  sleep 6
+  adb exec-out screencap -p > "kabaon-shots/dark-${s}.png"
+  adb shell input swipe 630 1500 630 400 400; sleep 2
+  adb exec-out screencap -p > "kabaon-shots/dark-${s}-down.png"
+done
 adb logcat -d -t 400 > kabaon-shots/logcat.txt || true
 ls -l kabaon-shots

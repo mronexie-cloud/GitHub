@@ -172,7 +172,8 @@ final class Ui {
         mid.addView(a); mid.addView(b, lpm(-1, -2, 0, 4, 0, 0));
         r.addView(mid, new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(dp(12), 0, dp(8), 0); }});
         LinearLayout right = col(c); right.setGravity(Gravity.END);
-        if (amt != null) { TextView m = line1(c, 15, amtColor, true); m.setText(amt); right.addView(m); }
+        if (amt != null) { TextView m = text(c, 15, amtColor, true); m.setSingleLine(true); m.setText(amt);
+            m.setMinWidth((int) Math.ceil(m.getPaint().measureText(amt)) + dp(2)); right.addView(m); }
         if (badge != null) {
             TextView bd = text(c, 11, badgeColor, true); bd.setText(badge);
             bd.setPadding(dp(7), dp(2), dp(7), dp(2)); GradientDrawable bg2 = round(0x00000000, 9); bg2.setStroke(Math.max(1, dp(1)), (badgeColor & 0x00FFFFFF) | 0x99000000); bd.setBackground(bg2);
@@ -192,11 +193,10 @@ final class Ui {
         row.setTag("row"); panel.addView(row);
     }
 
-    /** a round glass dot with the category's first character, for record rows */
-    static TextView catDot(Context c, String name) {
-        TextView dot = new TextView(c); dot.setBackground(glassCircle());
-        dot.setText(name == null || name.isEmpty() ? "" : name.substring(0, 1)); dot.setTextColor(ink); dot.setGravity(Gravity.CENTER);
-        dot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13); dot.setLayoutParams(lp(dp(36), dp(36)));
+    /** a round glass dot with the category's line icon (16 dp in 36 dp), for record rows */
+    static View catDot(Context c, String name) {
+        Icon dot = new Icon(c, Cats.icon(name), ink); dot.setBackground(glassCircle());
+        dot.setPadding(dp(10), dp(10), dp(10), dp(10)); dot.setLayoutParams(lp(dp(36), dp(36)));
         return dot;
     }
 
