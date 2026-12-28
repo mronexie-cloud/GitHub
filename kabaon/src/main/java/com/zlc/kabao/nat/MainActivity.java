@@ -407,7 +407,7 @@ public class MainActivity extends Activity {
     void openCard(Card c) {
         FrameLayout f = layer();
         ScrollView sv = new ScrollView(this); sv.setVerticalScrollBarEnabled(false);
-        LinearLayout col = Ui.col(this); col.setPadding(Ui.dp(16), Ui.dp(76), Ui.dp(16), Ui.dp(40));
+        LinearLayout col = Ui.col(this); col.setPadding(Ui.dp(16), Ui.dp(16), Ui.dp(16), Ui.dp(40));
         sv.addView(col); f.addView(sv, new FrameLayout.LayoutParams(-1, -1));
         int w = getResources().getDisplayMetrics().widthPixels - Ui.dp(32);
         if (c.isCard()) {
@@ -467,12 +467,12 @@ public class MainActivity extends Activity {
             Ui.addRow(rs, row);
         }
         col.addView(rs);
+        // top row (back, bank name) scrolls with the page, so nothing floats over the card when scrolled
         Icon back = roundBtn("back"); back.setOnClickListener(v -> closeLayer());
         TextView top = Ui.line1(this, 17, Ui.ink, true); top.setText(c.bank); top.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-1, Ui.dp(42), Gravity.TOP); tp.setMargins(Ui.dp(70), Ui.dp(16), Ui.dp(70), 0);
-        f.addView(top, tp);
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(Ui.dp(42), Ui.dp(42), Gravity.TOP | Gravity.START); bp.setMargins(Ui.dp(16), Ui.dp(16), 0, 0);
-        f.addView(back, bp);
+        LinearLayout bar = Ui.row(this);
+        bar.addView(back, Ui.lp(Ui.dp(42), Ui.dp(42))); bar.addView(top, Ui.lpw(1)); bar.addView(new View(this), Ui.lp(Ui.dp(42), Ui.dp(42)));
+        col.addView(bar, 0, Ui.lpm(-1, -2, 0, 0, 0, 16));
         f.setTranslationY(Ui.dp(40)); f.setAlpha(0);
         f.animate().translationY(0).alpha(1).setDuration(300).setInterpolator(EASE).withLayer().start();
         root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
