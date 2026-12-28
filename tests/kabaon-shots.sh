@@ -17,6 +17,10 @@ for th in dark light; do
     adb shell am start -W -n com.zlc.kabao.preview/com.zlc.kabao.nat.MainActivity --es shot "$s" --es theme "$th"
     sleep 6
     adb exec-out screencap -p > "kabaon-shots/${th}-${s}.png"
+    if [ "$s" = detail ] || [ "$s" = home ] || [ "$s" = ledger ]; then
+      adb shell input swipe 630 1500 630 400 400; sleep 2
+      adb exec-out screencap -p > "kabaon-shots/${th}-${s}-down.png"
+    fi
   done
 done
 adb logcat -d -t 400 > kabaon-shots/logcat.txt || true
