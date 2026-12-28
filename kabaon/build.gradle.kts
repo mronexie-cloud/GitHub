@@ -12,8 +12,8 @@ android {
         applicationId = "com.zlc.kabao"
         minSdk = 24
         targetSdk = 34
-        versionCode = 25
-        versionName = "2.2.2"
+        versionCode = 26
+        versionName = "2.2.3"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
@@ -24,7 +24,7 @@ android {
         create("preview") {
             dimension = "app"
             applicationId = "com.zlc.kabao.preview"
-            versionNameSuffix = "-試用8"
+            versionNameSuffix = "-試用9"
             resValue("string", "app_name", "卡包原生試用")
         }
         create("full") {

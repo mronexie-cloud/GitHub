@@ -38,7 +38,7 @@ final class HomePage {
         double[] M0 = Store.month(Store.ymNow());
         LinearLayout net = Ui.section(c, null, null); net.setPadding(Ui.dp(16), Ui.dp(16), Ui.dp(16), Ui.dp(16));
         TextView nk = Ui.text(c, 12, Ui.faint, false); nk.setText("淨資產"); nk.setLetterSpacing(0.04f); net.addView(nk);
-        TextView nv = Ui.line1(c, 38, Ui.ink, true); nv.setText(Store.money(T[2])); if (android.os.Build.VERSION.SDK_INT >= 26) nv.setAutoSizeTextTypeUniformWithConfiguration(20, 38, 1, android.util.TypedValue.COMPLEX_UNIT_SP); net.addView(nv, Ui.lpm(-1, -2, 0, 6, 0, 0));
+        TextView nv = Ui.text(c, 38, Ui.ink, true); nv.setMaxLines(1); nv.setText(Store.money(T[2])); if (android.os.Build.VERSION.SDK_INT >= 26) nv.setAutoSizeTextTypeUniformWithConfiguration(20, 38, 1, android.util.TypedValue.COMPLEX_UNIT_SP); net.addView(nv, Ui.lpm(-1, -2, 0, 6, 0, 0));
         double left0 = M0[0] - M0[1];
         TextView nb = Ui.text(c, 13, left0 >= 0 ? Ui.green : Ui.red, true); nb.setText("本月結餘 " + Store.moneySigned(left0)); net.addView(nb, Ui.lpm(-2, -2, 0, 6, 0, 0));
         body.addView(net, Ui.lpm(-1, -2, 0, 0, 0, 10));
@@ -63,7 +63,7 @@ final class HomePage {
             View dot = new View(c); android.graphics.drawable.GradientDrawable dd = new android.graphics.drawable.GradientDrawable(); dd.setShape(android.graphics.drawable.GradientDrawable.OVAL); dd.setColor(col[i]); dot.setBackground(dd);
             r.addView(dot, Ui.lp(Ui.dp(8), Ui.dp(8)));
             TextView nt = Ui.line1(c, 13, Ui.ink, false); nt.setText(n[i]); r.addView(nt, new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(Ui.dp(8), 0, Ui.dp(6), 0); }});
-            TextView vt = Ui.text(c, 13, Ui.ink, true); vt.setSingleLine(true); vt.setText(Store.money(v[i])); vt.setMinWidth((int) Math.ceil(vt.getPaint().measureText(Store.money(v[i]))) + Ui.dp(2)); r.addView(vt);
+            TextView vt = Ui.text(c, 13, Ui.ink, true); vt.setSingleLine(true); vt.setText(Store.money(v[i])); vt.setGravity(Gravity.END); r.addView(vt, Ui.lp((int) Math.ceil(vt.getPaint().measureText(Store.money(v[i]))) + Ui.dp(4), -2));
             r.setOnClickListener(x -> ring.select(k, true));
             pills.addView(r);
         }
@@ -116,7 +116,7 @@ final class HomePage {
     private View kv2(String k, String v, int color) {
         LinearLayout b = Ui.col(a); b.setBackground(Ui.veil(22)); b.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(10), Ui.dp(12));
         TextView kt = Ui.text(a, 12, Ui.faint, false); kt.setText(k);
-        TextView vt = Ui.line1(a, 17, color, true); vt.setText(v); if (android.os.Build.VERSION.SDK_INT >= 26) vt.setAutoSizeTextTypeUniformWithConfiguration(11, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        TextView vt = Ui.text(a, 17, color, true); vt.setMaxLines(1); vt.setText(v); if (android.os.Build.VERSION.SDK_INT >= 26) vt.setAutoSizeTextTypeUniformWithConfiguration(10, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP); else vt.setEllipsize(android.text.TextUtils.TruncateAt.END);
         b.addView(kt); b.addView(vt, Ui.lpm(-1, -2, 0, 5, 0, 0));
         return b;
     }

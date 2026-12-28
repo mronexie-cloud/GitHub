@@ -172,14 +172,16 @@ final class Ui {
         mid.addView(a); mid.addView(b, lpm(-1, -2, 0, 4, 0, 0));
         r.addView(mid, new LinearLayout.LayoutParams(0, -2, 1) {{ setMargins(dp(12), 0, dp(8), 0); }});
         LinearLayout right = col(c); right.setGravity(Gravity.END);
-        if (amt != null) { TextView m = text(c, 15, amtColor, true); m.setSingleLine(true); m.setText(amt);
-            m.setMinWidth((int) Math.ceil(m.getPaint().measureText(amt)) + dp(2)); right.addView(m); }
+        int rw = 0;   // the right column gets an exact width, so the amount is never cut; the title shortens instead
+        if (amt != null) { TextView m = text(c, 15, amtColor, true); m.setSingleLine(true); m.setText(amt); m.setGravity(Gravity.END);
+            rw = (int) Math.ceil(m.getPaint().measureText(amt)) + dp(4); right.addView(m, lp(-1, -2)); }
         if (badge != null) {
             TextView bd = text(c, 11, badgeColor, true); bd.setText(badge);
             bd.setPadding(dp(7), dp(2), dp(7), dp(2)); GradientDrawable bg2 = round(0x00000000, 9); bg2.setStroke(Math.max(1, dp(1)), (badgeColor & 0x00FFFFFF) | 0x99000000); bd.setBackground(bg2);
             right.addView(bd, lpm(-2, -2, 0, 5, 0, 0));
+            rw = Math.max(rw, (int) Math.ceil(bd.getPaint().measureText(badge)) + dp(18));
         }
-        r.addView(right);
+        r.addView(right, rw > 0 ? lp(rw, -2) : lp(-2, -2));
         return r;
     }
 

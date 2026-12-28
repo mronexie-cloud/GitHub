@@ -94,8 +94,8 @@ final class LedgerPage {
     private View stat(String k, String v, int color) {
         LinearLayout b = Ui.col(a); b.setBackground(Ui.veil(22)); b.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(10), Ui.dp(12));
         TextView kt = Ui.text(a, 12, Ui.faint, false); kt.setText(k);
-        TextView vt = Ui.line1(a, 17, color, true); vt.setText(v);
-        if (android.os.Build.VERSION.SDK_INT >= 26) vt.setAutoSizeTextTypeUniformWithConfiguration(11, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        TextView vt = Ui.text(a, 17, color, true); vt.setMaxLines(1); vt.setText(v);
+        if (android.os.Build.VERSION.SDK_INT >= 26) vt.setAutoSizeTextTypeUniformWithConfiguration(10, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP); else vt.setEllipsize(android.text.TextUtils.TruncateAt.END);
         b.addView(kt); b.addView(vt, Ui.lpm(-1, -2, 0, 6, 0, 0));
         return b;
     }
