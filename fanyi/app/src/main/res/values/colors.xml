@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="overlay_bg">#CC1D1916</color>
+    <color name="overlay_text">#FFFFFFFF</color>
+    <color name="floating_button">#E6F26B1D</color>
+    <color name="apricot_bg">#FFFBF6EF</color>
+    <color name="apricot_accent">#FFF26B1D</color>
+</resources>
