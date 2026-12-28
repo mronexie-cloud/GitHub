@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.media.AudioAttributes;
@@ -92,7 +93,11 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new WebViewClient());
+        web.setBackgroundColor(getColor(R.color.bg));
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) { syncBars(); }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             // lets <input type="file"> open the phone's photo / video picker
             @Override
@@ -150,6 +155,7 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(this), "Android");
         setContentView(web);
+        paintBars(isNight());
         createChannels();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
@@ -159,6 +165,36 @@ public class MainActivity extends Activity {
         } else {
             web.loadUrl("file:///android_asset/index.html");
         }
+    }
+
+    private boolean isNight() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Colours the system bars like the page: cream (or warm dark) on top, the sunrise wash at the bottom. */
+    private void paintBars(boolean dark) {
+        if (fullView != null) return;
+        getWindow().setStatusBarColor(dark ? 0xFF1D1916 : 0xFFFBF6EF);
+        // before Android 8.1 the navigation buttons are always white, so they need a darker bar
+        boolean lightNav = !dark && Build.VERSION.SDK_INT >= 27;
+        getWindow().setNavigationBarColor(lightNav ? 0xFFFFB37E : 0xFF5A2D14);
+        int flags = View.SYSTEM_UI_FLAG_VISIBLE;
+        if (!dark) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (lightNav) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
+    /** Asks the page whether it is showing its light or dark look, so the bars always match it. */
+    private void syncBars() {
+        web.evaluateJavascript("matchMedia('(prefers-color-scheme: dark)').matches", r -> paintBars("true".equals(r)));
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        getTheme().applyStyle(R.style.AppTheme, true); // light or dark variant, which the page follows
+        super.onConfigurationChanged(c);
+        web.setBackgroundColor(getColor(R.color.bg));
+        web.postDelayed(this::syncBars, 250);
     }
 
     private void createChannels() {
@@ -179,7 +215,8 @@ public class MainActivity extends Activity {
         if (fullView == null) return;
         ((FrameLayout) getWindow().getDecorView()).removeView(fullView);
         fullView = null;
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        paintBars(isNight());
+        syncBars();
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         if (fullCallback != null) fullCallback.onCustomViewHidden();
         fullCallback = null;
