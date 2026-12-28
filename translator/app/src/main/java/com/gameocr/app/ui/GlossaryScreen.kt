@@ -53,13 +53,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
+import com.gameocr.app.ui.theme.ApricotScaffold as Scaffold
+import com.gameocr.app.ui.theme.ApricotTabRow as SecondaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.gameocr.app.ui.theme.ApricotTopAppBar as TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -95,6 +95,7 @@ import com.gameocr.app.glossary.GlossaryTermCategory
 import com.gameocr.app.glossary.GlossaryTermEntity
 import com.gameocr.app.translate.TranslationMemoryEntity
 import kotlinx.coroutines.launch
+import com.gameocr.app.ui.theme.ApricotEmptyText
 
 private data class PendingGlossaryConflict(
     val pending: GlossaryTermEntity,
@@ -343,7 +344,7 @@ fun GlossaryScreen(
                     }
                     if (visibleTerms.isEmpty()) {
                         item {
-                            Text(
+                            ApricotEmptyText(
                                 text = stringResource(
                                     if (glossaryTerms.isEmpty()) {
                                         R.string.glossary_empty
@@ -385,7 +386,7 @@ fun GlossaryScreen(
                     }
                     if (visiblePreservationTerms.isEmpty()) {
                         item {
-                            Text(
+                            ApricotEmptyText(
                                 text = stringResource(
                                     if (preservationTerms.isEmpty()) {
                                         R.string.source_preservation_empty
@@ -637,7 +638,7 @@ private fun TranslationLibraryHelpDialog(
         MaterialTheme(colorScheme = dialogColors) {
             Surface(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(16.dp),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = zinc.surface,
                 border = BorderStroke(1.dp, zinc.border),
                 shadowElevation = 8.dp,
@@ -733,11 +734,11 @@ private fun TranslationLibraryHelpSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1117f / 633f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .border(
                         1.dp,
                         MaterialTheme.colorScheme.outlineVariant,
-                        RoundedCornerShape(8.dp),
+                        RoundedCornerShape(14.dp),
                     ),
                 contentScale = ContentScale.Fit,
             )
@@ -776,7 +777,7 @@ private fun TranslationMemoryFilterDialog(
         MaterialTheme(colorScheme = dialogColors) {
             Surface(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(16.dp),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = zinc.surface,
                 border = BorderStroke(1.dp, zinc.border),
                 shadowElevation = 8.dp,
@@ -899,7 +900,7 @@ private fun GlossaryFilterDialog(
         MaterialTheme(colorScheme = dialogColors) {
             Surface(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(16.dp),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = zinc.surface,
                 border = BorderStroke(1.dp, zinc.border),
                 shadowElevation = 8.dp,
@@ -1057,7 +1058,7 @@ internal fun GlossaryConfirmationDialog(
         MaterialTheme(colorScheme = dialogColors) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = zinc.surface,
                 border = BorderStroke(1.dp, zinc.border),
                 shadowElevation = 8.dp,
@@ -1103,7 +1104,7 @@ private fun SourcePreservationMasterCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
         ),
@@ -1142,7 +1143,7 @@ private fun GlossaryTermCard(
     val targetLanguage = if (sourcePreservation) "" else Languages.nameOf(context, term.targetLang)
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -1307,7 +1308,7 @@ private fun GlossaryTermEditor(
                     .fillMaxWidth()
                     .widthIn(max = 560.dp)
                     .padding(16.dp),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = zinc.surface,
                 border = BorderStroke(1.dp, zinc.border),
                 shadowElevation = 8.dp,
@@ -1407,7 +1408,7 @@ private fun GlossaryTermEditor(
                     Surface(
                         onClick = { showAppPicker = true },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
@@ -1544,7 +1545,7 @@ internal fun GlossaryAppPickerDialog(
                     .widthIn(max = 560.dp)
                     .heightIn(max = 640.dp)
                     .padding(16.dp),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = zinc.surface,
                 border = BorderStroke(1.dp, zinc.border),
                 shadowElevation = 8.dp,
@@ -1679,17 +1680,17 @@ private data class GlossaryEditorZincPalette(
 
 private fun glossaryEditorZincPalette(dark: Boolean): GlossaryEditorZincPalette = if (dark) {
     GlossaryEditorZincPalette(
-        surface = Color(0xFF18181B),
-        mutedSurface = Color(0xFF27272A),
-        border = Color(0xFF3F3F46),
-        outline = Color(0xFF71717A),
+        surface = Color(0xFF2A2420),
+        mutedSurface = Color(0xFF241F1B),
+        border = Color(0xFF3A322C),
+        outline = Color(0xFF766B60),
     )
 } else {
     GlossaryEditorZincPalette(
-        surface = Color(0xFFFAFAFA),
-        mutedSurface = Color(0xFFF4F4F5),
-        border = Color(0xFFE4E4E7),
-        outline = Color(0xFFA1A1AA),
+        surface = Color(0xFFFFFFFF),
+        mutedSurface = Color(0xFFF8F2EA),
+        border = Color(0xFFEDE3D7),
+        outline = Color(0xFFADA49A),
     )
 }
 

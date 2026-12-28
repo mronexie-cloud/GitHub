@@ -31,9 +31,9 @@ internal class GestureTrailView(
         strokeJoin = Paint.Join.ROUND
     }
     private val palette = intArrayOf(
-        Color.rgb(249, 179, 205), Color.rgb(158, 245, 238), Color.rgb(180, 176, 250),
-        Color.rgb(215, 174, 251), Color.rgb(245, 183, 217), Color.rgb(186, 244, 208),
-        Color.rgb(244, 246, 161),
+        Color.rgb(255, 111, 176), Color.rgb(255, 90, 78), Color.rgb(255, 154, 90),
+        Color.rgb(255, 194, 26), Color.rgb(255, 154, 90), Color.rgb(255, 90, 78),
+        Color.rgb(255, 111, 176),
     )
     private var positions = FloatArray(0)
     private var geometryDirty = true
@@ -95,7 +95,7 @@ internal class GestureTrailView(
         super.onDraw(canvas)
         marker?.let {
             paint.style = Paint.Style.FILL
-            paint.color = Color.rgb(37, 154, 240)
+            paint.color = Color.rgb(242, 107, 29)
             paint.alpha = if (markerReady) 32 else 14
             canvas.drawCircle(it.x, it.y, 12 * density, paint)
             paint.alpha = if (markerReady) 255 else 115

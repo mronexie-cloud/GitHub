@@ -74,15 +74,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
+import com.gameocr.app.ui.theme.ApricotScaffold as Scaffold
+import com.gameocr.app.ui.theme.ApricotTabRow as SecondaryTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.gameocr.app.ui.theme.ApricotTopAppBar as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -165,6 +165,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.floor
+import com.gameocr.app.ui.theme.ApricotEmptyText
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -342,7 +343,7 @@ fun GalleryTranslationConfirmScreen(
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surface,
                         ),
@@ -800,7 +801,7 @@ private fun GallerySelectedThumbnail(
     Card(
         onClick = onPreview,
         modifier = modifier.aspectRatio(1f),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
@@ -842,7 +843,7 @@ private fun GalleryAddImageTile(
     onClick: () -> Unit,
 ) {
     val borderColor = MaterialTheme.colorScheme.outlineVariant
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(14.dp)
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -937,7 +938,7 @@ fun GalleryTranslationTasksScreen(
                     .padding(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                ApricotEmptyText(
                     stringResource(R.string.gallery_tasks_empty),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1278,7 +1279,7 @@ private fun GalleryTaskCard(
     Card(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -1396,7 +1397,7 @@ private fun GalleryTaskSummary(
     )
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -1420,7 +1421,7 @@ private fun GalleryTaskSummary(
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable(
                                 onClickLabel = stringResource(R.string.gallery_task_rename),
                                 role = Role.Button,
@@ -1633,7 +1634,7 @@ private fun GalleryResultItem(
     val textPaneHeight = galleryResultTextPaneHeightDp(thumbnailRatio).dp
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -1771,7 +1772,7 @@ private fun GalleryResultThumbnail(
     onPreview: () -> Unit,
 ) {
     val showProcessingPlaceholder = galleryResultThumbnailShowsProcessing(item.status)
-    val thumbnailShape = RoundedCornerShape(4.dp)
+    val thumbnailShape = RoundedCornerShape(8.dp)
     val bitmap by produceState<android.graphics.Bitmap?>(
         initialValue = null,
         key1 = item.id,
@@ -2070,7 +2071,7 @@ private fun GalleryStatusChip(status: GalleryTaskStatus) {
     Text(
         stringResource(status.labelRes()),
         modifier = Modifier
-            .background(container, RoundedCornerShape(12.dp))
+            .background(container, RoundedCornerShape(16.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         color = content,
         style = MaterialTheme.typography.labelMedium,

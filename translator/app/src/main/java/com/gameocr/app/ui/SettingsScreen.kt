@@ -110,7 +110,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Scaffold
+import com.gameocr.app.ui.theme.ApricotScaffold as Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
@@ -122,7 +122,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.TopAppBar
+import com.gameocr.app.ui.theme.ApricotTopAppBar as TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
@@ -291,6 +291,7 @@ import com.gameocr.app.translate.MlKitSourceModelPolicy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.gameocr.app.ui.theme.apricotShadow
 
 internal const val PADDLE_AI_STUDIO_PAGE_URL = "https://aistudio.baidu.com/paddleocr"
 
@@ -4002,7 +4003,7 @@ fun SettingsScreen(
                 }
                 if (parameterModel != null) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp))
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp))
                             .clickable(role = Role.Button) {
                                 modelManagementDetailsId = parameterModel.id
                                 showModelManagement = true
@@ -5712,7 +5713,7 @@ fun SettingsScreen(
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .clickable { overlayRenderingOpen = true },
                 )
 
@@ -6070,7 +6071,7 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .clickable(role = Role.Button) {
                             captureRegionStyleExpanded = !captureRegionStyleExpanded
                         }
@@ -8630,7 +8631,7 @@ private fun StyleIconToggle(
                 .size(48.dp)
                 .background(
                     if (checked) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                    RoundedCornerShape(4.dp)
+                    RoundedCornerShape(8.dp)
                 )
         ) {
             Icon(
@@ -8677,7 +8678,7 @@ private fun OverlayPreviewCard(
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        listOf(Color(0xFF1F2937), Color(0xFF374151), Color(0xFF1F2937))
+                        listOf(Color(0xFF7A3A14), Color(0xFFFF9A5A), Color(0xFFFFD9B8))
                     ),
                     shape = RoundedCornerShape(8.dp)
                 )
@@ -10157,23 +10158,30 @@ private fun UnsavedTranslationPresetRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+            .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            translationPresetDisplayName(preset),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                translationPresetDisplayName(preset),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Button(onClick = onSave) {
+                Text(stringResource(R.string.settings_translation_preset_save))
+            }
+        }
         Text(
             translationPresetSummary(preset),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Button(onClick = onSave) {
-            Text(stringResource(R.string.settings_translation_preset_save))
-        }
     }
 }
 
@@ -10196,7 +10204,7 @@ private fun TranslationPresetRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, borderColor, RoundedCornerShape(8.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -10405,7 +10413,7 @@ private fun DbnetAdvancedSliderSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -10461,7 +10469,7 @@ internal fun SectionCard(
     onBoundsInWindow: ((top: Float, bottom: Float) -> Unit)? = null,
     helpText: String? = null,
     modifier: Modifier = Modifier,
-    contentPadding: androidx.compose.ui.unit.Dp = 16.dp,
+    contentPadding: androidx.compose.ui.unit.Dp = 18.dp,
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
     content: @Composable () -> Unit
 ) {
@@ -10474,7 +10482,8 @@ internal fun SectionCard(
             }
         }
     Card(
-        modifier = cardModifier,
+        modifier = cardModifier.apricotShadow(MaterialTheme.shapes.large, elevation = 3.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface
@@ -10487,7 +10496,7 @@ internal fun SectionCard(
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (title != null) {
                 Row(
@@ -10496,8 +10505,7 @@ internal fun SectionCard(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
@@ -10630,6 +10638,7 @@ private data class AppLanguageOption(
 private val APP_LANGUAGE_OPTIONS: List<AppLanguageOption> = listOf(
     AppLanguageOption("", R.string.settings_app_lang_follow_system),
     AppLanguageOption("zh-CN", R.string.settings_app_lang_zh),
+    AppLanguageOption("zh-TW", R.string.settings_app_lang_zh_tw),
     AppLanguageOption("en", R.string.settings_app_lang_en),
     AppLanguageOption("ar", R.string.settings_app_lang_ar),
     // 未来扩展：zh-TW（繁中）/ mn（蒙）/ ug（维）等只需在此追加
@@ -10753,8 +10762,9 @@ internal fun SwitchRow(
         SettingsSwitch(checked = checked, enabled = enabled, onChange = onChange)
         Text(
             text = label,
+            style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier
-                .padding(start = 12.dp)
+                .padding(start = 14.dp)
                 .weight(1f)
                 .alpha(if (enabled) 1f else 0.4f)
         )
@@ -10833,7 +10843,7 @@ internal fun SettingsLinkCell(
     ListItem(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(14.dp))
             .alpha(if (enabled) 1f else 0.38f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         headlineContent = {
@@ -10921,7 +10931,7 @@ private fun OpenAiPromptSettings(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(role = Role.Button) {
                 onAdvancedExpandedChange(!advancedExpanded)
             }
@@ -11233,8 +11243,8 @@ private fun OverlayFontChip(
         modifier = Modifier
             .height(36.dp)
             .widthIn(max = 180.dp)
-            .background(bg, RoundedCornerShape(8.dp))
-            .border(1.dp, border, RoundedCornerShape(8.dp))
+            .background(bg, RoundedCornerShape(14.dp))
+            .border(1.dp, border, RoundedCornerShape(14.dp))
             .pointerInput(label, selected) {
                 detectTapGestures(
                     onTap = { onClick() },
@@ -11644,7 +11654,7 @@ private fun VisualColorPickerRow(label: String, argb: Int, onChange: (Int) -> Un
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.Button) { pickerOpen = true }
             .padding(horizontal = 4.dp, vertical = 10.dp),
     ) {
@@ -11659,8 +11669,8 @@ private fun VisualColorPickerRow(label: String, argb: Int, onChange: (Int) -> Un
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(Color(argb), RoundedCornerShape(4.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                .background(Color(argb), RoundedCornerShape(8.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
         )
         Icon(
             imageVector = Icons.Default.Palette,
@@ -11709,7 +11719,7 @@ private fun VisualColorPickerDialog(
         ) {
             val dialogBounds = visualColorDialogBounds(maxWidth.value, maxHeight.value)
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
                 tonalElevation = 6.dp,
                 modifier = Modifier
                     .width(dialogBounds.widthDp.dp)
@@ -11737,8 +11747,8 @@ private fun VisualColorPickerDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(40.dp)
-                                .background(Color(previewArgb), RoundedCornerShape(4.dp))
-                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                                .background(Color(previewArgb), RoundedCornerShape(8.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
                         )
                         SaturationValuePicker(
                             state = state,
@@ -11827,7 +11837,7 @@ private fun SaturationValuePicker(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1.45f)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(8.dp))
             .pointerInput(state.hue, state.alpha) {
                 detectTapGestures { offset ->
                     updatePosition(
@@ -11927,7 +11937,7 @@ private fun VisualHueSlider(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(12.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(10.dp))
         ) {
             drawRect(brush = Brush.horizontalGradient(hueColors))
         }
@@ -12346,7 +12356,7 @@ private fun ArcMenuOrderEditor(
                     // 被拖项浮到最上层，避免后绘制的 Row 把它盖住
                     .zIndex(if (isDragged) 1f else 0f)
                     .graphicsLayer { translationY = translation }
-                    .background(bgColor, shape = RoundedCornerShape(8.dp))
+                    .background(bgColor, shape = RoundedCornerShape(14.dp))
                     .padding(horizontal = 12.dp)
                     .pointerInput(order, idx) {
                         detectDragGesturesAfterLongPress(

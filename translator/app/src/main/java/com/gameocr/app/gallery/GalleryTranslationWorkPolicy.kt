@@ -8,7 +8,9 @@ import java.io.IOException
 
 internal object GalleryTranslationWorkPolicy {
     fun creationErrorRes(settings: Settings): Int? =
-        if (settings.translatorEngine == TranslatorEngine.OPENAI && settings.apiKey.isBlank()) {
+        if (settings.translatorEngine == TranslatorEngine.OPENAI && settings.apiKey.isBlank() &&
+            !com.gameocr.app.translate.BuiltInGroqPolicy.applies(settings)
+        ) {
             R.string.err_openai_no_api_key
         } else null
 

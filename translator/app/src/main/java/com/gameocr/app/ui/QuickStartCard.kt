@@ -47,10 +47,17 @@ import androidx.compose.ui.unit.sp
 import com.gameocr.app.R
 import com.gameocr.app.data.FloatingSkill
 import com.gameocr.app.data.Languages
+import com.gameocr.app.data.MergeStrength
 import com.gameocr.app.data.LoopTriggerMode
 import com.gameocr.app.data.OcrEngineKind
+import com.gameocr.app.data.OpenAiProvider
 import com.gameocr.app.data.TranslatorEngine
+import com.gameocr.app.translate.BuiltInGroqPolicy
 import com.gameocr.app.data.Settings as AppSettings
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.BorderStroke
+import com.gameocr.app.ui.theme.apricotPillShadow
+import com.gameocr.app.ui.theme.apricotShadow
 
 /**
  * zlc fork: a simplified "pick a mode, pick languages, press Start" entry at the top of the home
@@ -58,10 +65,10 @@ import com.gameocr.app.data.Settings as AppSettings
  * translator engine), so everything it sets can still be fine-tuned in the full settings screen.
  */
 internal enum class QuickMode(val labelRes: Int, val descRes: Int, val badge: String, val color: Color) {
-    FULL(R.string.quick_mode_full, R.string.quick_mode_full_desc, "A", Color(0xFF16A34A)),
-    REGION(R.string.quick_mode_region, R.string.quick_mode_region_desc, "⛶", Color(0xFF2563EB)),
-    AUTO(R.string.quick_mode_auto, R.string.quick_mode_auto_desc, "∞", Color(0xFFF59E0B)),
-    INSTANT(R.string.quick_mode_instant, R.string.quick_mode_instant_desc, "⚡", Color(0xFF14B8A6)),
+    FULL(R.string.quick_mode_full, R.string.quick_mode_full_desc, "A", Color(0xFFF26B1D)),
+    REGION(R.string.quick_mode_region, R.string.quick_mode_region_desc, "⛶", Color(0xFFB5561C)),
+    AUTO(R.string.quick_mode_auto, R.string.quick_mode_auto_desc, "∞", Color(0xFFE08A1E)),
+    INSTANT(R.string.quick_mode_instant, R.string.quick_mode_instant_desc, "⚡", Color(0xFFD9483B)),
 }
 
 internal fun quickModeOf(skill: FloatingSkill, loopTrigger: LoopTriggerMode): QuickMode = when (skill) {
@@ -99,16 +106,26 @@ internal fun quickEngineOf(engine: TranslatorEngine): QuickEngine? = when (engin
 
 /** The on-device engine needs a concrete source language, so "auto" falls back to English. */
 internal fun applyQuickEngine(settings: AppSettings, engine: QuickEngine): AppSettings = when (engine) {
-    QuickEngine.OFFLINE -> applyQuickOcr(
+    QuickEngine.OFFLINE -> applyQuickReading(
         settings.copy(
             translatorEngine = TranslatorEngine.GOOGLE_ML_KIT,
             sourceLang = quickOfflineSource(settings.sourceLang, settings.targetLang),
         )
     )
-    QuickEngine.ONLINE -> settings.copy(translatorEngine = TranslatorEngine.GOOGLE)
+    QuickEngine.ONLINE -> applyQuickReading(settings.copy(translatorEngine = TranslatorEngine.GOOGLE))
     QuickEngine.LLM ->
         if (settings.translatorEngine == TranslatorEngine.ANTHROPIC) {
             settings
+        } else if (settings.apiKey.isBlank() && BuiltInGroqPolicy.available()) {
+            // zlc fork: no key of the user's own, so use the built-in Groq key.
+            settings.copy(
+                translatorEngine = TranslatorEngine.OPENAI,
+                openAiProvider = OpenAiProvider.CUSTOM,
+                baseUrl = BuiltInGroqPolicy.BASE_URL,
+                model = if (settings.baseUrl.contains("api.groq.com", ignoreCase = true) &&
+                    settings.model.isNotBlank()
+                ) settings.model else BuiltInGroqPolicy.PREFERRED_MODELS.first(),
+            )
         } else {
             settings.copy(translatorEngine = TranslatorEngine.OPENAI)
         }
@@ -138,6 +155,18 @@ internal fun applyQuickOcr(settings: AppSettings): AppSettings {
     return if (wanted == settings.ocrEngine) settings else settings.copy(ocrEngine = wanted)
 }
 
+/**
+ * zlc fork: ML Kit returns one box per printed line, and with "merge adjacent text" off every line
+ * was translated on its own, so a sentence wrapped over two lines came back as two broken halves.
+ * Turn merging on (standard strength) so a paragraph is translated as one piece. A user who already
+ * enabled merging keeps their own strength; other OCR engines are left alone.
+ */
+internal fun applyQuickReading(settings: AppSettings): AppSettings {
+    val withOcr = applyQuickOcr(settings)
+    if (withOcr.ocrEngine !in QUICK_MLKIT_ENGINES || withOcr.mergeAdjacentBlocks) return withOcr
+    return withOcr.copy(mergeAdjacentBlocks = true, mergeStrength = MergeStrength.STANDARD)
+}
+
 private val QUICK_MLKIT_ENGINES = setOf(
     OcrEngineKind.ML_KIT_AUTO,
     OcrEngineKind.ML_KIT_LATIN,
@@ -152,7 +181,7 @@ internal fun quickLlmKeyMissing(settings: AppSettings): Boolean =
     if (settings.translatorEngine == TranslatorEngine.ANTHROPIC) {
         settings.anthropicApiKey.isBlank()
     } else {
-        settings.apiKey.isBlank()
+        settings.apiKey.isBlank() && !BuiltInGroqPolicy.applies(settings)
     }
 
 internal fun quickOfflineSource(sourceLang: String, targetLang: String): String {
@@ -182,37 +211,43 @@ internal fun QuickStartCard(
     val engine = quickEngineOf(s.translatorEngine)
     val offline = engine == QuickEngine.OFFLINE
     var modeMenuOpen by remember { mutableStateOf(false) }
+    var engineMenuOpen by remember { mutableStateOf(false) }
 
     Card(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .apricotShadow(MaterialTheme.shapes.large)
+            .fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Language pair: source -> target
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 QuickLanguageBubble(
-                    code = s.sourceLang,
+                    modifier = Modifier.weight(1f),
                     name = Languages.nameOf(context, s.sourceLang),
                     codes = QUICK_LANGUAGE_CODES.filter { code ->
                         !code.equals(s.targetLang, ignoreCase = true) && !(offline && code == "auto")
                     },
-                    onPick = { picked -> onUpdate { applyQuickOcr(it.copy(sourceLang = picked)) } },
+                    onPick = { picked -> onUpdate { applyQuickReading(it.copy(sourceLang = picked)) } },
                 )
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.primary,
                 )
                 QuickLanguageBubble(
-                    code = s.targetLang,
+                    modifier = Modifier.weight(1f),
                     name = Languages.nameOf(context, s.targetLang),
                     codes = QUICK_LANGUAGE_CODES.filter { code ->
                         code != "auto" && !code.equals(s.sourceLang, ignoreCase = true)
@@ -221,51 +256,24 @@ internal fun QuickStartCard(
                 )
             }
 
-            // Translator engine
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    QuickEngine.entries.forEach { option ->
-                        QuickEngineChip(
-                            label = stringResource(option.labelRes),
-                            selected = option == engine,
-                            onClick = { onUpdate { applyQuickEngine(it, option) } },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-                if (engine == QuickEngine.OFFLINE) {
-                    Text(
-                        text = stringResource(R.string.quick_engine_offline_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-                if (engine == QuickEngine.LLM && quickLlmKeyMissing(s)) {
-                    TextButton(onClick = onOpenSettings) {
-                        Text(stringResource(R.string.quick_open_settings))
-                    }
-                }
-            }
-
             // Mode dropdown + Start
-            Row(
-                modifier = Modifier.fillMaxWidth().height(60.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Box(modifier = Modifier.weight(1f)) {
+                Box(modifier = Modifier.fillMaxWidth()) {
                     Surface(
+                        onClick = { modeMenuOpen = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(60.dp)
-                            .clip(RoundedCornerShape(topStart = 30.dp, bottomStart = 30.dp))
-                            .clickable { modeMenuOpen = true },
-                        color = MaterialTheme.colorScheme.surface,
+                            .height(52.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp),
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             QuickModeBadge(mode)
@@ -303,14 +311,17 @@ internal fun QuickStartCard(
                         onStop
                     } else {
                         {
-                            onUpdate(::applyQuickOcr)
+                            onUpdate(::applyQuickReading)
                             onStart()
                         }
                     },
-                    modifier = Modifier.weight(1f).height(60.dp),
-                    shape = RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp),
+                    modifier = Modifier.fillMaxWidth().height(54.dp).apricotPillShadow(enabled = !serviceRunning),
+                    shape = CircleShape,
                     colors = if (serviceRunning) {
-                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.inverseSurface,
+                            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                        )
                     } else {
                         ButtonDefaults.buttonColors()
                     },
@@ -319,9 +330,70 @@ internal fun QuickStartCard(
                         text = stringResource(
                             if (serviceRunning) R.string.quick_stop else R.string.quick_start
                         ),
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
+                }
+            }
+            // Translator engine: one small line instead of three buttons (zlc fork, simpler home).
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box {
+                    TextButton(onClick = { engineMenuOpen = true }) {
+                        Text(
+                            text = stringResource(
+                                R.string.quick_engine_line,
+                                engine?.let { stringResource(it.labelRes) }
+                                    ?: stringResource(R.string.quick_engine_custom),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            Icons.Filled.ArrowDropDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    DropdownMenu(expanded = engineMenuOpen, onDismissRequest = { engineMenuOpen = false }) {
+                        QuickEngine.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(
+                                            stringResource(option.labelRes),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = if (option == engine) FontWeight.Bold else FontWeight.Normal,
+                                        )
+                                        Text(
+                                            stringResource(option.hintRes),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    engineMenuOpen = false
+                                    onUpdate { applyQuickEngine(it, option) }
+                                },
+                            )
+                        }
+                    }
+                }
+                if (engine == QuickEngine.OFFLINE) {
+                    Text(
+                        text = stringResource(R.string.quick_engine_offline_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (engine == QuickEngine.LLM && quickLlmKeyMissing(s)) {
+                    TextButton(onClick = onOpenSettings) {
+                        Text(stringResource(R.string.quick_open_settings))
+                    }
                 }
             }
         }
@@ -331,7 +403,7 @@ internal fun QuickStartCard(
 @Composable
 private fun QuickModeBadge(mode: QuickMode) {
     Box(
-        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(mode.color),
+        modifier = Modifier.size(30.dp).clip(CircleShape).background(mode.color),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = mode.badge, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -339,58 +411,36 @@ private fun QuickModeBadge(mode: QuickMode) {
 }
 
 @Composable
-private fun QuickEngineChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick),
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-        contentColor = if (selected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
 private fun QuickLanguageBubble(
-    code: String,
     name: String,
     codes: List<String>,
     onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box {
-            Box(
-                modifier = Modifier
-                    .size(84.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { open = true },
-                contentAlignment = Alignment.Center,
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth()) {
+            Surface(
+                onClick = { open = true },
+                modifier = Modifier.fillMaxWidth().height(76.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
-                Text(
-                    text = code.uppercase(),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(start = 14.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = name,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+                }
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 codes.forEach { option ->
@@ -404,15 +454,5 @@ private fun QuickLanguageBubble(
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = name,
-            modifier = Modifier.width(110.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

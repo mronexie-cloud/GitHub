@@ -77,7 +77,7 @@ internal fun CatalystAlertDialog(
                     .widthIn(max = 560.dp)
                     .heightIn(max = maxHeight)
                     .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = surfaceColor,
                 contentColor = textColor,
                 border = BorderStroke(1.dp, borderColor),
@@ -100,7 +100,7 @@ internal fun CatalystAlertDialog(
                         CompositionLocalProvider(LocalContentColor provides textColor) {
                             ProvideTextStyle(
                                 MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontWeight = FontWeight.Bold,
                                 )
                             ) {
                                 Box(

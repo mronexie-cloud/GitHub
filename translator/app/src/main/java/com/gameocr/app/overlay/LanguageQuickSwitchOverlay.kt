@@ -541,7 +541,7 @@ class LanguageQuickSwitchOverlay(context: Context) {
     }
 
     private fun themeAccentColor(theme: OverlayTheme, s: Settings): Int = when (theme) {
-        OverlayTheme.CLASSIC_DARK -> 0xFF90CAF9.toInt()
+        OverlayTheme.CLASSIC_DARK -> 0xFFFFB07A.toInt()
         OverlayTheme.AMBER_GOLD -> 0xFFB8860B.toInt()
         OverlayTheme.PAPER_LIGHT -> 0xFFB68850.toInt()
         OverlayTheme.FROST_GLASS -> 0xFF60A5FA.toInt()

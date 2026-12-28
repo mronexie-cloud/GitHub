@@ -90,7 +90,8 @@ class MlKitOnDeviceTranslator @Inject constructor(
     override val prefersBatch: Boolean = true
 
     override suspend fun translate(source: String, settings: Settings): String? {
-        val text = source.trim()
+        // zlc fork: translate whole sentences, not the halves of a line-wrapped sentence.
+        val text = WrappedLineJoinPolicy.join(source.trim())
         if (text.isEmpty()) return null
 
         // Resolve both sides before reading the cache so an old cached AUTO result can never make

@@ -98,7 +98,7 @@ internal fun swipeHorizontalGuideFrame(progress: Float): SwipeHorizontalGuideFra
 
 /** Keeps all discovery arrows, trails, and touch rings on the app's established guide blue. */
 @Suppress("UNUSED_PARAMETER")
-internal fun swipeUpGuideAccent(themePrimary: Color): Color = GUIDE_ACCENT_BLUE
+internal fun swipeUpGuideAccent(themePrimary: Color): Color = GUIDE_ACCENT_TANGERINE
 
 internal data class SwipeUpGuideGeometry(
     val restingTop: Float,
@@ -397,6 +397,6 @@ private const val HORIZONTAL_GUIDE_VIEWBOX_WIDTH = 200f
 private const val HORIZONTAL_GUIDE_VIEWBOX_HEIGHT = 84f
 private const val HAND_WIDTH = 62f
 private const val HORIZONTAL_HAND_TRAVEL = 66f
-private val GUIDE_ACCENT_BLUE = Color(0xFF1976D2)
-private val GUIDE_HAND_OUTLINE = Color(0xFF101318)
+private val GUIDE_ACCENT_TANGERINE = Color(0xFFF26B1D)
+private val GUIDE_HAND_OUTLINE = Color(0xFF2F2B28)
 private val GUIDE_HAND_FILL = Color.White

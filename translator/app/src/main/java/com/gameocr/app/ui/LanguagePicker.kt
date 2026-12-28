@@ -102,7 +102,7 @@ fun LanguagePicker(
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(14.dp)
             )
             .padding(horizontal = 1.dp)
             .clickable { expanded = true }
@@ -362,7 +362,7 @@ fun <T : Enum<T>> EnumLanguagePicker(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp))
             .padding(horizontal = 1.dp)
             .clickable { expanded = true }
             .padding(horizontal = 12.dp, vertical = 12.dp),

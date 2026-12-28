@@ -431,14 +431,14 @@ class OverlayManager(
         val container = FrameLayout(context).apply {
             background = GradientDrawable().apply {
                 cornerRadius = 999f
-                setColor(0xC0000000.toInt())
+                setColor(0xF02A2420.toInt())
             }
             setPadding(pad, pad, pad, pad)
         }
         val pb = android.widget.ProgressBar(context).apply {
             // indeterminate 默认转圈
             isIndeterminate = true
-            indeterminateTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(0xFFFF9A5A.toInt())
         }
         val pbLp = FrameLayout.LayoutParams(size, size)
         container.addView(pb, pbLp)
@@ -491,8 +491,8 @@ class OverlayManager(
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             background = GradientDrawable().apply {
-                cornerRadius = 12f
-                setColor(0xF0B71C1C.toInt())
+                cornerRadius = 18f * density
+                setColor(0xF0B23A22.toInt())
             }
             setPadding(padH, padV, padH, padV)
             addView(tv)
@@ -556,7 +556,7 @@ class OverlayManager(
         val circle = FrameLayout(context).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(0xE6303030.toInt())
+                setColor(0xF02A2420.toInt())
             }
             addView(
                 countText,
@@ -639,8 +639,8 @@ class OverlayManager(
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             background = GradientDrawable().apply {
-                cornerRadius = 12f
-                setColor(0xE6303030.toInt()) // 深灰半透明（区别于 error 的红色）
+                cornerRadius = 18f * density
+                setColor(0xF02A2420.toInt()) // 深灰半透明（区别于 error 的红色）
             }
             setPadding(padH, padV, padH, padV)
             addView(tv)

@@ -41,10 +41,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.gameocr.app.ui.theme.ApricotScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.gameocr.app.ui.theme.ApricotTopAppBar as TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,6 +77,7 @@ import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
+import com.gameocr.app.ui.theme.ApricotEmptyText
 
 /**
  * 运行日志页：倒序显示 [LogRepository.entries]。
@@ -227,7 +228,7 @@ fun LogScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    ApricotEmptyText(
                         stringResource(if (entries.isEmpty()) R.string.log_empty_no_logs else R.string.log_empty_no_match),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -398,7 +399,7 @@ private fun LogCard(
     var expandedImagePath by remember(e.imagePath) { mutableStateOf<String?>(null) }
     val levelColor = when (e.level) {
         LogRepository.Level.ERROR -> MaterialTheme.colorScheme.error
-        LogRepository.Level.WARN -> Color(0xFFE6A23C)
+        LogRepository.Level.WARN -> HomeStatusColors.warn()
         LogRepository.Level.INFO -> MaterialTheme.colorScheme.primary
     }
     val categoryLabel = stringResource(
@@ -436,7 +437,7 @@ private fun LogCard(
                     modifier = Modifier
                         .background(
                             levelColor.copy(alpha = 0.18f),
-                            shape = RoundedCornerShape(4.dp)
+                            shape = RoundedCornerShape(8.dp)
                         )
                         .padding(horizontal = 6.dp, vertical = 1.dp)
                 ) {

@@ -283,7 +283,7 @@ class RegionPickerOverlay(private val context: Context) {
     ): LinearLayout {
         val bg = GradientDrawable().apply {
             cornerRadius = dp(28).toFloat()
-            setColor(0xCC222222.toInt())
+            setColor(0xF02A2420.toInt())
         }
         return LinearLayout(viewContext).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -299,10 +299,10 @@ class RegionPickerOverlay(private val context: Context) {
         return Button(viewContext).apply {
             this.text = text
             isAllCaps = false
-            setTextColor(if (primary) Color.WHITE else 0xFFE0E0E0.toInt())
+            setTextColor(if (primary) Color.WHITE else 0xFFF6EEE5.toInt())
             val bg = GradientDrawable().apply {
                 cornerRadius = dp(20).toFloat()
-                setColor(if (primary) 0xFF1976D2.toInt() else 0xFF424242.toInt())
+                setColor(if (primary) 0xFFF26B1D.toInt() else 0xFF453B34.toInt())
             }
             background = bg
             minWidth = dp(72)

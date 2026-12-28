@@ -70,7 +70,7 @@ internal fun AutoOcrLanguageTile(
         Surface(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(22.dp),
             color = colors.surface,
             contentColor = colors.onSurface,
             border = BorderStroke(1.dp, colors.outlineVariant),
@@ -127,7 +127,7 @@ internal fun AutoOcrAddLanguageTile(onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         color = colors.background,
     ) {
         Column(

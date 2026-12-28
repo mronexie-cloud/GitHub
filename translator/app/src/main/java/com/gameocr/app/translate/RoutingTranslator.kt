@@ -44,6 +44,7 @@ class RoutingTranslator @Inject constructor(
     private val translationMemory: TranslationMemoryService,
     private val performanceDiagnostics: RuntimePerformanceDiagnostics,
     private val recentSourceText: RecentSourceText,
+    private val builtInGroq: BuiltInGroqResolver,
 ) : Translator {
     override suspend fun translate(source: String, settings: Settings): String? {
         recentSourceText.record(listOf(source))
@@ -359,6 +360,8 @@ class RoutingTranslator @Inject constructor(
     }
 
     private suspend fun localModelSnapshot(settings: Settings): Settings {
+        // zlc fork: the built-in Groq key for the large-model engine (see BuiltInGroq.kt).
+        if (BuiltInGroqPolicy.applies(settings)) return builtInGroq.resolve(settings)
         val kind = when (settings.translatorEngine) {
             TranslatorEngine.LOCAL_SAKURA -> LlmModelKind.SAKURA_1_5B_Q4
             TranslatorEngine.LOCAL_HY_MT2 -> LlmModelKind.HY_MT2_1_8B_Q4_K_M

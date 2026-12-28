@@ -46,6 +46,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.gameocr.app.R
 import com.gameocr.app.data.Languages
 import com.gameocr.app.translate.TranslationMemoryEntity
+import com.gameocr.app.ui.theme.ApricotEmptyText
 
 @Composable
 internal fun TranslationMemoryPane(
@@ -70,7 +71,7 @@ internal fun TranslationMemoryPane(
             item(key = "memory-master") { masterSwitch() }
             if (visibleEntries.isEmpty()) {
                 item {
-                    Text(
+                    ApricotEmptyText(
                         text = stringResource(
                             if (entries.isEmpty()) {
                                 R.string.translation_memory_empty
@@ -130,7 +131,7 @@ private fun TranslationMemoryCard(
     val targetLanguage = Languages.nameOf(context, entry.targetLang)
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -209,7 +210,7 @@ private fun TranslationMemoryEditor(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(16.dp),
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shadowElevation = 8.dp,
@@ -292,7 +293,7 @@ private fun TranslationMemoryDeleteDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shadowElevation = 8.dp,

@@ -34,7 +34,9 @@ class GoogleTranslator @Inject constructor(
 ) : Translator {
 
     override suspend fun translate(source: String, settings: Settings): String? {
-        val trimmed = source.trim()
+        // zlc fork: glue lines that OCR split mid-sentence back together, so Google translates
+        // whole sentences instead of fragments.
+        val trimmed = WrappedLineJoinPolicy.join(source.trim())
         if (trimmed.isEmpty()) return null
 
         val from = mapLang(settings.sourceLang)
