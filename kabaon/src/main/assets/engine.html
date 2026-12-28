@@ -1,0 +1,116 @@
+<!doctype html><meta charset="utf-8"><title>engine</title>
+<script src="billimport.js"></script>
+<script>
+"use strict";
+/* Bill-reading engine for the native app. No screen: the app sends files in, this reads them with the
+   same code as the web version (CSV, Excel, PDF with pdf.js, screenshots through the app's ML Kit) and
+   sends the rows back. Nothing leaves the phone. */
+const N = window.N;
+const say = m => { try{ N.progress(m); }catch(e){} };
+const loaded = {};
+function loadScript(src){ if(loaded[src]) return loaded[src]; return loaded[src]=new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("載入失敗 "+src)); document.head.appendChild(s); }); }
+function b64ToU8(b){ const s=atob(b); const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+let seq=0; const uid=()=>Date.now().toString(36)+(seq++).toString(36);
+
+const waits={};
+window.__pw=(id,v)=>{ const c=waits[id]; delete waits[id]; if(c) c(v); };
+function askPassword(name, again){ return new Promise((res,rej)=>{ const id=uid(); waits[id]=v=> v==null ? rej(new Error("cancel")) : res(v); N.askPassword(id, name, !!again); }); }
+window.__ocrDone=(id,json,err)=>{ const c=waits[id]; delete waits[id]; if(c) c(json?JSON.parse(json):null, err); };
+function ocrCanvas(cv){ const b64=cv.toDataURL("image/jpeg",.92).split(",")[1], id=uid();
+  return new Promise((res,rej)=>{ const t=setTimeout(()=>{ delete waits[id]; rej(new Error("辨識逾時")); },90000);
+    waits[id]=(lines,err)=>{ clearTimeout(t); lines?res(lines):rej(new Error(err||"辨識失敗")); }; N.ocr(id,b64); }); }
+
+class AssetCMapFactory{ constructor(o){} async fetch({name}){ const b=N.readAsset("pdf/cmaps/"+name+".bcmap"); if(!b) throw new Error("cmap "+name); return {cMapData:b64ToU8(b), compressionType:1}; } }
+
+async function readPdf(f, tag, addText){
+  say("正在打開 PDF"+tag+"…");
+  await loadScript("pdf/pdf.min.js"); await loadScript("pdf/pdf.worker.min.js");
+  const lib=window.pdfjsLib; let pw=undefined, doc=null, tries=0;
+  while(!doc){
+    try{ doc = await lib.getDocument({data:f.u8.slice(), password:pw, cMapUrl:"pdf/cmaps/", cMapPacked:true, CMapReaderFactory:AssetCMapFactory, isEvalSupported:false, useSystemFonts:true}).promise; }
+    catch(e){ if(e && e.name==="PasswordException"){ pw = await askPassword(f.name, tries++>0); say("正在打開 PDF"+tag+"…"); } else throw e; }
+  }
+  let rows=[], scanned=[];
+  for(let p=1;p<=doc.numPages;p++){
+    say(`正在讀取 PDF 第 ${p}/${doc.numPages} 頁${tag}…`);
+    const page=await doc.getPage(p); const vp=page.getViewport({scale:1});
+    const tc=await page.getTextContent();
+    const items=tc.items.filter(it=>it.str && it.str.trim()).map(it=>({t:it.str, x:it.transform[4], y:vp.height-it.transform[5], w:it.width, h:Math.abs(it.transform[3])||10}));
+    if(items.length<5){ scanned.push(page); continue; }
+    const lines=BI.groupLines(items); addText(lines.map(l=>l.text).join("\n"));
+    rows=rows.concat(BI.linesToRows(lines,{positiveIsExpense:BI.looksLikeCreditBill(lines.map(l=>l.text).join(" "))}));
+  }
+  for(let i=0;i<scanned.length;i++){
+    say(`正在辨識掃描頁 ${i+1}/${scanned.length}${tag}…`);
+    const page=scanned[i], vp=page.getViewport({scale:2});
+    const cv=document.createElement("canvas"); cv.width=vp.width; cv.height=vp.height;
+    await page.render({canvasContext:cv.getContext("2d"), viewport:vp}).promise;
+    const lines=await ocrCanvas(cv); addText(lines.map(l=>l.t).join("\n"));
+    rows=rows.concat(rowsFromOcr(lines, cv.height));
+  }
+  return rows;
+}
+function rowsFromOcr(lines, h){
+  const a = BI.parseShot(lines, today(), h);
+  const b = BI.linesToRows(BI.groupLines(lines.map(l=>({t:l.t, x:l.x, y:l.y+l.h/2, w:l.w, h:l.h}))), {});
+  const best = b.length > a.length ? b : a; best.forEach(r=>r.fromShot=true); return best;
+}
+async function readImage(f, tag, addText){
+  say("正在辨識截圖"+tag+"…");
+  const url=URL.createObjectURL(new Blob([f.u8]));
+  const im=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error("圖片打不開（HEIC 請先轉成 JPG 或改用截圖）")); i.src=url; });
+  let W=im.naturalWidth, H=im.naturalHeight; const k = W>1440 ? 1440/W : 1; W=Math.round(W*k); H=Math.round(H*k);
+  const PIECE=2600, OVER=220; let all=[];
+  for(let y0=0; y0<H; y0+=PIECE-OVER){
+    const h=Math.min(PIECE, H-y0);
+    const cv=document.createElement("canvas"); cv.width=W; cv.height=h;
+    cv.getContext("2d").drawImage(im, 0, y0/k, W/k, h/k, 0, 0, W, h);
+    const lines=await ocrCanvas(cv);
+    lines.forEach(l=>{ l.y+=y0; if(!all.some(o=>o.t===l.t && Math.abs(o.y-l.y)<20 && Math.abs(o.x-l.x)<20)) all.push(l); });
+    if(y0+h>=H) break;
+  }
+  URL.revokeObjectURL(url); addText(all.map(l=>l.t).join("\n"));
+  return rowsFromOcr(all, H);
+}
+
+window.E = {
+  /* names: file names in order; the bytes of file i come from N.file(i) */
+  async run(names){
+    const rows=[], notes=[]; let text="", credit=false;
+    try{
+      for(let fi=0; fi<names.length; fi++){
+        const name=names[fi], b=N.file(fi); if(!b){ notes.push(`「${name}」讀不出來`); continue; }
+        const f={name, u8:b64ToU8(b)}, kind=BI.sniff(f.name, f.u8), tag=names.length>1?`（${fi+1}/${names.length}）`:"";
+        try{
+          let got=[];
+          if(kind==="sheet" || kind==="text"){
+            say("正在讀取表格"+tag+"…"); let tables=[];
+            if(kind==="text"){ const t=BI.decodeText(f.u8); text+=t+"\n"; tables=[BI.parseHTMLTable(t) || BI.parseCSV(t)]; }
+            else { await loadScript("xlsx.full.min.js");
+              const wb=XLSX.read(f.u8,{type:"array", cellDates:true, codepage:936});
+              tables=wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1, raw:true, defval:""}));
+              tables.forEach(t=>{ text+=t.slice(0,15).map(r=>r.join(" ")).join("\n")+"\n"; }); }
+            credit = credit || BI.looksLikeCreditBill(text);
+            for(const t of tables){ const r=BI.tableToRows(t,{positiveIsExpense:credit}); if(r && r.rows.length) got=got.concat(r.rows); }
+            if(!got.length) notes.push(`「${f.name}」裡沒有找到交易明細（要有日期和金額欄）`);
+          } else if(kind==="pdf"){
+            got = await readPdf(f, tag, t=>{ text+=t+"\n"; }); credit = credit || BI.looksLikeCreditBill(text);
+            if(!got.length) notes.push(`「${f.name}」裡沒有找到交易明細`);
+          } else if(kind==="image"){
+            got = await readImage(f, tag, t=>{ text+=t+"\n"; });
+            if(!got.length) notes.push(`「${f.name}」沒有辨識出賬單`);
+          } else notes.push(`「${f.name}」不是支援的檔案`);
+          got.forEach(r=>{ r.src=f.name; }); rows.push(...got);
+        }catch(e){ if(e && e.message==="cancel") throw e; notes.push(`「${f.name}」讀取失敗：${e && e.message || e}`); }
+      }
+    }catch(e){ N.done(JSON.stringify({cancel:true})); return; }
+    const seen=new Set(), uniq=[];
+    rows.forEach(r=>{ const k=r.date+"|"+r.amt+"|"+r.kind+"|"+r.desc; if(r.fromShot && seen.has(k)) return; seen.add(k); uniq.push(r); });
+    uniq.forEach(r=>{ r.cat = BI.guessCat(r.desc, r.kind); });
+    uniq.sort((a,b)=>b.date.localeCompare(a.date));
+    N.done(JSON.stringify({rows:uniq.map(r=>({date:r.date, amt:r.amt, kind:r.kind, desc:r.desc||"", cat:r.cat})), notes, l4:BI.findLast4(text)}));
+  },
+  cat(desc, kind){ return BI.guessCat(desc, kind); },
+};
+</script>

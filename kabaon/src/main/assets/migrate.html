@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>migrate</title>
+<script>
+/* Runs once in the native app: reads what the old version (a web page inside this same app) kept in its
+   storage, and hands it to the app. It only reads; the old copy is left where it was. */
+try{ N.got(localStorage.getItem("kabao.v1") || ""); }catch(e){ N.got(""); }
+</script>

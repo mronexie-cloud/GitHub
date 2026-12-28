@@ -1,0 +1,2436 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>卡包記賬</title>
+<meta name="theme-color" content="#DCE5EB">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="卡包記賬">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --text:#111114; --sub:#6E6E76; --muted:#A3A3AA; --line:#E5E5EA;
+  --green:#1FA35B; --red:#E5484D; --blue:#0A84FF; --orange:#F59E0B;
+  --radius:18px; --tabh:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,"SF Pro Text","PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body{overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.money small{font-size:.55em;color:var(--muted);font-weight:500;margin-left:1px}
+.view{position:absolute;inset:0 0 var(--tabh) 0;overflow-y:auto;overflow-x:hidden;padding:env(safe-area-inset-top) 0 24px;
+  -webkit-overflow-scrolling:touch;display:none}
+.view.on{display:block;animation:fade .25s ease}
+.view.on.fromR{animation:inR .32s cubic-bezier(.2,.8,.2,1)}
+.view.on.fromL{animation:inL .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes inR{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:none}}
+@keyframes inL{from{opacity:0;transform:translate3d(-28px,0,0)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 8px}
+.hd h1{font-size:30px;font-weight:800;letter-spacing:.5px}
+.hd .acts{display:flex;gap:8px}
+.ib{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ib svg{width:19px;height:19px;stroke:#333;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec{margin:14px 16px 0;background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.sec-t{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:16px;margin-bottom:10px}
+.sec-t span{font-size:13px;color:var(--sub);font-weight:500}
+.hint{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* ===== tab bar ===== */
+.tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
+  display:flex;background:rgba(249,249,251,.97);border-top:.5px solid rgba(0,0,0,.1);z-index:20}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#8E8E93}
+.tabs svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:#111}
+.fab{position:fixed;right:20px;bottom:calc(var(--tabh) + 18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
+  background:#111;color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.25);z-index:19;transition:transform .15s}
+.fab:active{transform:scale(.92)}
+.fab svg{width:26px;height:26px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round}
+
+/* ===== home ring ===== */
+.ringbox{position:relative;width:min(86vw,340px);aspect-ratio:1;margin:6px auto 0}
+.ringbox svg{width:100%;height:100%}
+.ringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.ringc .lab{display:flex;align-items:center;gap:6px;font-size:14px;color:#333;pointer-events:auto}
+.ringc .lab i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.ringc .big{font-size:34px;font-weight:700;margin:8px 0 4px}
+.ringc .pct{font-size:15px;color:#333;font-weight:600}
+.eye{width:24px;height:24px;display:grid;place-items:center;pointer-events:auto}
+.eye svg{width:18px;height:18px;stroke:#999;fill:none;stroke-width:1.8}
+.totals{display:flex;gap:10px;margin:4px 16px 0}
+.totals .t{flex:1;background:#fff;border-radius:16px;padding:12px 14px}
+.totals .t .k{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.totals .t .k b{width:7px;height:7px;border-radius:50%;display:inline-block}
+.totals .t .v{font-size:19px;font-weight:700;margin-top:4px}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 2px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+.pill i{width:10px;height:10px;border-radius:3px}
+.pill.on{background:#111;color:#fff}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:.5px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .mid{flex:1;min-width:0}
+.row .t1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t2{font-size:12px;color:var(--muted);margin-top:2px}
+.row .amt{font-size:16px;font-weight:600;text-align:right;white-space:nowrap}
+.mini{width:52px;height:33px;border-radius:6px;flex:none;position:relative;overflow:hidden;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.mini::after{content:"";position:absolute;left:6px;top:11px;width:10px;height:8px;border-radius:2px;background:linear-gradient(135deg,#f4dd9b,#c9a24f)}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:#F2F2F7;color:#555;font-weight:600}
+.badge.warn{background:#FFF1E0;color:#C2410C}
+.badge.bad{background:#FDE8E8;color:#C81E1E}
+
+/* ===== wallet stack ===== */
+.tools{display:flex;gap:8px;padding:4px 16px 0;align-items:center}
+.search{flex:1;display:flex;align-items:center;gap:6px;background:#E4E4E9;border-radius:12px;padding:0 10px;height:38px}
+.search svg{width:16px;height:16px;stroke:#8E8E93;fill:none;stroke-width:2}
+.search input{border:0;background:none;outline:0;flex:1;font-size:15px}
+.seg{display:flex;background:#E4E4E9;border-radius:10px;padding:2px;gap:2px}
+.seg button{flex:1;padding:7px 10px;border-radius:8px;font-size:13px;font-weight:600;color:#444;white-space:nowrap}
+.seg button.on{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.segwrap{padding:10px 16px 0}
+.stack{position:relative;margin:14px 16px 0;transition:height .45s cubic-bezier(.2,.8,.2,1)}
+.stack{perspective:1200px}
+.bc{position:absolute;left:0;right:0;top:0;transform-origin:50% 0;aspect-ratio:1.586;border-radius:16px;overflow:hidden;color:#fff;backface-visibility:hidden;contain:layout style;
+  box-shadow:0 -1px 0 rgba(255,255,255,.25) inset,0 6px 18px rgba(0,0,0,.22);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;
+  will-change:transform;padding:16px 18px}
+.bc::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 85% -10%,rgba(255,255,255,.35),transparent 55%),
+  linear-gradient(115deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);pointer-events:none}
+.bc .pat{position:absolute;inset:0;opacity:.18;pointer-events:none}
+.bc .top{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bc .bank{font-size:18px;font-weight:800;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc .prod{font-size:12px;opacity:.85;margin-top:2px;letter-spacing:1px}
+.bc .tail{font-size:15px;font-weight:700;letter-spacing:2px;opacity:.95;white-space:nowrap}
+.bc .chip{position:absolute;left:20px;top:42%;width:40px;height:30px;border-radius:6px;
+  background:linear-gradient(135deg,#f7e7b4,#caa24c 55%,#f2d98d);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.bc .chip::before{content:"";position:absolute;inset:6px 12px;border:1px solid rgba(0,0,0,.2);border-radius:3px}
+.bc .nfc{position:absolute;left:68px;top:44%;width:22px;height:22px;opacity:.8}
+.bc .nfc svg{width:100%;height:100%;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+.bc .no{position:absolute;left:20px;bottom:44px;font-size:17px;letter-spacing:3px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.bc .foot{position:absolute;left:20px;right:18px;bottom:14px;display:flex;justify-content:space-between;align-items:flex-end}
+.bc .kind{font-size:12px;opacity:.85;letter-spacing:1px}
+.bc .net{font-size:14px;font-weight:800;font-style:italic;letter-spacing:.5px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.18)}
+.bc.light{color:#222}
+.bc::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .18s;pointer-events:none;will-change:opacity}
+.bc.press::after{opacity:.08;transition:opacity .05s}
+.bc .sheen{position:absolute;left:0;top:-50%;width:34%;height:200%;pointer-events:none;z-index:3;display:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.1) 30%,rgba(255,255,255,.34) 50%,rgba(255,255,255,.1) 70%,transparent);
+  transform:translate3d(-130%,0,0) rotate(18deg)}
+.bc.fx .sheen{display:block}
+.bc.fx .sheen{will-change:transform}
+.bc .back{position:absolute;inset:0;z-index:4;opacity:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(160deg,#3a3a40,#1c1c20)}
+.bc .back b{position:absolute;left:0;right:0;top:16%;height:19%;background:#0d0d0f}
+.bc .back s{position:absolute;right:8%;top:47%;width:52%;height:14%;border-radius:3px;
+  background:repeating-linear-gradient(135deg,#eee 0 6px,#d9d9de 6px 12px)}
+.bc.tilting{transition:none!important}
+#stack .bc.opened{touch-action:none}
+.ov .stage{perspective:1500px}
+.bc.light .nfc svg{stroke:#444}
+.bc.light .net{background:rgba(0,0,0,.08)}
+.tile{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;font-size:22px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.tile .bdg{color:#fff;font-weight:800;letter-spacing:-.3px;text-shadow:0 1px 1px rgba(0,0,0,.15)}
+.tile.lt .bdg{color:#222}
+.tile.sm .bdg{font-size:8px!important}
+.provs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;padding:6px 10px 12px}
+.provs button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:#444;line-height:1.2;text-align:center;padding:4px 0;border-radius:12px}
+.provs button.on{background:#F2F2F7;color:#111;font-weight:700}
+.chips .provs,.chips .provh,.chips>.hint{flex:0 0 100%}
+.chips .provs button{background:none;border-radius:12px;padding:4px 0;font-weight:500}
+.chips .provs button.on{background:#ECECF1;color:#111;font-weight:700}
+.provh{font-size:12px;color:var(--muted);font-weight:700;padding:10px 14px 0}
+.tile.sm{width:20px;height:20px;border-radius:6px;font-size:11px;box-shadow:none}
+.acctcard{border-radius:20px;padding:18px;color:#fff;position:relative;overflow:hidden;min-height:132px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.acctcard.light{color:#222}
+.acctcard .tile{background:rgba(255,255,255,.22);font-size:24px}
+.acctcard .n{font-size:18px;font-weight:800;margin-top:10px}
+.acctcard .s{font-size:12px;opacity:.85;margin-top:2px}
+.acctcard .k{position:absolute;right:16px;top:18px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.2)}
+.icons{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:12px 14px}
+.icons button{aspect-ratio:1;border-radius:12px;background:#F2F2F7;font-size:20px}
+.icons button.on{background:#111}
+.sw.round button{aspect-ratio:1;border-radius:50%}
+.detail{position:absolute;left:0;right:0;opacity:0;pointer-events:none;transition:opacity .3s .15s}
+.detail.on{opacity:1;pointer-events:auto}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.dgrid .c{background:#fff;border-radius:14px;padding:12px}
+.dgrid .c .k{font-size:12px;color:var(--sub)}
+.dgrid .c .v{font-size:18px;font-weight:700;margin-top:4px}
+.bar{height:6px;border-radius:3px;background:#EEE;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:#111}
+.btns{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;height:46px;border-radius:14px;background:#fff;font-weight:700;font-size:15px}
+.btn.pri{background:#111;color:#fff}
+.btn.danger{color:var(--red)}
+.empty{text-align:center;padding:50px 30px;color:var(--sub)}
+.empty .ic{font-size:52px}
+.empty p{margin:10px 0 18px;line-height:1.6}
+.empty .btn{display:inline-block;width:auto;padding:0 22px;margin:4px}
+.week{display:flex;justify-content:space-between;margin-top:4px}
+.week button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;border-radius:12px}
+.week .w{font-size:11px;color:var(--muted)}
+.week .dn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:600}
+.week button.today .dn{background:#111;color:#fff}
+.week button.sel{background:#F2F2F7}
+.week .dots{height:6px;display:flex;gap:3px}
+.week .dots i{width:6px;height:6px;border-radius:50%}
+.grp{display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px;font-size:14px;font-weight:700}
+.grp span{color:var(--sub);font-weight:600}
+.grp .cnt{color:var(--muted);font-size:12px;margin-left:4px;font-weight:500}
+.bankh{font-size:13px;color:var(--sub);font-weight:700;padding:16px 4px 4px;display:flex;justify-content:space-between}
+
+/* ===== ledger ===== */
+.month{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;padding:0 20px}
+.month button{width:30px;height:30px;border-radius:50%;background:#fff;font-size:16px}
+.sum .k{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.sum .big{font-size:36px;font-weight:700;margin:4px 0 12px}
+.sum .three{display:flex;gap:4px}
+.sum .three div{flex:1}
+.sum .three .k{font-size:12px}
+.sum .three .v{font-size:15px;font-weight:600;margin-top:2px}
+.cat{display:flex;align-items:center;gap:10px;margin:8px 0}
+.cat .e{width:30px;font-size:18px;text-align:center}
+.cat .n{width:44px;font-size:13px}
+.cat .b{flex:1;height:8px;background:#F0F0F3;border-radius:4px;overflow:hidden}
+.cat .b i{display:block;height:100%;background:#111;border-radius:4px}
+.cat .a{font-size:13px;font-weight:600;min-width:70px;text-align:right}
+.dayh{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);padding:14px 2px 2px;font-weight:600}
+.ico{width:38px;height:38px;border-radius:12px;background:#F2F2F7;display:grid;place-items:center;font-size:20px;flex:none}
+.in{color:var(--green)}
+
+/* ===== sheets ===== */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+.mask.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:94%;background:var(--bg);border-radius:22px 22px 0 0;z-index:41;
+  transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.on{transform:none}
+.sheet.dragging{transition:none}
+.mask.dragging{transition:none}
+.sheet .grab{width:38px;height:5px;border-radius:3px;background:#C7C7CC;margin:8px auto 2px;flex:none}
+.sheet .sh{display:flex;justify-content:space-between;align-items:center;padding:6px 18px 10px;flex:none}
+.sheet .sh h2{font-size:19px;font-weight:800}
+.sheet .sh button{font-size:16px;font-weight:600;color:#555;padding:6px}
+.sheet .sh button.ok{color:#111;font-weight:800}
+.sheet .sb{overflow-y:auto;padding:0 16px 20px;flex:1}
+.fg{background:#fff;border-radius:14px;margin-top:12px;overflow:hidden}
+.fr{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:50px;border-bottom:.5px solid var(--line)}
+.fr:last-child{border-bottom:0}
+.fr label{width:84px;font-size:15px;color:#333;flex:none}
+.fr input,.fr select,.fr textarea{flex:1;border:0;outline:0;background:none;font-size:15px;padding:13px 0;text-align:right;min-width:0}
+.fr textarea{text-align:left;resize:none;height:70px}
+.fr select{direction:rtl}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px}
+.chips button{padding:7px 12px;border-radius:999px;background:#F2F2F7;font-size:13px;font-weight:600}
+.chips button.on{background:#111;color:#fff}
+.sw{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:14px}
+.sw button{aspect-ratio:1.586;border-radius:7px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
+.sw button.on{outline:3px solid #111;outline-offset:2px}
+.preview{margin-top:10px}
+.preview .bc{position:relative}
+.safe{display:flex;gap:8px;align-items:flex-start;background:#EAF7EF;color:#166534;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin-top:12px}
+.amtbox{text-align:right;font-size:40px;font-weight:700;padding:6px 6px 2px;min-height:56px}
+.amtbox.in{color:var(--green)}
+.cats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px 6px}
+.cats button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#444;padding:6px 0;border-radius:12px}
+.cats button span{width:44px;height:44px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:22px}
+.cats button.on span{background:#111;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.cats button.on{color:#111;font-weight:700}
+.cardpick{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+.cardpick::-webkit-scrollbar{display:none}
+.cardpick button{flex:none;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:12px;background:#F2F2F7;font-size:13px;font-weight:600;white-space:nowrap}
+.cardpick button i{width:20px;height:13px;border-radius:3px}
+.cardpick button.on{background:#111;color:#fff}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 0 4px}
+.keys button{height:52px;border-radius:14px;background:#fff;font-size:22px;font-weight:600}
+.keys button:active{background:#E5E5EA}
+.keys .done{background:#111;color:#fff;font-size:17px;grid-row:span 2;height:auto}
+.subk{font-size:13px;color:var(--sub);font-weight:700;margin:16px 4px 0}
+.toggle{width:51px;height:31px;border-radius:16px;background:#E5E5EA;position:relative;flex:none;transition:background .2s}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.toggle.on{background:#34C759}
+.toggle.on::after{transform:translateX(20px)}
+.lnk{flex:1;text-align:left;padding:15px 0;font-size:15px}
+.imp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line)}
+.imp-row:last-child{border-bottom:0}
+.imp-row .ck{width:22px;height:22px;border-radius:50%;border:1.5px solid #C7C7CC;flex:none;display:grid;place-items:center;font-size:13px;color:#fff}
+.imp-row.on .ck{background:#111;border-color:#111}
+.imp-row.dup .t2 b{color:var(--orange)}
+.imp-row .mid{flex:1;min-width:0}
+.imp-row .t1{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imp-row .t2{font-size:12px;color:var(--muted);margin-top:2px}
+.imp-row .amt{font-size:15px;font-weight:600;white-space:nowrap}
+.numrow{display:flex;align-items:center;gap:8px}
+.numrow .n{flex:1;font-size:17px;font-weight:700;letter-spacing:1.5px}
+.sbtn{padding:7px 12px;border-radius:10px;background:#F2F2F7;font-size:13px;font-weight:700}
+.sbtn.pri{background:#111;color:#fff}
+.ov{position:fixed;inset:0;z-index:35;background:radial-gradient(120% 90% at 50% 30%,#F7F7FA,#DADAE0);display:none;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.ov.on{display:block;animation:ovIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes ovIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.ov .stage{position:absolute;inset:0;touch-action:none}
+.ov .plane{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform;opacity:0;transition:opacity .35s ease}
+.ov .plane.in{opacity:1}
+.ov .wtile{position:absolute;left:0;top:0;contain:layout style;backface-visibility:hidden}
+.ov .wface{width:340px;transform-origin:0 0;transition:transform .22s cubic-bezier(.2,.9,.3,1.2)}
+.ov .wtile .bc{box-shadow:0 8px 18px rgba(0,0,0,.2)}
+.ov .wtile.press .bc,.ov .wtile.pick .bc{filter:brightness(.96)}
+.ov .wtile.press{opacity:.92}
+.ov .ftile{position:absolute;left:50%;top:0;will-change:transform,opacity;transform-origin:50% 50%;contain:layout style;backface-visibility:hidden}
+.ov .ftile .bc{box-shadow:0 12px 28px rgba(0,0,0,.24)}
+.ov .ftile .shade{position:absolute;inset:0;border-radius:16px;background:#000;opacity:0;pointer-events:none;will-change:opacity}
+.ov .ftile.pick{animation:pick .18s ease forwards}
+@keyframes pick{to{filter:brightness(1.04)}}
+.ov .flabel{position:absolute;left:16px;top:calc(18px + env(safe-area-inset-top));text-align:left;pointer-events:none;z-index:1100;max-width:60%}
+.ov .flabel b{display:block;font-size:16px}
+.ov .flabel span{display:block;font-size:13px;color:var(--sub);margin-top:3px}
+.ov .otools{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));display:flex;gap:10px;z-index:1200}
+.ov .ob{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.94);display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.ov .ob svg{width:21px;height:21px;stroke:#222;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ov .oclose{position:absolute;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));margin-left:-28px;width:56px;height:56px;z-index:1200}
+.ovon .fab,.ovon .tabs{display:none}
+.bc .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:rgba(20,20,22,.88);color:#fff;padding:12px 18px;border-radius:14px;
+  font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:80%;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(82vw,320px);background:rgba(250,250,252,.97);border-radius:16px;z-index:61;
+  text-align:center;overflow:hidden;display:none}
+.dlg.on{display:block;animation:pop .2s}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(1.1);opacity:0}}
+.dlg .m{padding:20px 18px 16px;font-size:15px;line-height:1.5}
+.dlg .m b{display:block;font-size:17px;margin-bottom:4px}
+.dlg .bs{display:flex;border-top:.5px solid #ccc}
+.dlg .bs button{flex:1;padding:13px;font-size:16px;color:var(--blue)}
+.dlg .bs button+button{border-left:.5px solid #ccc;font-weight:700}
+.dlg .bs button.red{color:var(--red)}
+.dlgmask{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:60;display:none}
+.dlgmask.on{display:block}
+/* ===================== 1.6 Native look =====================
+   Warm white canvas with a blue mist and an amber glow at the top, content on frosted panels
+   (solid translucent white, no live blur so scrolling stays smooth), big rounded corners,
+   one soft shadow, ink text, amber used for only a few small marks. */
+:root{
+  --bg:#F6F6F4; --card:#FDFDFC; --text:#111113; --sub:#6E6E73; --muted:#9C9CA2; --line:#DCDCD8;
+  --well:#ECECE9; --tint:#B4791F; --glow:#F2C97A; --mist:#DCE5EB;
+  --green:#3F7D58; --red:#C2452D; --blue:#B4791F; --orange:#B4791F;
+  --radius:26px; --tabh:62px;
+  --glass:#FDFDFC; --rim:rgba(255,255,255,.95);
+  --shadow:0 1px 2px rgba(17,17,19,.05);
+}
+html,body{background:var(--bg);font-family:-apple-system,"SF Pro Text","PingFang TC","PingFang SC","Noto Sans TC","Noto Sans CJK TC",system-ui,Roboto,sans-serif}
+.view{background:#F6F6F4  no-repeat 0 0/100% 900px}
+.view{inset:0;padding:env(safe-area-inset-top) 0 calc(110px + env(safe-area-inset-bottom))}
+
+.num,.money,.amt,.v,.big{font-variant-numeric:tabular-nums}
+.money small{color:var(--sub);font-weight:500;margin-left:3px;font-size:.42em}
+
+/* header + toolbar circles */
+.hd{padding:20px 20px 10px}
+.hd h1{font-size:34px;font-weight:700;letter-spacing:0}
+.ib{width:44px;height:44px;background:var(--glass);border:.5px solid #E6E6E2}
+.ib svg{width:20px;height:20px;stroke:var(--text)}
+.ib:active,.btn:active,.pill:active,.sbtn:active,.chips button:active{opacity:.7;transform:scale(.97)}
+
+/* panels */
+.sec,.totals .t,.dgrid .c{background:var(--glass);border:.5px solid #ECECE8;box-shadow:var(--shadow)}
+.fg{background:var(--glass);border:.5px solid #ECECE8}
+.sec{margin:14px 16px 0;border-radius:26px;padding:18px 18px}
+.sec-t{font-size:17px;font-weight:600}
+.sec-t span{font-size:15px;color:var(--sub);font-weight:400}
+.hint{color:var(--sub)}
+.totals{gap:12px;margin:6px 16px 0}
+.totals .t{border-radius:24px;padding:14px 16px}
+.totals .t .k{font-size:13px;color:var(--sub)}
+.totals .t .v{font-size:22px;font-weight:500;letter-spacing:-.4px;margin-top:6px}
+.dgrid{gap:12px}
+.dgrid .c{border-radius:24px;padding:14px 16px}
+.dgrid .c .k{font-size:13px;color:var(--sub)}
+.dgrid .c .v{font-size:22px;font-weight:500;letter-spacing:-.4px}
+.bar{height:8px;border-radius:4px;background:var(--well)}
+.bar i{border-radius:4px;background:var(--tint)!important}
+.bar i[style*="var(--red)"]{background:var(--red)!important}
+
+/* home ring */
+.ringc .lab{font-size:15px;color:var(--sub);font-weight:600}
+.ringc .big{font-size:46px;font-weight:500;letter-spacing:-1.2px;margin:8px 0 6px;line-height:1.05}
+.ringc .pct{font-size:15px;color:var(--sub);font-weight:600}
+.eye svg{stroke:var(--sub)}
+
+/* chips / pills / segmented / search */
+.pills{gap:8px;padding:14px 16px 2px}
+.pill{height:32px;padding:0 14px;background:var(--well);color:var(--sub);font-size:13px;font-weight:500}
+.pill.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.search{height:44px;border-radius:999px;background:var(--glass);border:.5px solid #E6E6E2;padding:0 16px}
+.search svg{stroke:var(--sub)}
+.search input{font-size:17px}
+.search input::placeholder{color:#B4B4B9}
+.seg{background:var(--well);border-radius:999px;padding:2px}
+.seg button{border-radius:999px;font-size:13px;font-weight:500;color:var(--sub);padding:7px 10px}
+.seg button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chips button{height:30px;padding:0 13px;background:var(--well);color:var(--sub);font-weight:500}
+.chips button.on{background:var(--text);color:#fff;font-weight:600}
+.cardpick button{background:var(--well);border-radius:999px;color:var(--sub);font-weight:500}
+.cardpick button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1),inset 0 0 0 1.5px var(--text)}
+.sbtn{border-radius:999px;background:var(--well);font-weight:600}
+.sbtn.pri{background:var(--glow);color:var(--text)}
+
+/* rows */
+.row{min-height:66px;padding:11px 0;border-bottom:.5px solid var(--line)}
+.row .t1{font-size:17px;font-weight:400}
+.row .t2{font-size:13px;color:var(--sub)}
+.row .amt{font-size:17px;font-weight:500}
+.badge{border-radius:999px;background:var(--well);color:var(--sub);font-weight:600;padding:2px 8px}
+.badge.warn{background:#F7EAD7;color:var(--tint)}
+.badge.bad{background:#F6E1DC;color:var(--red)}
+.ico{width:40px;height:40px;border-radius:999px;background:var(--well)}
+.bankh{font-size:15px;color:var(--sub);font-weight:600;padding:18px 6px 6px}
+.grp{font-size:15px;font-weight:600}
+.dayh{font-size:13px;color:var(--sub)}
+
+/* buttons */
+.btn{height:50px;border-radius:999px;background:var(--glass);border:.5px solid #E6E6E2;font-weight:600;font-size:17px}
+.btn.pri{background:var(--glow);color:var(--text);border-color:rgba(255,255,255,.6)}
+.btn.danger{color:var(--red)}
+.empty{color:var(--sub)}
+
+/* week strip, ledger */
+.week button.today .dn{background:var(--text);color:#fff}
+.week button.sel{background:var(--well)}
+.month button{width:36px;height:36px;background:var(--glass);border:.5px solid #E6E6E2}
+.sum .k{font-size:15px;color:var(--sub);font-weight:600}
+.sum .big{font-size:48px;font-weight:500;letter-spacing:-1.2px;line-height:1.05;margin:6px 0 14px}
+.sum .three .v{font-size:17px;font-weight:600}
+.cat .b{height:8px;background:var(--well)}
+.cat .b i{background:var(--tint)}
+.cat .b i[style]{background:var(--tint)!important}
+.cat .a{font-weight:600}
+
+/* floating capsule tab bar + action circle */
+.tabs{left:20px;right:92px;bottom:calc(20px + env(safe-area-inset-bottom));height:62px;padding:4px;border-radius:999px;border:.5px solid var(--rim);
+  background:rgba(255,255,255,.96);box-shadow:0 6px 18px rgba(17,17,19,.08)}
+.tabs button{border-radius:999px;font-size:10px;font-weight:600;color:var(--sub);gap:2px;transition:background .25s,color .25s}
+.tabs svg{width:24px;height:24px;stroke-width:1.8}
+.tabs button.on{background:var(--well);color:var(--tint)}
+.fab{right:20px;bottom:calc(20px + env(safe-area-inset-bottom));width:62px;height:62px;background:var(--glow);
+  border:.5px solid rgba(255,255,255,.7);box-shadow:0 6px 16px rgba(180,121,31,.25)}
+.fab svg{stroke:var(--text);width:24px;height:24px}
+
+/* sheets, forms, dialogs */
+.mask{background:rgba(17,17,19,.28)}
+.sheet{border-radius:28px 28px 0 0;background:var(--bg)}
+.sheet .grab{background:#C9C9CC}
+.sheet .sh h2{font-size:17px;font-weight:600}
+.sheet .sh button{font-size:17px;font-weight:400;color:var(--sub)}
+.sheet .sh button.ok{color:var(--text);font-weight:600}
+.fg{border-radius:26px;margin-top:14px}
+.fr{min-height:54px;padding:0 18px}
+.fr label{font-size:17px;color:var(--text)}
+.fr input,.fr select,.fr textarea{font-size:17px;color:var(--sub)}
+.fr input:focus{color:var(--text)}
+.safe{background:#F7EAD7;color:#6B4A14;border-radius:24px;padding:12px 16px}
+.amtbox{font-size:52px;font-weight:500;letter-spacing:-1.3px}
+.cats button{color:var(--sub)}
+.cats button span{width:48px;height:48px;border-radius:999px;background:#fff}
+.cats button.on span{background:var(--glow)}
+.cats button.on{color:var(--text);font-weight:600}
+.keys button{height:54px;border-radius:999px;background:#fff;font-weight:500}
+.keys button:active{background:var(--well)}
+.keys .done{background:var(--glow);color:var(--text);border-radius:28px}
+.subk{font-size:15px;color:var(--sub);font-weight:600;margin:18px 6px 0}
+.toggle.on{background:var(--text)}
+.imp-row.on .ck{background:var(--text);border-color:var(--text)}
+.icons button{border-radius:999px;background:var(--well)}
+.icons button.on{background:var(--text)}
+.provs button.on,.chips .provs button.on{background:var(--well);color:var(--text);font-weight:600}
+.sw button.on{outline:2px solid var(--text)}
+.acctcard{border-radius:24px}
+.dlg{border-radius:28px;background:rgba(255,255,255,.96);box-shadow:0 20px 50px rgba(17,17,19,.18)}
+.dlg .bs{border-top:.5px solid var(--line)}
+.dlg .bs button{color:var(--text)}
+.dlg .bs button+button{border-left:.5px solid var(--line);font-weight:600;color:var(--tint)}
+.dlgmask{background:rgba(17,17,19,.25)}
+.toast{background:rgba(17,17,19,.86);border-radius:999px;padding:12px 20px}
+
+/* card wall / flow backdrop */
+.ov{background:radial-gradient(260px 260px at 85% 120px, rgba(242,201,122,.40), rgba(242,201,122,0) 100%),
+  linear-gradient(180deg,#DCE5EB 0,#F3EFE8 55%,#F6F6F4 100%)}
+.ov .ob{background:rgba(255,255,255,.88);border:.5px solid #E6E6E2}
+.ov .ob svg{stroke:var(--text)}
+.ov .oclose{width:62px;height:62px;margin-left:-31px}
+.ov .flabel b{font-size:20px;font-weight:600}
+.ov .flabel span{font-size:15px}
+.bc{border-radius:18px}
+.ov .ftile .shade{border-radius:18px}
+/* ===================== 1.7: ring, category bar, bottom bar ===================== */
+/* ring */
+.ringbox{position:relative}
+.ringbox svg{position:relative;z-index:1}
+.ringbox .tk{stroke-width:1.7;stroke-linecap:round;stroke-opacity:.3;transition:stroke-opacity .35s ease,stroke-width .35s ease}
+.ringbox .tx{stroke-width:2.6;stroke-linecap:round;stroke-opacity:0;transition:stroke-opacity .35s ease}
+.ringbox[data-sel="0"] .tk.g0,.ringbox[data-sel="1"] .tk.g1,.ringbox[data-sel="2"] .tk.g2,.ringbox[data-sel="3"] .tk.g3,.ringbox[data-sel="4"] .tk.g4{stroke-opacity:1;stroke-width:2.6}
+.ringbox[data-sel="0"] .tx.g0,.ringbox[data-sel="1"] .tx.g1,.ringbox[data-sel="2"] .tx.g2,.ringbox[data-sel="3"] .tx.g3,.ringbox[data-sel="4"] .tx.g4{stroke-opacity:1}
+.ringglow{position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle,currentColor 0,rgba(255,255,255,0) 68%);opacity:.13;pointer-events:none;transition:color .4s}
+.ringbox.intro svg{animation:ringIn .8s cubic-bezier(.2,.8,.2,1) both}
+.ringbox.intro .ringc{animation:fade .5s .15s both}
+@keyframes ringIn{from{opacity:0;transform:rotate(-70deg) scale(.86)}to{opacity:1;transform:none}}
+.ringc{z-index:2;padding:0 16%}
+.ringc .lab i{width:10px;height:10px;border-radius:50%;transition:background .35s}
+.ringc .big{white-space:nowrap;transition:font-size .2s}
+.ringc .pct{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.ringc .pbar{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--well);overflow:hidden}
+.ringc .pbar i{display:block;height:100%;border-radius:3px;background:var(--kc,#B4791F);transition:width .45s cubic-bezier(.2,.8,.2,1),background .35s}
+.pill i{width:9px;height:9px;border-radius:50%}
+.pill{transition:background .25s,color .25s,box-shadow .25s}
+
+/* category bar */
+.segwrap{padding:12px 0 0}
+#typeSeg{position:relative;display:flex;gap:4px;margin:0 16px;padding:4px;overflow-x:auto;scrollbar-width:none;border-radius:999px;background:var(--well)}
+#typeSeg::-webkit-scrollbar{display:none}
+#typeSeg button{position:relative;z-index:1;flex:none;display:flex;align-items:center;gap:6px;padding:0 13px;height:36px;border-radius:999px;
+  font-size:14px;font-weight:500;color:var(--sub);transition:color .3s}
+#typeSeg button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+#typeSeg button b{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(17,17,19,.07);font-size:11px;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
+#typeSeg button.on{color:var(--kc);font-weight:600}
+#typeSeg button.on svg{transform:scale(1.12)}
+#typeSeg button.on b{background:var(--kc);color:#fff}
+#typeSeg .ind{position:absolute;left:0;top:4px;height:36px;width:60px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(17,17,19,.1);
+  transition:transform .42s cubic-bezier(.3,1.25,.5,1),width .42s cubic-bezier(.3,1.25,.5,1);will-change:transform}
+.search{transition:border-color .2s,box-shadow .2s}
+.search:focus-within{border-color:rgba(180,121,31,.55);box-shadow:0 0 0 3px rgba(242,201,122,.35)}
+.search .qx{width:24px;height:24px;border-radius:50%;background:var(--well);display:grid;place-items:center;flex:none}
+.search .qx svg{width:14px;height:14px;stroke:var(--sub);stroke-width:2.2}
+.search input:placeholder-shown + .qx{display:none}
+.kindh{display:flex;justify-content:space-between;align-items:center;padding:18px 4px 8px}
+.kindh .kt{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;color:var(--text)}
+.kindh .kic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(17,17,19,.06);background:color-mix(in srgb,var(--kc) 14%,#fff)}
+.kindh .kic svg{width:18px;height:18px;fill:none;stroke:var(--kc);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.kindh .kt b{font-size:12px;font-weight:600;color:var(--kc);background:rgba(17,17,19,.06);background:color-mix(in srgb,var(--kc) 12%,#fff);padding:2px 8px;border-radius:999px}
+.kindh .ks{font-size:17px;font-weight:500;color:var(--text)}
+
+/* bottom bar: sliding highlight, colour per tab, icon pops when chosen, clean fade underneath */
+.tabfade{position:fixed;left:0;right:0;bottom:0;height:calc(118px + env(safe-area-inset-bottom));pointer-events:none;z-index:18;
+  background:linear-gradient(180deg,rgba(246,246,244,0) 0,rgba(246,246,244,.92) 52%,#F6F6F4 78%);will-change:transform;transform:translateZ(0)}
+.ovon .tabfade{display:none}
+.tabs{background:#fff}
+.tabs .tabind{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/3);border-radius:999px;background:#F7EAD7;
+  transition:transform .45s cubic-bezier(.3,1.3,.5,1),background-color .35s;will-change:transform}
+.tabs[data-i="1"] .tabind{transform:translateX(100%);background:#E3EBF4}
+.tabs[data-i="2"] .tabind{transform:translateX(200%);background:#E2EEE8}
+.tabs button{position:relative;z-index:1;background:none!important}
+.tabs button[data-v="home"].on{color:#B4791F}
+.tabs button[data-v="cards"].on{color:#3F6C9E}
+.tabs button[data-v="ledger"].on{color:#3F7D63}
+.tabs button.on svg{fill:currentColor;fill-opacity:.16;animation:tabPop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tabPop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.fab{transition:transform .2s cubic-bezier(.3,1.5,.5,1)}
+.fab:active{transform:scale(.9) rotate(90deg)}
+/* ring amount in ink, not in the category colour */
+.ringc .big{color:var(--text)}
+/* line icons */
+.ci{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;flex:none;color:var(--cc);background:rgba(17,17,19,.05);background:color-mix(in srgb,var(--cc) 13%,transparent)}
+.ci svg{width:21px;height:21px}
+.ico{background:none;width:40px;height:40px}
+.cat .e{width:32px}
+.cat .e .ci{width:28px;height:28px}
+.cat .e .ci svg{width:16px;height:16px}
+.imp-row .t1 .ci{width:22px;height:22px;vertical-align:-6px;margin-right:4px}
+.imp-row .t1 .ci svg{width:13px;height:13px}
+.cats button span{color:var(--cc)}
+.cats button span svg{width:24px;height:24px}
+.cats button.on span{background:var(--cc);color:#fff}
+.empty .ic{width:76px;height:76px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--well);color:var(--sub);font-size:0}
+.empty .ic svg{width:36px;height:36px}
+.safe{align-items:flex-start}
+.safe .si{width:18px;height:18px;flex:none;margin-top:1px}
+.safe.warn{background:#F7EAD7;color:#7A4F12}
+/* settings */
+.sic{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;background:var(--cc);color:#fff}
+.sic svg{width:18px;height:18px}
+.fr .sic + .lnk, .fr .sic + label{margin-left:2px}
+.thseg{display:flex;gap:4px;margin:0 14px 14px 58px;padding:3px;border-radius:999px;background:var(--well)}
+.thseg button{flex:1;height:32px;border-radius:999px;font-size:13px;font-weight:500;color:var(--sub);transition:background .25s,color .25s}
+.thseg button.on{background:var(--glass2,#fff);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+/* income vs spending */
+.iob{margin-top:12px}
+.iol{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--sub)}
+.iol span{display:flex;align-items:center;gap:7px}
+.iol b{font-size:17px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.inc,.iot i.inc{background:#4F8A72}
+.dot.exp,.iot i.exp{background:#D9822B}
+.iot{height:10px;border-radius:5px;background:var(--well);margin-top:7px;overflow:hidden}
+.iot i{display:block;height:100%;border-radius:5px;transform-origin:0 50%;animation:growX .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes growX{from{transform:scaleX(0)}to{transform:none}}
+.iosum{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:.5px solid var(--line);font-size:15px;color:var(--sub)}
+.iosum b{color:var(--text);font-weight:600}
+.iosum b.neg{color:var(--red)}
+.iorate{font-size:13px;font-weight:600;color:#4F8A72;background:rgba(79,138,114,.12);padding:3px 10px;border-radius:999px}
+/* spending per day */
+.daych .dcv{font-size:13px;color:var(--sub);margin:-2px 0 8px;min-height:18px}
+.daych .dcv b{color:var(--text);font-weight:600}
+.daych svg{width:100%;height:136px;display:block;overflow:visible}
+.daych rect{fill:#D9822B;opacity:.55;transition:opacity .2s}
+.daych rect.zero{fill:var(--well);opacity:1}
+.daych rect.fut{fill:var(--well);opacity:1}
+.daych rect.now{fill:#B4791F;opacity:1}
+.daych rect.sel{opacity:1;fill:var(--text)}
+.daych .avg{stroke:var(--sub);stroke-width:1;stroke-dasharray:1 4;stroke-linecap:round;opacity:.7}
+.daych text{font-size:10px;fill:var(--sub)}
+.daych svg rect{transform-origin:50% 100%;transform-box:fill-box;animation:growY .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes growY{from{transform:scaleY(0)}to{transform:none}}
+
+/* ===================== dark mode ===================== */
+:root[data-theme="dark"]{
+  --bg:#0B0B0D; --card:#1C1C20; --glass:#1C1C20; --glass2:#2C2C31; --text:#F5F5F7; --sub:#98989F; --muted:#6A6A70; --line:#303034;
+  --well:#2A2A2E; --tint:#E9B45C; --glow:#F3CB84; --green:#5FA77E; --red:#E06A52; --rim:rgba(255,255,255,.08);
+  --shadow:none; color-scheme:dark;
+}
+:root[data-theme="dark"] html,:root[data-theme="dark"] body{background:#0B0B0D;color:var(--text)}
+:root[data-theme="dark"] .view{background:#0B0B0D url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIIAAAEsCAIAAACAAPyAAAASjUlEQVR42u1dS3bzvI5E+XgNPexh73+FqjuQSAIkSMlOblvOVzj/I3Fsx2ERqMJDFP7nf//P/hnD8e/wYPcAJq9dGqeP8uRptOc/BMCwlsifxykUV35FWF4ej7J/GuMrn/8KAO4rTJ6HZHPj3V/L7lczA6M+9vynMEgXFTiPNLgWlnghHnZPQoGBf5wC3gIAi+CPKSfgAlsgA+P5p1A4loGIy483ufpaWMIlvDiCwfbg849hgPCH430A8BoWYwi7wsw4ePzPwJDteoAJQ+PS6uMn3lhRwNQ/6MH4S4IV+ZaPPoETAPDf+Uhcy9Y/Ilgxw6BqRfxALL2GDZdZSyqT/kRQOsGgLA6QczVeXHqcrD2WkGCiWZ/8QqmECd3OvjY4n/gZV1/jhDkTZDLpK5WS10JAzsDI3YXBAXB19V8OSpeZuTzC59dicOSkYVsPGCDRncw4+9e4GqNSmjOzmYH8svQNyLUQDOdxKUCVpxTv1POuQDIpKB3OgK+tsOY+MefqrLARU4r/B6U0kHND54sEK7DmgMEnVhjElOJ6dwHny3+ulGiMkYlfUtrLN+vAAY4ncB6jjv0I/IJSmix/rpRgYJCs+BKlxLESgZl2mvEEVjyRrPYPqhqzGgZbEuNl0pcIVpgZ8ppEtveTTA2p+sSQZv9SVWNWwwjsAPOtuccXZQnjg3OfuIQBrEspDPAP/pS397dyH4Dhl+LLglKQN8BS5iPLJyx9Tsc/fJUacFks7dTFUbPiePbzK1wB7/DEVC9hoibTN39h/6+YmWkNAwWJu6ZvWNQVmBYkhvjD5FkrDJqWX5cypp3OnJk51jBGJG4rWIFf8Ime2JGLpXFxWZ/9Tg+0MTPTGkYnk3Bjiubij8ZQQ0viD/zunuA0U6UwgPhBDw472cw6qQPAN+UGDHs52fUZqaY+0RU6sBCmyH1uTRCcPIahoAT/s6Oe9AV5A88aMDlU2ezX+dRMlqzzZJKSKVtwpJ9OJjGmDneEAXjBJ+Di+FIvuQXFSlPl+crFLh05q2F0Mskj8Q1ZNE58whY+4dZ3lkzYtG/afc91HbZVrac1jF4m+Z8+b73+k8Rt6hMXykFJcQkrAIY0Husy0qSGEWRS5yXkvQQrlgKRZ53JpU8MaK3E0kqq8uIGGsGYC1beJn3DiTJZ8cSsSDdyNZLsbymWrubRXIBxIpNosCfvFIIwKztf005Vxb7sE3OxhGs4gDkkU5lUPsn+9eM+GFzx+jxxm6fTE64+9mAH0kgbyL+Z52yT5yJv0LY/5J4U3fsEXvOJ8vI1V3c+gRMPuFTZQ59MzGVSaMDdsZhRtjwv/tXZF1zLHswbR50HwF7oQKC+2+QNMUmPHjdb/RXzIancnVellsGKy0G/qeT1/0zjExYllv6Tf16wntUxeTI9hFn6PX0tzpqm6awNsnlklvT4qGF0eTIGwQoztodRYtNNuGFdRGNaasA6ucUJzUwHCTDy9pE5LmoeLPkAjKTL9BwJ+HIGXDZ4p4lucj40FFbqlK4TnsCqpzaL18fSI2CArLbHQr/Asddh1sDokEAfgPD54Um8rH9O66wnr8WMZoCoL3cA0HgibQS1ajuNPBZ6H0xlqfW5TG3wg3sNT+Jsa3c/vS5hlx2LqF+PAGSP6gQVj85vUBaRLVsGwRJ29jSZ5IYDnDAihiZqb1va44KVD7HP12pKp/RTv3js+sfQtFAlhhaaYrbB4gR19V0QehhptjHhg/soJZwywYt8vvaJJU6oGHg9CtQcePSJyjw8dsdYx9t/8DDbrB/qvg9FLzY+J8Ej1z+vvjArZ6H0kPGoGJSg1AoSo2C1mm0erR06n9gKOjuLY9IxfX4+BE1XjUvHWPD5Kqh1g9zoM7KIgQ9QNk7vV2LgvsYcOPixI1HL3mzMDLoK6z2SBltH/FUIYlr2ydFNY1dY9IjBw5FEyB6i+mkZw+4WxAZ6gepAj8Pchc/vQ9FcTiO+86PrBFPDkQfjkZFEYGm3qgyDFvagbVEhNw2blWpupZTY7dd+d0/cBS+ChJgkO1F05Ad7rc2hgkdN5SJLV37ed/3mItKD3Er2FoSWtWTaCdZPCSWka/X7PnGaamDEw8elSBJjtcPr1IcZDZtLn50EiP4S1/2DgvXlNcXgLpa5y0vNiUMIoS2Wh+ThHKI93v3ilpgdi/woSPilRxlb6y71+XRQIpO0gVlT+mfugjnP10r1EYuKaIVrHhxByTG5S9waP9NI2lamkeAIGmVO6kio3cExN+GGhUZ6ZbmZTMYv3CXBCW10+KDiDpJIIbtyPXRqV2AqS7//KnDPJ3ic8cT7Hnk4WfFdY+cr/j5PpAPFiAlEAwJZStFqfKgVva3Tpsfexz6SvP8ptbwapwKM9rnJDPx0FzOvqzIfMT6tiidVbjThlCpXcwU6NG849j7c3kde6Gif6j5NUJ7+iC+8ivPvGL6eX/TQfAUtRDW2AFq1w3lP91qz6UyG/zyPO6HQjwE4ScH5ynMCB/OTINul+T7zsLF3bbGhX3F4AA/Y42GPIqUM0ZNyb0t/C+so8UcFa6KJJvW+68pqGYU4106OP2oy0EcwVP/AHvMNHOIM6mg3eeayH0/fhiieUkWqrJbL3eF1oMrT182UV+gmcC9L1GBPv9AMKfLquOjeHp+ORDz5sHm0SakjG23ilCr8u/TPYhIYyba3N3KjbbWgxPC0ZMU5klJ46A7cwFSseqpgD817VJEj5Gpu+1BF2+Y8+snHc1i+5mYbyW0HoPlFea/6dOPw/ukn/BgMTMn4yvJd3vsZeNHJGJ7D7nkMHrCv8kbbNm6k+2/BxnuGe5Puk7CLYTcSrJlMskwmkRlEzOQUp7+IPiC6bb5/X/a/29p1oY8v9ohkBQD/o+hA1aWc07Tf4qLj88OrPyRlDAfoVSl0OaOmnxuw9mqMgetg7qMjhoOP6dQSWR/DZoQZeEgkmNv+FpHoOKNzr14lfViwxlT6xYy6W/u9bnCaUccHyL3kALD0MffyA49xlqNEtBkerutMlwmzBrESsoJzeM6IrtbFyluOBJDjiVNlR58UX7uVb27B5IpnFgG6dwv2Fg5bEYh1CmkzwAgayjySa4IexDDErmWYsttUWC+EDmTlVPorejKNn0Ssfb+3MQoENi4hqNWqaiB6mC9q7zlDJKSy56NPRCQGAu/Y7Cbdt1noOAbjsGg8JP8Pe5/h9Vad6ngKScBzQBeINjMYS9WIqFEpip/iEM0bttQ5nBi3W5zDymzCIs1103h0bO/YrvBvxOykAB4Hn8LzOH0ICoHo0ToitFK5LiVBt6fL8lYktlmAIjmmkHeZYW16KJwhTAxk7cFiFsxCUaO0BPwz3ItrVWIWiLbdCcja+wTZBlgdRdfoH0kiCVB9lvT56xv8QnslAvSRvUbkvCFdAnd5VQk49QpNdPgVsWq7Pt53sw9ED/OC6PAiOFEbprTrGH0Ur9sQoPqYVN7h01f7EEnB02UJHecyVTx+b0/iWcW2h+rIDQooZXUPaXQkCsdQHvxZNAypZ73UJ0sjvKP0acNNJrrZFb05GcpjrNHXJK8LSTXuN1nUmCXKVv+OJYXbc7RH2+qoXIIi0jg5MIZsKXJFYmtKiXnV7ybc4INQVp52axe2c59XV311LNSw4uWHOYQlVsDMtl0asRxuxaP7X7vPaS2mD0o2pnJD1bZ8cx+K3jVjsltTqvb4ZQwcUmuHUBWpCXu7glNkhTKJjSbO+lpiLU7VOlTg6hyDVhJ73uGaqxhwkjQr5NUJP1ho7YSIxAkSVe8a2Qa8644G9+5/YwUcrtT32pxsjQxRS4NZJXLghptc+xbjRrn7imfgXvb4vVxT66Tc58NXh0Q9IdXKdAD8AhUwSskpvXjYl8etxqIEAOZBqXADP00MWcApt9DrAk7d9FHfZhKLDsqWtVnXEo1BiQVoBDBq8k3AZhTt2qHDkk+JobzgBtwQOZpj3ZVZpsw4LZREGwxIuNc6GqI7xa0QAqvXWXGD0oaeDOqMjY+x8cmhw1L+fd6FnjGkZk3yW0YXR53aV1Vn2ZnP5FqiwnAkZRe6rJ3Nw1qAJK/9PWMjkUMjOqYdN7q+oQrNJLVOq3Iuu15nZ0BwsKZ2DvlqbdkHMCyelXQZhRQAToLSPcbF2LU8aUmqyUnLuj1Em+RHLD3lpPPc5irKFVO1z+0+BpdH2iRPoO+1lXdmjsHNbr+32MIhQzuJ+yE7s67aYa282mV4jSEY41J/HOkFR+ijFznddjtSz9tA0Et+i4RxHvfT7MyJKkcP9RoQdDesr2cr+N7FxdB0dSiHEZpPD09OkoihjVMp+iTu9zkBa2sA3Xt2YwP7JQjoF6u7Vosv8gNzNcVJULoNConQHLKzMcOoTjNooaC1rKTKrq3nb+9N5wcYV+q1+0UPy59zmd2owpqW8/o0wUnUvhbEIHHMxvKquZ5SyRgsgoFBynQner+jlbJRKY6K9i7p27INN68FDclGLMqGTKPr3THeZYPdzULDeuG6RywniDkfo73jjYpdRJpnZ3aeLpSnIcR6eAlExmPb2gU56Y2dmFfCTv+c/IH733AscIOV2uo87vcE7sQPXfk0qQ22s6Z8oQj+AqnzkxjPBVI6qGedUrqlcZygmVU7KoHHOBPogeF4w56fwxl46ByAa0TOA9L0kAb3mpve22cSbUK6kBJ1KxPFenkJSnTjaejBmPDEZDEvubXZAgDe/y6Ip+mCdc3QsZ/T1ck7pyo4mOs1TFcQeHPd05LqSDm3vo3G2MwZi3ozDm8tnP0i2bF0ijiOEOISrq/vOU0srxe4R/ftSk496YC6vM1617G+hV2ejKGOncalxtFnt31Lq9rLi4czGnne2Rc6lm7DL9bX9ZrrxOysS70PjQrvEvFszmGSny+qpNPVt+FyGN793j4cyw+uj49URtXjjTA21xxdM8alWMn7wV2KF9nGUMR3ecPNb9rdpQs9UTuBiW7arEzj+dQsHrLg8YtXjdP6i/lxLSTx1BPywt/d755e+/gZEi1j6Ep75i/Naf21MgtjabOzvdbi7RNPCxUv+UQKyRfcqNj1c/KcAC7QnLZ0XIO5v10luuXGOTWvSOPs2A7e9ay9U5+oXYS+yOqC0qql41PhMqDRUoPujmyrdXzDIWx+2TG/57bd8RLAfOBumKLvWzpjPydc89WHJrxB1FySwIwkvgYGi3MafuCuv+pn1tLpTtEJHYoYfMYW2Q/6PleOMXga7ZuQ6IIMYnjBkA30DEEXl9BT9ND0x7shiZeKf40i7q6UsuIALGmu1QwvnkAZ694W+jkc5pF6UuYPnXeRCPJbsuizOs2ypePGL1xesO77s8sT+JJQmgX/84j0pTC0OpEfuLvS0nG1jD6/gk1D0xWCuDK/tJig+WIYxuqeuSaddS0d+AsYalxCMv/C1Wmur3ICr9VdvxuGLii1S8e7Gp91/bV+NTqBmm7bl9O3LBLNZjW+HoYRjFbADqU6LPEI/0tvKMGXP9DqVV0x/I/AkLJuFK+MkgnhVnk4rwX9wBvGPLqH4/l+Y+mG1g5SSFts3hUC5TIScNr+51v74uSkrnp0Cf+aO/grploJj0jqRTE6cRYxMoeYxLNr/jo++KeCknd8xGzAtTwxZshdhoCL9aJ3131wDf5BGBY8YW4WzMUhnDU+A26wcyJ5STP9TW9I1ijFw4Z5oXyhcVH8nECzTCm+rab0M9bw8p9jpE8XGnwX/Ku1jr/vDYtA7bUSF2Mw/LEvzgjhL2XRP1uj6QVVBH7jd/Cinzz/jZh0mmoMD/9GOsXLP3j+4ygkV5BcrOK9hcbcG2QZc+LX33Zp/4pS+u+t4K/YQyt+BxMMgkEmwXozGISDgpJM6Zu8QSYYBINsKljFDvIGmWAQDDLlDXekaBUzFJRkVbBqEeQNMsEgGGRSSsobZApKEqwyeYNgkEkpyRtkgkEwyN5M30QNomiZgpJgkAkGwSATDIJBJhgEg0wwCAaZYBAMMsEgGGSCQTDIBINgkAkGwSATDIJBJhgEg0wwCAaZYBAMMsEgGGSCQSYYBINMMAgGmWAQDDLBIBhkgkEwyASDYJAJBsEgEwyCQSYYBINMMAgGmWAQDDLBIBhkgkEwyASDYJAJBsEgEwyCQSYYZIJBMMgEg2CQCQbBIBMMgkEmGASDTDAIBplgEAwywSAYZIJBMMgEg2CQCQbBIBMMgkEmGASDTDAIBplgEAwywSAYtASCQSYYBINMMAgGmWAQDDLBIBhkgkEwyASDYJAJBsEgEwyCQSYYBINMMAgGmWAQDDLBIBhkgkEwyASDYJAJBsEgEwwywSAYZIJBMMgEg2CQCQbBIBMMgkEmGASDTDAIBplg+HL7D6IIbFrZif1dAAAAAElFTkSuQmCC) no-repeat 0 0/100% 900px}
+:root[data-theme="dark"] .sec,:root[data-theme="dark"] .totals .t,:root[data-theme="dark"] .dgrid .c,:root[data-theme="dark"] .fg{background:#1C1C20;border-color:rgba(255,255,255,.06)}
+:root[data-theme="dark"] .ib,:root[data-theme="dark"] .btn,:root[data-theme="dark"] .search,:root[data-theme="dark"] .month button{background:#1C1C20;border-color:rgba(255,255,255,.08)}
+:root[data-theme="dark"] .ib svg,:root[data-theme="dark"] .month button{stroke:var(--text);color:var(--text)}
+:root[data-theme="dark"] .btn.pri,:root[data-theme="dark"] .fab,:root[data-theme="dark"] .keys .done,:root[data-theme="dark"] .sbtn.pri{background:var(--glow);color:#111113}
+:root[data-theme="dark"] .fab svg{stroke:#111113}
+:root[data-theme="dark"] .pill.on,:root[data-theme="dark"] .seg button.on,:root[data-theme="dark"] #typeSeg .ind,:root[data-theme="dark"] .cardpick button.on{background:#3A3A40;color:var(--text);box-shadow:none}
+:root[data-theme="dark"] .cardpick button.on{box-shadow:inset 0 0 0 1.5px var(--text)}
+:root[data-theme="dark"] #typeSeg button b{background:rgba(255,255,255,.1)}
+:root[data-theme="dark"] .chips button.on,:root[data-theme="dark"] .toggle.on,:root[data-theme="dark"] .icons button.on,:root[data-theme="dark"] .week button.today .dn,:root[data-theme="dark"] .imp-row.on .ck{background:var(--glow);color:#111113;border-color:var(--glow)}
+:root[data-theme="dark"] .toggle{background:#3A3A40}
+:root[data-theme="dark"] .tabs{background:#1C1C20;border-color:rgba(255,255,255,.08);box-shadow:0 6px 18px rgba(0,0,0,.5)}
+:root[data-theme="dark"] .tabs .tabind{background:#3A2E1C}
+:root[data-theme="dark"] .tabs[data-i="1"] .tabind{background:#1E2A38}
+:root[data-theme="dark"] .tabs[data-i="2"] .tabind{background:#1C2E26}
+:root[data-theme="dark"] .tabs button[data-v="home"].on{color:#E9B45C}
+:root[data-theme="dark"] .tabs button[data-v="cards"].on{color:#7FA8D6}
+:root[data-theme="dark"] .tabs button[data-v="ledger"].on{color:#6FBF97}
+:root[data-theme="dark"] .tabfade{background:linear-gradient(180deg,rgba(11,11,13,0) 0,rgba(11,11,13,.92) 52%,#0B0B0D 78%)}
+:root[data-theme="dark"] .sheet{background:#121215}
+:root[data-theme="dark"] .sheet .grab{background:#48484E}
+:root[data-theme="dark"] .mask{background:rgba(0,0,0,.55)}
+:root[data-theme="dark"] .keys button,:root[data-theme="dark"] .cats button span{background:#232327;color:var(--text)}
+:root[data-theme="dark"] .cats button span{color:var(--cc)}
+:root[data-theme="dark"] .cats button.on span{background:var(--cc);color:#fff}
+:root[data-theme="dark"] .keys button:active{background:#2E2E33}
+:root[data-theme="dark"] .fr input,:root[data-theme="dark"] .fr select,:root[data-theme="dark"] .fr textarea{color:var(--sub)}
+:root[data-theme="dark"] .fr input:focus{color:var(--text)}
+:root[data-theme="dark"] .fr select option{background:#1C1C20}
+:root[data-theme="dark"] .dlg{background:#232327;color:var(--text)}
+:root[data-theme="dark"] .toast{background:rgba(245,245,247,.92);color:#111113}
+:root[data-theme="dark"] .safe,:root[data-theme="dark"] .safe.warn{background:#2B2418;color:#E9C98F}
+:root[data-theme="dark"] .badge{background:#2A2A2E;color:var(--sub)}
+:root[data-theme="dark"] .badge.warn{background:#3A2E1C;color:#E9B45C}
+:root[data-theme="dark"] .badge.bad{background:#3A1F1A;color:#E06A52}
+:root[data-theme="dark"] .ov{background:radial-gradient(260px 260px at 85% 120px, rgba(233,180,92,.18), rgba(233,180,92,0) 100%),linear-gradient(180deg,#161E26 0,#111216 55%,#0B0B0D 100%)}
+:root[data-theme="dark"] .ov .ob{background:#232327;border-color:rgba(255,255,255,.08)}
+:root[data-theme="dark"] .ov .ob svg{stroke:var(--text)}
+:root[data-theme="dark"] .provs button,:root[data-theme="dark"] .cats button{color:var(--sub)}
+:root[data-theme="dark"] .provs button.on,:root[data-theme="dark"] .chips .provs button.on{background:#2A2A2E;color:var(--text)}
+:root[data-theme="dark"] .sheet .sh button.ok,:root[data-theme="dark"] .cats button.on{color:var(--text)}
+:root[data-theme="dark"] .daych rect.now{fill:#E9B45C}
+:root[data-theme="dark"] .bc{box-shadow:0 6px 18px rgba(0,0,0,.45)}
+:root[data-theme="dark"] .ringglow{opacity:.2}
+:root[data-theme="dark"] .ci{background:rgba(255,255,255,.08);background:color-mix(in srgb,var(--cc) 22%,transparent)}
+:root[data-theme="dark"] .kindh .kic{background:color-mix(in srgb,var(--kc) 22%,transparent)}
+:root[data-theme="dark"] .kindh .kt b{background:color-mix(in srgb,var(--kc) 22%,transparent)}
+:root[data-theme="dark"] .iorate{background:rgba(95,167,126,.18);color:#6FBF97}
+:root[data-theme="dark"] .preview .acctcard,:root[data-theme="dark"] .mini{box-shadow:none}
+:root[data-theme="dark"] .search input::placeholder{color:#6A6A70}
+:root[data-theme="dark"] .lnk{color:var(--text)}
+:root[data-theme="dark"] .dlg .bs{border-color:var(--line)}
+:root[data-theme="dark"] .dlg .bs button+button{border-color:var(--line)}
+
+/* dark mode: category and accent colours used as text or icons are lifted so they read on dark grey */
+#typeSeg button[data-t="all"].on b{color:var(--bg)}
+:root[data-theme="dark"] #typeSeg button.on{color:var(--text);color:color-mix(in srgb,var(--kc) 60%,#fff)}
+:root[data-theme="dark"] #typeSeg button[data-t="all"].on{color:var(--text)}
+:root[data-theme="dark"] .kindh .kic svg{stroke:color-mix(in srgb,var(--kc) 60%,#fff)}
+:root[data-theme="dark"] .kindh .kt b{color:color-mix(in srgb,var(--kc) 55%,#fff)}
+:root[data-theme="dark"] .ci{color:color-mix(in srgb,var(--cc) 62%,#fff)}
+:root[data-theme="dark"] .cats button span{color:color-mix(in srgb,var(--cc) 62%,#fff)}
+:root[data-theme="dark"] .cats button.on span{color:#fff}
+:root[data-theme="dark"] .dot.inc,:root[data-theme="dark"] .iot i.inc{background:#5FA77E}
+:root[data-theme="dark"] .dot.exp,:root[data-theme="dark"] .iot i.exp,:root[data-theme="dark"] .daych rect{fill:#E0954A;background:#E0954A}
+:root[data-theme="dark"] .daych rect.zero,:root[data-theme="dark"] .daych rect.fut{fill:var(--well)}
+:root[data-theme="dark"] .daych rect.now{fill:#E9B45C}
+:root[data-theme="dark"] .daych rect{opacity:.85}
+:root[data-theme="dark"] .daych rect.sel{fill:var(--text)}
+:root[data-theme="dark"] .in{color:var(--green)}
+:root[data-theme="dark"] .safe .si{color:#E9C98F}
+
+/* 1.8 smoothness: ring highlight fades as its own layer; no animated height, width-free category highlight, fewer repaints */
+html{touch-action:manipulation}
+.ringsv{position:absolute;inset:0;z-index:1}
+.ringbox.intro .ringsv{animation:ringIn .8s cubic-bezier(.2,.8,.2,1) both}
+.ringbox.intro svg{animation:none}
+.ringsv svg{position:absolute;inset:0;width:100%;height:100%}
+.ringsv .base line{stroke-width:1.7;stroke-linecap:round;stroke-opacity:.3}
+.ringsv .hl{opacity:0;transition:opacity .3s ease;will-change:opacity}
+.ringsv .hl line{stroke-width:2.6;stroke-linecap:round}
+.ringbox[data-sel="0"] .hl[data-s="0"],.ringbox[data-sel="1"] .hl[data-s="1"],.ringbox[data-sel="2"] .hl[data-s="2"],.ringbox[data-sel="3"] .hl[data-s="3"],.ringbox[data-sel="4"] .hl[data-s="4"]{opacity:1}
+.ringglow{transition:none}
+.ringc{contain:layout style}
+.stack{transition:none!important}
+.pill{transition:none}
+#typeSeg{contain:layout paint}
+:root[data-theme="dark"] #typeSeg button.on b{background:var(--kc);color:#fff}
+:root[data-theme="dark"] #typeSeg button[data-t="all"].on b{background:var(--text);color:#0B0B0D}
+
+/* card pile title stays on one line */
+.ov .flabel{max-width:calc(100% - 140px)}
+.ov .flabel b,.ov .flabel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+
+<!-- ============ 資產 ============ -->
+<section class="view on" id="v-home">
+  <div class="hd"><h1>資產</h1>
+    <div class="acts">
+      <button class="ib" onclick="toggleHide()" aria-label="隱藏金額" id="hideBtn"></button>
+      <button class="ib" onclick="openSettings()" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </div>
+  <div id="homeBody"></div>
+</section>
+
+<!-- ============ 卡包 ============ -->
+<section class="view" id="v-cards">
+  <div class="hd"><h1>卡包</h1>
+    <div class="acts">
+      <button class="ib" onclick="openView('flow')" aria-label="卡片展示"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2.5"/><path d="M6 6h12M8 3.5h8"/></svg></button>
+      <button class="ib" onclick="openView('wall')" aria-label="卡片牆"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="4" width="8" height="6" rx="1.5"/><rect x="3" y="14" width="8" height="6" rx="1.5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/></svg></button>
+      <button class="ib" onclick="toggleListMode()" aria-label="切換顯示" id="modeBtn"></button>
+      <button class="ib" onclick="addChooser()" aria-label="新增"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </div>
+  <div class="tools">
+    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" placeholder="搜尋銀行、卡名、後四位" oninput="S.q=this.value;renderCards()">
+      <button class="qx" aria-label="清除" onclick="$('q').value='';S.q='';renderCards();$('q').focus()"><svg viewBox="0 0 24 24"><path d="M8 8l8 8M16 8l-8 8"/></svg></button></div>
+  </div>
+  <div class="segwrap"><div class="seg" id="typeSeg"></div></div>
+  <div id="cardsBody"></div>
+</section>
+
+<!-- ============ 記賬 ============ -->
+<section class="view" id="v-ledger">
+  <div class="hd"><h1>記賬</h1>
+    <div class="acts">
+      <button class="ib" onclick="startImport()" aria-label="匯入賬單"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></button>
+      <select id="ledgerCard" class="ib" style="width:auto;border-radius:19px;padding:0 12px;border:0;font-size:13px;font-weight:600;outline:0" onchange="S.lcard=this.value;renderLedger()"></select>
+    </div>
+  </div>
+  <div class="month"><button onclick="moveMonth(-1)">‹</button><span id="monthLab"></span><button onclick="moveMonth(1)">›</button></div>
+  <div id="ledgerBody"></div>
+</section>
+
+<button class="fab" onclick="openRecord()" aria-label="記一筆"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<div class="tabfade"></div>
+<nav class="tabs" data-i="0"><i class="tabind"></i>
+  <button data-v="home" class="on" onclick="go('home')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v8.5l6 6"/></svg>資產</button>
+  <button data-v="cards" onclick="go('cards')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M6 3.5h12"/></svg>卡包</button>
+  <button data-v="ledger" onclick="go('ledger')"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>記賬</button>
+</nav>
+
+<!-- ============ sheets ============ -->
+<div class="mask" id="mask" onclick="closeTop()"></div>
+
+<div class="sheet" id="sh-card">
+  <div class="grab"></div>
+  <div class="sh"><button onclick="closeSheet('sh-card')">取消</button><h2 id="cardFormTitle">新增卡片</h2><button class="ok" onclick="saveCard()">儲存</button></div>
+  <div class="sb">
+    <div class="preview" id="cardPreview"></div>
+    <div class="safe card-only"><i class="si" data-i="lock"></i><span><b>完整卡號會加密保存</b>在這支手機的安全晶片裡，要先驗證指紋或螢幕鎖才會顯示，也不會放進備份。請不要填密碼或卡背後的 3 位安全碼（CVV）。App 沒有連網，資料不會上傳。</span></div>
+    <div class="fg">
+      <div class="chips" id="bankChips"></div>
+      <div class="fr"><label id="lab-bank">銀行</label><input id="f-bank" list="banklist" placeholder="例如：招商銀行" oninput="cardPreview()"></div>
+      <div class="fr"><label id="lab-prod">卡名</label><input id="f-prod" placeholder="例如：鑽石卡、工資卡" oninput="cardPreview()"></div>
+      <div class="fr vault-only card-only"><label>完整卡號</label><input id="f-num" inputmode="numeric" maxlength="23" autocomplete="off" placeholder="選填，會加密保存" oninput="fmtNum(this)"></div>
+      <div class="fr vault-only card-only" id="f-numsaved" style="display:none"><label>完整卡號</label><span style="flex:1;text-align:right;color:var(--sub);font-size:14px">已加密保存</span><button class="sbtn" onclick="editNum()">查看 / 修改</button><button class="sbtn" style="color:var(--red)" onclick="removeNum()">刪除</button></div>
+      <div class="fr card-only"><label>卡號後四位</label><input id="f-last4" inputmode="numeric" maxlength="4" placeholder="1234" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4);cardPreview()"></div>
+    </div>
+    <div class="subk">賬戶類型</div>
+    <div class="fg"><div class="chips" id="kindChips"></div></div>
+    <div class="fg">
+      <div class="fr"><label id="lab-bal">餘額</label><input id="f-bal" inputmode="decimal" placeholder="0.00"></div>
+      <div class="fr crypto-only"><label>持有 BTC</label><input id="f-btc" inputmode="decimal" placeholder="例如 0.0523（選填）"></div>
+      <div class="fr credit-only"><label>信用額度</label><input id="f-limit" inputmode="decimal" placeholder="0.00"></div>
+      <div class="fr credit-only"><label>賬單日</label><select id="f-bill"></select></div>
+      <div class="fr credit-only"><label>還款日</label><select id="f-due"></select></div>
+      <div class="fr card-only"><label>卡面照片</label><span style="flex:1"></span><span id="photoBtns" style="display:flex;gap:6px"></span></div>
+      <div class="hint card-only" style="padding:0 14px 10px">可以拍自己的卡當卡面。拍之前請遮住卡號；照片會加密存在這支手機，不會放進備份。</div>
+      <div class="fr card-only"><label>卡組織</label><select id="f-net" onchange="cardPreview()">
+        <option value="">不顯示</option><option>UnionPay</option><option>VISA</option><option>Mastercard</option><option>AMEX</option><option>JCB</option></select></div>
+    </div>
+    <div class="safe warn crypto-only"><i class="si" data-i="warn"></i><span>這裡只記金額和 BTC 數量，方便你看總資產。<b>不要填 API 金鑰、交易所密碼或錢包助記詞</b>，任何 App 都不需要這些來記賬。App 沒有連網，不會顯示即時價格，金額請自己更新。</span></div>
+    <div class="subk acct-only">或選一個圖示</div>
+    <div class="fg acct-only"><div class="icons" id="iconPick"></div></div>
+    <div class="subk" id="lab-skin">卡面顏色</div>
+    <div class="fg"><div class="sw" id="swatches"></div></div>
+    <div class="fg"><div class="fr"><label>備註</label><textarea id="f-note" placeholder="例如：開戶網點、用途（不要寫完整卡號）"></textarea></div></div>
+    <datalist id="banklist"></datalist>
+  </div>
+</div>
+
+<div class="sheet" id="sh-rec">
+  <div class="grab"></div>
+  <div class="sh"><button onclick="closeSheet('sh-rec')">取消</button><h2 id="recTitle">記一筆</h2><button class="ok" onclick="saveRecord()">儲存</button></div>
+  <div class="sb">
+    <div class="seg" id="recSeg" style="margin-top:2px"></div>
+    <div class="amtbox num" id="amtBox">0</div>
+    <div class="fg"><div class="cats" id="catGrid"></div></div>
+    <div class="subk" id="pickLab1">用哪張卡</div>
+    <div class="fg"><div class="cardpick" id="pick1"></div></div>
+    <div id="toWrap"><div class="subk">轉入哪張卡或賬戶</div><div class="fg"><div class="cardpick" id="pick2"></div></div></div>
+    <div class="fg">
+      <div class="fr"><label>日期</label><input type="date" id="r-date"></div>
+      <div class="fr"><label>備註</label><input id="r-note" placeholder="寫點什麼…"></div>
+    </div>
+    <div class="keys" id="keys"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sh-set">
+  <div class="grab"></div>
+  <div class="sh"><span style="width:50px"></span><h2>設定</h2><button class="ok" onclick="closeSheet('sh-set')">完成</button></div>
+  <div class="sb" id="setBody"></div>
+</div>
+
+<div class="sheet" id="sh-acct">
+  <div class="grab"></div>
+  <div class="sh"><span style="width:50px"></span><h2 id="acctTitle">賬戶</h2><button class="ok" onclick="closeSheet('sh-acct')">完成</button></div>
+  <div class="sb" id="acctBody"></div>
+</div>
+
+<div class="sheet" id="sh-bill">
+  <div class="grab"></div>
+  <div class="sh"><button onclick="closeSheet('sh-bill')">取消</button><h2>匯入賬單</h2><button class="ok" onclick="saveBill()">匯入</button></div>
+  <div class="sb" id="billBody"></div>
+</div>
+<input type="file" id="photoIn" accept="image/*" style="display:none" onchange="readPhotoFile(this)">
+<input type="file" id="fileIn" accept=".csv,.txt,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="readLocalFile(this)">
+
+<div class="sheet" id="sh-imp">
+  <div class="grab"></div>
+  <div class="sh"><button onclick="closeSheet('sh-imp')">取消</button><h2>匯入備份</h2><button class="ok" onclick="doImport()">匯入</button></div>
+  <div class="sb">
+    <p class="hint" style="margin-top:6px">把之前匯出的備份文字貼在下面，按「匯入」。現在的資料會被備份裡的內容取代。</p>
+    <div class="fg"><div class="fr"><textarea id="impText" style="height:220px;text-align:left" placeholder="貼上備份文字"></textarea></div></div>
+  </div>
+</div>
+
+<div class="ov" id="ov">
+  <div class="stage" id="ovStage"></div>
+  <div class="otools"><button class="ob" id="ovSwitch" onclick="switchView()" aria-label="切換顯示"></button>
+    <button class="ob" onclick="viewFilter()" aria-label="篩選"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+  <button class="ob oclose" onclick="closeView()" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<div class="dlgmask" id="dlgmask" onclick="closeDialog()"></div>
+<div class="dlg" id="dlg"><div class="m" id="dlgMsg"></div><div class="bs" id="dlgBtns"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="billimport.js"></script>
+<script>
+"use strict";
+/* ================= data ================= */
+const KEY = "kabao.v1";
+const A = window.Android || null;
+const KINDS = [
+  {id:"debit",  name:"儲蓄卡",  asset:true,  color:"#C98B2E"},
+  {id:"credit", name:"信用卡",  asset:false, color:"#C2452D"},
+  {id:"invest", name:"理財投資", asset:true,  color:"#4F8A72"},
+  {id:"wallet", name:"電子錢包", asset:true,  color:"#4F7DB0"},
+  {id:"crypto", name:"加密貨幣", asset:true,  color:"#8B6BB8"},
+];
+const kindOf = id => KINDS.find(k=>k.id===id) || KINDS[0];
+/* Only debit and credit cards are bank cards. Investment accounts and e-wallets are "other accounts":
+   no card face, card number or statement dates, but they still count in the totals. */
+const isCard = c => c && (c.kind==="debit" || c.kind==="credit");
+const ICONS = ["📱","💰","📈","🏦","💵","🪙","🐷","💼","🧧","🏠","🎯","📊","🌏","🔐","⭐","💎"];
+const defIcon = c => c.icon || ({wallet:"📱", invest:"📈", crypto:"₿"}[c.kind]) || "💰";
+/* E-wallets and investment firms on the market (names checked Dec 2026, e.g. 國泰君安 + 海通 = 國泰海通, 安信 = 國投). Pick from these. Coloured name badges, not the companies' logos. [name, colour, badge, region] */
+const PROVIDERS = {
+  wallet: [
+    ["支付寶","sky","支","中國大陸"],
+    ["微信支付","green","微","中國大陸"],
+    ["雲閃付","red","閃","中國大陸"],
+    ["數字人民幣","red","¥","中國大陸"],
+    ["京東支付","red","京","中國大陸"],
+    ["抖音支付","black","抖","中國大陸"],
+    ["美團支付","sun","美","中國大陸"],
+    ["翼支付","blue","翼","中國大陸"],
+    ["八達通 Octopus","orange","八達","香港"],
+    ["AlipayHK","sky","AHK","香港"],
+    ["WeChat Pay HK","green","微HK","香港"],
+    ["PayMe","red","PayMe","香港"],
+    ["Tap & Go 拍住賞","navy","T&G","香港"],
+    ["BoC Pay","red","BoC","香港"],
+    ["PayPal","navy","PP","美國"],
+    ["Venmo","sky","V","美國"],
+    ["Cash App","green","Cash","美國"],
+    ["Apple Cash","black","AC","美國"],
+    ["Touch 'n Go eWallet","blue","TNG","馬來西亞"],
+    ["GrabPay","green","Grab","馬來西亞"],
+    ["Boost","red","Boost","馬來西亞"],
+    ["ShopeePay","orange","Shopee","馬來西亞"],
+    ["MAE","sun","MAE","馬來西亞"],
+    ["BigPay","rose","Big","馬來西亞"],
+    ["Setel","teal","Setel","馬來西亞"],
+    ["AEON Wallet","purple","AEON","馬來西亞"],
+    ["Lazada Wallet","navy","Laz","馬來西亞"],
+    ["Wise","green","Wise","其他"],
+    ["現金","orange","現","其他"],
+  ],
+  invest: [
+    ["中信證券","red","中信","中國大陸"],
+    ["國泰海通證券","blue","國泰海通","中國大陸"],
+    ["華泰證券","red","華泰","中國大陸"],
+    ["中國銀河證券","navy","銀河","中國大陸"],
+    ["廣發證券","blue","廣發","中國大陸"],
+    ["招商證券","red","招證","中國大陸"],
+    ["中金公司","navy","中金","中國大陸"],
+    ["申萬宏源","red","申萬","中國大陸"],
+    ["中信建投","red","建投","中國大陸"],
+    ["東方財富證券","red","東財","中國大陸"],
+    ["國信證券","red","國信","中國大陸"],
+    ["光大證券","purple","光大","中國大陸"],
+    ["興業證券","navy","興業","中國大陸"],
+    ["平安證券","orange","平安","中國大陸"],
+    ["方正證券","red","方正","中國大陸"],
+    ["長江證券","blue","長江","中國大陸"],
+    ["東方證券","red","東方","中國大陸"],
+    ["國投證券","red","國投","中國大陸"],
+    ["浙商證券","blue","浙商","中國大陸"],
+    ["中泰證券","blue","中泰","中國大陸"],
+    ["東吳證券","red","東吳","中國大陸"],
+    ["財通證券","blue","財通","中國大陸"],
+    ["天天基金","orange","天天","中國大陸"],
+    ["螞蟻財富","sky","螞蟻","中國大陸"],
+    ["騰訊理財通","blue","理財通","中國大陸"],
+    ["京東金融","red","京東","中國大陸"],
+    ["富途證券 富途牛牛","blue","富途","香港"],
+    ["老虎證券","sun","老虎","香港"],
+    ["長橋證券","teal","長橋","香港"],
+    ["盈立證券 uSMART","blue","盈立","香港"],
+    ["華盛通","red","華盛","香港"],
+    ["輝立證券","navy","輝立","香港"],
+    ["耀才證券","red","耀才","香港"],
+    ["艾德證券","orange","艾德","香港"],
+    ["致富證券","gold","致富","香港"],
+    ["中銀國際證券","red","中銀","香港"],
+    ["盈透證券 IBKR","red","IB","美國"],
+    ["美國第一證券 Firstrade","green","FT","美國"],
+    ["嘉信理財 Schwab","sky","嘉信","美國"],
+    ["富達 Fidelity","green","富達","美國"],
+    ["先鋒 Vanguard","red","先鋒","美國"],
+    ["E*TRADE","purple","E*T","美國"],
+    ["Robinhood","green","RH","美國"],
+    ["微牛 Webull","blue","微牛","美國"],
+    ["雪盈證券","sky","雪盈","美國"],
+    ["Rakuten Trade","red","RT","馬來西亞"],
+    ["Moomoo MY","orange","moo","馬來西亞"],
+    ["Webull MY","blue","WB","馬來西亞"],
+    ["Tiger Brokers MY","sun","Tiger","馬來西亞"],
+    ["M+ Global","navy","M+","馬來西亞"],
+    ["Maybank Investment","sun","MIB","馬來西亞"],
+    ["CGS International","red","CGS","馬來西亞"],
+    ["Kenanga","blue","Ken","馬來西亞"],
+    ["Hong Leong Investment","blue","HLIB","馬來西亞"],
+    ["RHB Investment","navy","RHB","馬來西亞"],
+    ["Public Investment","red","PIVB","馬來西亞"],
+    ["UOB Kay Hian","navy","UOB","馬來西亞"],
+    ["StashAway","purple","SA","馬來西亞"],
+    ["Versa","teal","Versa","馬來西亞"],
+    ["Wahed","green","Wahed","馬來西亞"],
+    ["ASNB","green","ASNB","馬來西亞"],
+    ["銀行理財","gold","理財","其他"],
+    ["定期存款","blue","定存","其他"],
+    ["基金","purple","基金","其他"],
+    ["保險儲蓄","titan","保險","其他"],
+  ],
+  crypto: [
+    ["幣安 Binance","sun","BNB","全球"],["歐易 OKX","black","OKX","全球"],["Bybit","black","Bybit","全球"],["Bitget","teal","BG","全球"],["Gate","blue","Gate","全球"],
+    ["火幣 HTX","blue","HTX","全球"],["KuCoin","green","KC","全球"],["Crypto.com","navy","CRO","全球"],["MEXC","sky","MEXC","全球"],["Bitfinex","green","BFX","全球"],["Upbit","blue","Upbit","全球"],
+    ["Coinbase","blue","CB","美國"],["Kraken","purple","KRK","美國"],["Gemini","sky","GEM","美國"],
+    ["HashKey Exchange","navy","HSK","香港"],["OSL","black","OSL","香港"],
+    ["Luno","navy","Luno","馬來西亞"],["Tokenize","blue","TKZ","馬來西亞"],["Sinegy","red","SNG","馬來西亞"],["HATA","teal","HATA","馬來西亞"],["MX Global","green","MX","馬來西亞"],
+    ["冷錢包 / 硬體錢包","titan","冷錢包","自行保管"],["手機錢包（自行保管）","orange","錢包","自行保管"],
+  ],
+};
+const allProviders = () => PROVIDERS.wallet.concat(PROVIDERS.invest, PROVIDERS.crypto);
+const autoBadge = name => { const n=String(name||"").trim(); if(!n) return ""; return /^[\x00-\x7f]/.test(n) ? n.replace(/[^A-Za-z0-9+]/g,"").slice(0,4) : n.slice(0,2); };
+const BI_simpEq=(a,b)=>!!(window.BI&&a&&b&&BI.norm(a)===BI.norm(b));
+function tileInner(c){
+  const known = !c.badge && !c.icon && allProviders().find(p=>p[0]===c.bank || BI_simpEq(p[0], c.bank));
+  const b = c.badge || (known ? known[2] : (!c.icon ? autoBadge(c.bank) : ""));
+  if(b) return `<b class="bdg" style="font-size:${b.length>=4?11:b.length===3?13:b.length===2?15:19}px">${esc(b)}</b>`;
+  return defIcon(c);
+}
+function tileHtml(c, sm){ const sk=skinOf(c.skin); return `<span class="tile${sm?" sm":""}${sk.light?" lt":""}" style="background:${sk.bg}">${tileInner(c)}</span>`; }
+function thumb(c){ return isCard(c) ? (PHOTOS[c.id] ? `<div class="mini" style="background:center/cover url('${PHOTOS[c.id]}')"></div>` : `<div class="mini" style="background:${skinOf(c.skin).bg}"></div>`) : tileHtml(c); }
+function chipMark(c){ return isCard(c) ? `<i style="background:${skinOf(c.skin).bg}"></i>` : tileHtml(c, true); }
+const SKINS = [
+  {id:"red",    bg:"linear-gradient(135deg,#C8102E,#8E0A1F)"},
+  {id:"gold",   bg:"linear-gradient(135deg,#E9C46A,#B8862B 60%,#7A5410)"},
+  {id:"black",  bg:"linear-gradient(135deg,#2B2B30,#0B0B0D 70%)"},
+  {id:"diamond",bg:"linear-gradient(135deg,#3A3A42,#121216 50%,#3B3B44)"},
+  {id:"silver", bg:"linear-gradient(135deg,#F4F4F6,#C9CBD1 55%,#E9EAEE)", light:true},
+  {id:"pearl",  bg:"linear-gradient(135deg,#FFFFFF,#E9E4DA)", light:true},
+  {id:"green",  bg:"linear-gradient(135deg,#1F8A5B,#0B4F35)"},
+  {id:"teal",   bg:"linear-gradient(135deg,#14B8A6,#0F5F73)"},
+  {id:"blue",   bg:"linear-gradient(135deg,#2563EB,#102A7A)"},
+  {id:"navy",   bg:"linear-gradient(135deg,#1E3A5F,#0A1628)"},
+  {id:"purple", bg:"linear-gradient(135deg,#7C3AED,#3B0F82)"},
+  {id:"rose",   bg:"linear-gradient(135deg,#F472B6,#9D174D)"},
+  {id:"orange", bg:"linear-gradient(135deg,#FB923C,#C2410C)"},
+  {id:"sun",    bg:"linear-gradient(135deg,#FDE047,#F59E0B 60%,#B45309)"},
+  {id:"sky",    bg:"linear-gradient(135deg,#7DD3FC,#2563EB)"},
+  {id:"titan",  bg:"linear-gradient(135deg,#8C9099,#4B4F57)"},
+  {id:"ink",    bg:"linear-gradient(160deg,#E8E8E8,#9CA3AF 45%,#1F2937)", light:false},
+  {id:"night",  bg:"radial-gradient(120% 120% at 20% 10%,#4338CA,#0F172A 60%)"},
+];
+const skinOf = id => SKINS.find(s=>s.id===id) || SKINS[2];
+const BANKS = [
+  ["中國銀行","red"],["工商銀行","red"],["建設銀行","blue"],["農業銀行","green"],["交通銀行","navy"],["招商銀行","red"],
+  ["郵儲銀行","green"],["中信銀行","red"],["光大銀行","purple"],["民生銀行","teal"],["興業銀行","navy"],["浦發銀行","navy"],
+  ["廣發銀行","red"],["平安銀行","orange"],["華夏銀行","red"],["北京銀行","red"],["上海銀行","blue"],["匯豐","silver"],
+  ["渣打","teal"],["花旗","blue"],["星展","black"],["支付寶","sky"],["微信零錢","green"],["證券賬戶","titan"]
+];
+/* line icons (24x24, drawn with the text colour) */
+const IC = {
+  food:'<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-1.2 1-1.6 1-2.8M13.5 7.5c0-1.2 1-1.6 1-2.8"/>',
+  bag:'<path d="M5.5 8h13l-1 12h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  train:'<rect x="6" y="3.5" width="12" height="13" rx="3"/><path d="M6 10.5h12M9 20.5l1.5-4M15 20.5l-1.5-4"/><path d="M9.5 13.5h.01M14.5 13.5h.01"/>',
+  home:'<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5M10 20v-5h4v5"/>',
+  game:'<path d="M7.5 8.5h9a4.5 4.5 0 0 1 4.5 4.5v.7a3 3 0 0 1-5.5 1.7L14.5 14h-5l-1 1.4A3 3 0 0 1 3 13.7V13a4.5 4.5 0 0 1 4.5-4.5z"/><path d="M8 10.5v3M6.5 12h3M16 11.5h.01M17.5 13h.01"/>',
+  med:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.5v7M8.5 12h7"/>',
+  gift:'<rect x="4" y="9.5" width="16" height="10.5" rx="2"/><path d="M3.5 9.5h17M12 9.5V20M12 9.5C11 6.5 7 5.5 7 8s4 1.5 5 1.5zm0 0c1-3 5-4 5-1.5S13 9.5 12 9.5z"/>',
+  plane:'<path d="M3.5 13.5l17-7-4.5 13-3.5-5.5z"/><path d="M12.5 14l8-7.5"/>',
+  park:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M10 16.5v-9h3a2.5 2.5 0 0 1 0 5h-3"/>',
+  car:'<path d="M5 16.5v-4.5l2.2-5h9.6l2.2 5v4.5z"/><path d="M5 12h14"/><circle cx="8.5" cy="16.5" r="1.6"/><circle cx="15.5" cy="16.5" r="1.6"/>',
+  bolt:'<path d="M13 3L6 13.5h5L10 21l8-11h-5z"/>',
+  phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
+  book:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>',
+  bottle:'<path d="M10 3h4v3l2 3v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9l2-3z"/><path d="M8 12.5h8"/>',
+  dots:'<path d="M6 12h.01M12 12h.01M18 12h.01"/>',
+  case:'<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12.5h17"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.5 3.5M16 6h2.5A2.5 2.5 0 0 1 16 9.5M12 13v3.5M9 20h6M10 16.5h4V20h-4z"/>',
+  trend:'<path d="M4 18l5-6 4 3 6-8"/><path d="M15 7h4v4"/>',
+  back:'<path d="M9 5.5L4 10.5l5 5"/><path d="M4 10.5h10a5 5 0 0 1 0 10h-2"/>',
+  envelope:'<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M5 8.5l7 4 7-4"/><circle cx="12" cy="13.5" r="1.6"/>',
+  wallet:'<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><circle cx="16" cy="13.5" r="1.2"/>',
+  laptop:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
+  swap:'<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>',
+  card:'<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 14.5h4"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',
+  ledger:'<path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M9 11h7M9 15h7M9 7h3"/>',
+  wait:'<path d="M7 3.5h10M7 20.5h10M8 3.5v3.5l4 5-4 5v3.5M16 3.5v3.5l-4 5 4 5v3.5"/>',
+  receipt:'<path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/>',
+  warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+  eyeoff:'<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.4 9.4 0 0 0 4.4-1.1"/>',
+  shield:'<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
+  coin:'<circle cx="12" cy="12" r="8.5"/><path d="M9 8.5l3 3.5 3-3.5M12 12v5M9.5 12.5h5M9.5 15h5"/>',
+  moon:'<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
+  upload:'<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4.5 14v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/>',
+  download:'<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 14v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/>',
+  sparkle:'<path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z"/><path d="M18.5 16v4M16.5 18h4"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
+};
+const svgI = (k, cls="") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.dots}</svg>`;
+/* categories keep their names (records store the name), only the picture changed: [name, icon, colour] */
+const ECATS = [["餐飲","food","#D9822B"],["購物","bag","#C25A7A"],["交通","train","#4F7DB0"],["住房","home","#8B6BB8"],["娛樂","game","#3F8F9E"],["醫療","med","#C2452D"],["人情","gift","#C98B2E"],["旅行","plane","#3F8FB5"],
+  ["停車","park","#6E7B8B"],["養車","car","#6E7B8B"],["充電","bolt","#B5952E"],["話費","phone","#4F8A72"],["教育","book","#7A6BB8"],["日用","bottle","#3F8F9E"],["其他","dots","#8A8A92"]];
+const ICATS = [["工資","case","#4F8A72"],["獎金","trophy","#C98B2E"],["理財","trend","#4F8A72"],["退款","back","#4F7DB0"],["紅包","envelope","#C2452D"],["兼職","laptop","#8B6BB8"],["其他","dots","#8A8A92"]];
+const catDef = (kind,c) => kind==="transfer" ? ["轉賬","swap","#6E6E73"] : ((kind==="income"?ICATS:ECATS).find(x=>x[0]===c) || [c,"dots","#8A8A92"]);
+const catIcon = (kind,c) => { const d=catDef(kind,c); return `<i class="ci" style="--cc:${d[2]}">${svgI(d[1])}</i>`; };
+const emptyIc = k => `<div class="ic">${svgI(k)}</div>`;
+
+let D = load();
+function blank(){ return {cards:[], recs:[], set:{hide:false, cur:"¥", secure:false}}; }
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && Array.isArray(d.cards)) { d.recs=d.recs||[]; d.set=Object.assign(blank().set,d.set||{}); return d; } }catch(e){}
+  return blank();
+}
+/* DV counts data changes. A page is rebuilt only when the data changed since it was last drawn,
+   so switching tabs usually costs nothing while the slide-in runs. */
+let DV=1; const RV={};
+function save(){ localStorage.setItem(KEY, JSON.stringify(D)); DV++; }
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const round2 = n => Math.round((+n||0)*100)/100;
+
+/* ================= state ================= */
+const S = {view:"home", type:"all", q:"", list:false, open:null, ringSel:0, ringIntro:true, month:ymNow(), lcard:"all", wsel:0, fold:{},
+  rec:{kind:"expense", amt:"", cat:"餐飲", card:"", to:"", editId:null}, form:{kind:"debit", skin:"black", editId:null}};
+function ymNow(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
+function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function money(n, opt={}){
+  if(D.set.hide && !opt.show) return `<span class="money num">${esc(D.set.cur)} ****</span>`;
+  n = round2(n); const neg = n<0; n=Math.abs(n);
+  const [i,f] = n.toFixed(2).split(".");
+  const sign = opt.sign ? (neg?"-":"+") : (neg?"-":"");
+  return `<span class="money num">${sign}${esc(D.set.cur)}${(+i).toLocaleString("en-US")}<small>.${f}</small></span>`;
+}
+function plain(n){ return (D.set.hide?"****":esc(D.set.cur)+round2(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})); }
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),1800); }
+function buzz(ms=10){ try{ A && A.vibrate(ms); }catch(e){} }
+const grp = d => String(d).replace(/\D/g,"").replace(/(\d{4})(?=\d)/g,"$1 ");
+function luhn(d){ let s=0, alt=false; for(let i=d.length-1;i>=0;i--){ let n=+d[i]; if(alt){ n*=2; if(n>9) n-=9; } s+=n; alt=!alt; } return s%10===0; }
+function fmtNum(el){ const d=el.value.replace(/\D/g,"").slice(0,19); el.value=grp(d); if(d.length>=4) $("f-last4").value=d.slice(-4); cardPreview(); }
+function editNum(){ const id=S.form.editId; reveal(id, n=>{ $("f-numsaved").style.display="none"; $("f-num").parentElement.style.display=""; $("f-num").value=grp(n); S.form.numShown=true; }); }
+function removeNum(){ confirmBox("<b>刪除這張卡的完整卡號？</b>後四位會保留。","刪除",()=>{ S.form.numDel=true; $("f-numsaved").style.display="none"; $("f-num").parentElement.style.display=""; $("f-num").value=""; }); }
+function showNum(id){ reveal(id, n=>{ const el=$("num-"+id); if(!el) return; el.textContent=grp(n); el.dataset.full="1";
+  const b=$("numbtn-"+id); if(b){ b.textContent="複製"; b.onclick=()=>copySecret(n); }
+  clearTimeout(showNum.t); showNum.t=setTimeout(()=>{ const c=D.cards.find(x=>x.id===id); if(el.isConnected && c){ el.textContent="•••• •••• •••• "+(c.last4||""); if(b){ b.textContent="顯示"; b.onclick=()=>showNum(id); } } }, 30000); }); }
+function dialog(msg, btns){
+  $("dlgMsg").innerHTML = msg;
+  $("dlgBtns").innerHTML = "";
+  btns.forEach(b=>{ const e=document.createElement("button"); e.textContent=b.t; if(b.red) e.className="red";
+    e.onclick=()=>{ closeDialog(); b.f && b.f(); }; $("dlgBtns").appendChild(e); });
+  $("dlg").classList.add("on"); $("dlgmask").classList.add("on");
+}
+function closeDialog(){ $("dlg").classList.remove("on"); $("dlgmask").classList.remove("on"); }
+function confirmBox(msg, okText, f){ dialog(msg, [{t:"取消"},{t:okText,red:true,f}]); }
+function cardTitle(c){ return c.bank + (c.prod?" · "+c.prod:""); }
+function cardShort(c){ return c.bank + (isCard(c)&&c.last4?" "+c.last4:""); }
+function daysUntil(day){
+  if(!day) return null;
+  const n=new Date(); const t=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  let d=new Date(n.getFullYear(),n.getMonth(),Math.min(day,dim(n.getFullYear(),n.getMonth())));
+  if(d<t) d=new Date(n.getFullYear(),n.getMonth()+1,Math.min(day,dim(n.getFullYear(),n.getMonth()+1)));
+  return Math.round((d-t)/864e5);
+}
+function dim(y,m){ return new Date(y,m+1,0).getDate(); }
+
+/* ================= totals ================= */
+function totals(){
+  let assets=0, debt=0; const by={debit:0,credit:0,invest:0,wallet:0};
+  D.cards.forEach(c=>{ const b=+c.bal||0; if(c.kind==="credit"){ debt+=b; by.credit+=b; } else { assets+=b; by[c.kind]=(by[c.kind]||0)+b; } });
+  return {assets, debt, net:assets-debt, by};
+}
+function monthStats(ym, cardId){
+  let inc=0, exp=0, tr=0; const cats={};
+  D.recs.forEach(r=>{ if(!r.date.startsWith(ym)) return;
+    if(cardId && cardId!=="all" && r.card!==cardId && r.to!==cardId) return;
+    if(r.kind==="income") inc+=r.amt; else if(r.kind==="expense"){ exp+=r.amt; cats[r.cat]=(cats[r.cat]||0)+r.amt; } else tr+=r.amt; });
+  return {inc, exp, tr, cats};
+}
+
+/* ================= navigation ================= */
+const TAB_ORDER=["home","cards","ledger"];
+function go(v){
+  const dir = TAB_ORDER.indexOf(v) - TAB_ORDER.indexOf(S.view);
+  if(v==="home" && S.view!=="home") S.ringIntro=true;
+  const tb=document.querySelector(".tabs"); if(tb){ tb.dataset.i=TAB_ORDER.indexOf(v); }
+  S.view=v; document.querySelectorAll(".view").forEach(e=>{ const on=e.id==="v-"+v; e.classList.toggle("on", on);
+    e.classList.toggle("fromR", on && dir>0); e.classList.toggle("fromL", on && dir<0); });
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
+  if(v!=="cards" && S.open){ S.open=null; RV.cards=0; }
+  if(RV[v]!==DV) render();
+  else if(v==="home"){ const rb=$("ringbox"); if(rb && FX){ rb.classList.remove("intro"); void rb.offsetWidth; rb.classList.add("intro"); } S.ringIntro=false; }
+  buzz(6);
+}
+function render(){ drawIcons(); RV[S.view]=DV; if(S.view==="home") renderHome(); else if(S.view==="cards") renderCards(); else renderLedger(); }
+function drawIcons(){
+  $("hideBtn").innerHTML = D.set.hide
+    ? '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.4 9.4 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/></svg>';
+  $("modeBtn").innerHTML = S.list
+    ? '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M6 20h12"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
+}
+function toggleHide(){ D.set.hide=!D.set.hide; save(); render(); buzz(); }
+
+/* ================= home ================= */
+function renderHome(){
+  RV.home=DV;
+  const T = totals();
+  if(!D.cards.length){
+    $("homeBody").innerHTML = `<div class="empty">${emptyIc("card")}<p>還沒有卡片。<br>把你的銀行卡都放進來，一眼看清總資產和負債。</p>
+      <button class="btn pri" onclick="openCardForm()">新增第一張卡</button><button class="btn" onclick="loadDemo()">看看範例</button></div>`;
+    return;
+  }
+  const segs = KINDS.filter(k=>k.asset).map(k=>({k, v:Math.max(0,T.by[k.id]||0)})).filter(s=>s.v>0);
+  const sum = segs.reduce((a,s)=>a+s.v,0) || 1;
+  if(S.ringSel>=segs.length) S.ringSel=0;
+  const sel = segs[S.ringSel];
+  // ring of ticks: every category has its own colour. Each tick is an outer short part plus an inner
+  // extension; the selected category's ticks grow inward and light up (only opacity and colour change,
+  // so switching is smooth and nothing is rebuilt).
+  const N=150, cx=150, cy=150, r1=110, r2=140, rm=r2-(r2-r1)*.55;
+  let ticks="", acc=0, segIdx=0; const hl=[];
+  const bounds = segs.map(s=>{ acc+=s.v/sum; return acc; });
+  for(let i=0;i<N;i++){
+    const p=(i+.5)/N; while(segIdx<bounds.length-1 && p>bounds[segIdx]) segIdx++;
+    const a=-Math.PI/2+p*Math.PI*2, c=Math.cos(a), sn=Math.sin(a);
+    const col = segs.length ? segs[segIdx].k.color : "#D6D6D2";
+    const f=n=>n.toFixed(1);
+    ticks+=`<line class="tk" x1="${f(cx+c*rm)}" y1="${f(cy+sn*rm)}" x2="${f(cx+c*r2)}" y2="${f(cy+sn*r2)}" stroke="${col}"/>`;
+    hl[segIdx]=(hl[segIdx]||"")+`<line x1="${f(cx+c*r1)}" y1="${f(cy+sn*r1)}" x2="${f(cx+c*r2)}" y2="${f(cy+sn*r2)}" stroke="${col}"/>`;
+  }
+  const hls = segs.map((s,i)=>`<svg class="hl" data-s="${i}" viewBox="0 0 300 300">${hl[i]||""}</svg>`).join("");
+  RING.segs=segs; RING.sum=sum; RING.net=T.net;
+  const pills = segs.map((s,i)=>`<button class="pill ${i===S.ringSel?"on":""}" data-i="${i}" onclick="selectRing(${i})"><i style="background:${s.k.color}"></i>${s.k.name} ${(s.v/sum*100).toFixed(1)}%</button>`).join("");
+  // repayments
+  const credits = D.cards.filter(c=>c.kind==="credit").map(c=>({c,d:daysUntil(+c.due)})).filter(x=>x.d!=null).sort((a,b)=>a.d-b.d);
+  const rep = credits.slice(0,4).map(({c,d})=>`<div class="row" onclick="openCard('${c.id}')">
+      <div class="mini" style="background:${skinOf(c.skin).bg}"></div>
+      <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${esc(c.last4||"")} · 每月 ${c.due} 號還款</div></div>
+      <div style="text-align:right"><div class="amt">${money(c.bal)}</div><span class="badge ${d<=3?"bad":d<=7?"warn":""}">${d===0?"今天還款":"還有 "+d+" 天"}</span></div></div>`).join("");
+  const M = monthStats(ymNow());
+  $("homeBody").innerHTML = `
+    <div class="ringbox ${S.ringIntro?"intro":""}" id="ringbox" data-sel="${S.ringSel}" style="color:${sel?sel.k.color:"#B4791F"};--kc:${sel?sel.k.color:"#B4791F"}" onclick="cycleRing()">
+      <div class="ringglow"></div><div class="ringsv"><svg class="base" viewBox="0 0 300 300">${ticks}</svg>${hls}</div>
+      <div class="ringc">
+        <div class="lab" id="ringLab">${sel?`<i style="background:${sel.k.color}"></i>${sel.k.name}`:"淨資產"}<button class="eye" onclick="event.stopPropagation();toggleHide()">${$("hideBtn").innerHTML}</button></div>
+        <div class="big" id="ringBig">${money(sel?sel.v:T.net)}</div>
+        <div class="pct" id="ringPct">${sel?`<span class="pbar"><i style="width:${(sel.v/sum*100).toFixed(1)}%"></i></span>${(sel.v/sum*100).toFixed(1)}%`:""}</div>
+      </div></div>
+    <div class="totals">
+      <div class="t"><div class="k"><b style="background:var(--text)"></b>總資產</div><div class="v">${money(T.assets)}</div></div>
+      <div class="t"><div class="k"><b style="background:var(--red)"></b>總負債</div><div class="v">${money(-T.debt)}</div></div>
+    </div>
+    <div class="pills">${pills}</div>
+    <div class="sec"><div class="sec-t">淨資產<span>${D.cards.length} 張卡 / 賬戶</span></div>
+      <div style="font-size:28px;font-weight:700">${money(T.net)}</div>
+      <div class="hint" style="margin-top:4px">淨資產 = 總資產 − 信用卡欠款</div></div>
+    ${rep?`<div class="sec"><div class="sec-t">近期還款<span>信用卡</span></div>${rep}</div>`:""}
+    <div class="sec iocmp" onclick="go('ledger')"><div class="sec-t">本月收支<span>查看賬單 ›</span></div>
+      ${ioBars(M)}</div>
+    ${weekHtml()}
+    <div class="sec"><div class="sec-t">賬戶明細<span>${D.cards.length} 個</span></div><div id="grpBody">${groupsHtml()}</div></div>
+    <div style="height:70px"></div>`;
+  fitBig($("ringBig")); S.ringIntro=false;
+}
+/* income vs spending this month: two bars on the same scale, and what is left */
+function ioBars(M){
+  const mx=Math.max(M.inc,M.exp,1), pi=M.inc/mx*100, pe=M.exp/mx*100, left=M.inc-M.exp;
+  const rate = M.inc>0 ? Math.round(Math.max(0,left)/M.inc*100) : null;
+  return `<div class="iob"><div class="iol"><span><i class="dot inc"></i>收入</span><b>${money(M.inc)}</b></div><div class="iot"><i class="inc" style="width:${pi.toFixed(1)}%"></i></div></div>
+    <div class="iob"><div class="iol"><span><i class="dot exp"></i>支出</span><b>${money(M.exp)}</b></div><div class="iot"><i class="exp" style="width:${pe.toFixed(1)}%"></i></div></div>
+    <div class="iosum"><span>結餘 <b class="${left<0?"neg":""}">${money(left)}</b></span>${rate!=null?`<span class="iorate">存下收入的 ${rate}%</span>`:""}</div>`;
+}
+function pickDay(i){ S.wsel=i; buzz(4); const el=$("weekSec"); if(el) el.outerHTML=weekHtml(); else renderHome(); }
+function toggleFold(id){ S.fold[id]=!S.fold[id]; const el=$("grpBody"); if(el) el.innerHTML=groupsHtml(); else renderHome(); }
+function weekHtml(){
+  const n=new Date(), days=[];
+  for(let i=0;i<7;i++){ const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i); days.push(d); }
+  const ev = d => { const day=d.getDate(), last=dim(d.getFullYear(),d.getMonth()); const L=[];
+    D.cards.forEach(c=>{ if(c.kind!=="credit") return;
+      if(+c.due && Math.min(+c.due,last)===day) L.push({c,t:"還款",col:"var(--red)"});
+      if(+c.bill && Math.min(+c.bill,last)===day) L.push({c,t:"出賬",col:"#8A8A92"}); }); return L; };
+  if(S.wsel>6) S.wsel=0;
+  const sel=ev(days[S.wsel]);
+  const btns=days.map((d,i)=>{ const L=ev(d); return `<button class="${i===0?"today":""} ${i===S.wsel?"sel":""}" onclick="pickDay(${i})">
+    <span class="w">${i===0?"今天":"週"+"日一二三四五六"[d.getDay()]}</span><span class="dn">${d.getDate()}</span>
+    <span class="dots">${L.slice(0,3).map(x=>`<i style="background:${x.col}"></i>`).join("")}</span></button>`; }).join("");
+  const d0=days[S.wsel];
+  const list = sel.length ? sel.map(({c,t})=>`<div class="row" onclick="openCard('${c.id}')"><div class="mini" style="background:${skinOf(c.skin).bg}"></div>
+      <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${t==="還款"?"今天要還款":"今天出賬單"}${c.last4?" · "+esc(c.last4):""}</div></div>
+      <div class="amt">${t==="還款"?money(c.bal):""}</div></div>`).join("")
+    : `<div class="hint" style="padding:10px 2px 2px">${d0.getMonth()+1}月${d0.getDate()}日 沒有要還款或出賬的卡</div>`;
+  return `<div class="sec" id="weekSec"><div class="sec-t">未來 7 天<span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red)"></i> 還款　<i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#8A8A92"></i> 出賬</span></div>
+    <div class="week">${btns}</div>${list}</div>`;
+}
+function groupsHtml(){
+  return KINDS.map(k=>{ const L=D.cards.filter(c=>c.kind===k.id); if(!L.length) return "";
+    const sum=L.reduce((a,c)=>a+(+c.bal||0),0), open=!S.fold[k.id];
+    return `<div class="grp" onclick="toggleFold('${k.id}')"><div>${k.name}<span class="cnt">${L.length} ${open?"▾":"▸"}</span></div><span>${money(k.asset?sum:-sum)}</span></div>
+      ${open?L.map(c=>creditRow(c)).join(""):""}`; }).join("");
+}
+function creditRow(c){
+  if(c.kind!=="credit" || !c.due) return rowHtml(c);
+  const d=daysUntil(+c.due), dt=new Date(Date.now()+d*864e5);
+  return `<div class="row" onclick="openCard('${c.id}')"><div class="mini" style="background:${skinOf(c.skin).bg}"></div>
+    <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${c.last4?esc(c.last4)+" · ":""}${dt.getMonth()+1}月${dt.getDate()}日還款${c.limit?" · 額度 "+plain(c.limit):""}</div></div>
+    <div class="amt">${money(-c.bal)}</div></div>`;
+}
+function segShade(i){ return ["#111","#8A8A92","#C2C2C8","#5B5B63","#A3A3AA"][i%5]; }
+function cycleRing(){ const n=(RING.segs||[]).length; if(n) selectRing((S.ringSel+1)%n); }
+/* switch the ring's category in place: ticks fade and grow, the glow changes colour, the amount counts to the new value */
+const RING={};
+function selectRing(i){
+  const box=$("ringbox"), segs=RING.segs||[]; if(!box || !segs[i]) return;
+  const from = segs[S.ringSel] ? segs[S.ringSel].v : 0, s=segs[i];
+  S.ringSel=i; box.dataset.sel=i; box.style.color=s.k.color; box.style.setProperty("--kc",s.k.color); buzz(6);
+  $("ringLab").firstElementChild.style.background=s.k.color;
+  $("ringLab").childNodes[1].nodeValue=s.k.name;
+  const pct=(s.v/RING.sum*100).toFixed(1);
+  $("ringPct").innerHTML=`<span class="pbar"><i style="width:${pct}%"></i></span>${pct}%`;
+  document.querySelectorAll("#homeBody .pill").forEach(b=>b.classList.toggle("on", +b.dataset.i===i));
+  countTo($("ringBig"), from, s.v);
+}
+function fitBig(el){
+  const box=$("ringbox"); if(!box||!el) return;
+  const chars=(el.textContent||"").replace(/\s/g,"").length;
+  el.style.fontSize = Math.max(26, Math.min(46, box.offsetWidth*.62/(Math.max(chars,6)*.56)))+"px";
+}
+function countTo(el, a, b){
+  if(!el) return; cancelAnimationFrame(el._raf);
+  if(D.set.hide || !FX){ el.innerHTML=money(b); fitBig(el); return; }
+  const t0=performance.now(), d=520;
+  const step=now=>{ const k=Math.min(1,(now-t0)/d), e=1-Math.pow(1-k,3);
+    el.innerHTML=money(a+(b-a)*e); if(k===0||k===1) fitBig(el); if(k<1) el._raf=requestAnimationFrame(step); };
+  fitBig(el); el._raf=requestAnimationFrame(step);
+}
+
+/* ================= cards ================= */
+function filtered(){
+  const q=S.q.trim().toLowerCase();
+  return D.cards.filter(c=>(S.type==="all"||c.kind===S.type||(S.type==="acct"&&!isCard(c))) &&
+    (!q || [c.bank,c.prod,c.last4,c.note,kindOf(c.kind).name].join(" ").toLowerCase().includes(q)));
+}
+function faceHtml(c, extraStyle=""){
+  const sk=skinOf(c.skin);
+  const net = c.net ? `<span class="net">${esc(c.net)}</span>` : "";
+  return `<div class="bc ${sk.light?"light":""}" style="background:${sk.bg};${extraStyle}" data-id="${c.id||""}">
+    <svg class="pat" viewBox="0 0 200 126" preserveAspectRatio="none"><path d="M0 100 Q60 60 120 90 T200 70" stroke="#fff" fill="none" stroke-width=".6"/><path d="M0 110 Q70 70 130 100 T200 82" stroke="#fff" fill="none" stroke-width=".6"/><path d="M0 120 Q80 80 140 110 T200 94" stroke="#fff" fill="none" stroke-width=".6"/></svg>
+    <div class="top"><div style="min-width:0"><div class="bank">${esc(c.bank||"銀行名稱")}</div><div class="prod">${esc(c.prod||"")}</div></div>
+      <div class="tail">${c.last4?"•••• "+esc(c.last4):""}</div></div>
+    <div class="chip"></div><div class="nfc"><svg viewBox="0 0 24 24"><path d="M8.5 7a7 7 0 0 1 0 10M12 4.5a11 11 0 0 1 0 15M5 9.5a3.5 3.5 0 0 1 0 5"/></svg></div>
+    <div class="no num">•••• •••• •••• ${esc(c.last4||"····")}</div>
+    <div class="foot"><span class="kind">${kindOf(c.kind).name}</span>${net}</div>${(c.photoUrl||PHOTOS[c.id])?`<img class="photo" alt="" src="${c.photoUrl||PHOTOS[c.id]}">`:""}<i class="sheen"></i><i class="back"><b></b><s></s></i></div>`;
+}
+function rowHtml(c){
+  const k=kindOf(c.kind);
+  return `<div class="row" onclick="openCard('${c.id}')">${thumb(c)}
+    <div class="mid"><div class="t1">${esc(cardTitle(c))}</div><div class="t2">${k.name}${isCard(c)&&c.last4?" · "+esc(c.last4):""}${c.kind==="crypto"&&c.btc&&!D.set.hide?" · "+(+c.btc).toLocaleString("en-US",{maximumFractionDigits:8})+" BTC":""}</div></div>
+    <div class="amt">${money(c.kind==="credit"?-c.bal:c.bal)}</div></div>`;
+}
+/* category bar: icon + name + count per category, a white highlight slides to the one you pick */
+const TYPE_IC = {
+  all:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  debit:'<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 14.5h4"/>',
+  credit:'<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="14.5" cy="14" r="1.8"/><circle cx="17" cy="14" r="1.8"/><path d="M6 10h6"/>',
+  wallet:'<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><circle cx="16" cy="13.5" r="1.2"/>',
+  invest:'<path d="M4 18l5-6 4 3 6-8"/><path d="M15 7h4v4"/>',
+  crypto:'<path d="M12 3l7.5 4.3v8.4L12 20l-7.5-4.3V7.3z"/><path d="M10 9h3a1.5 1.5 0 0 1 0 3h-3zm0 3h3.5a1.5 1.5 0 0 1 0 3H10zM11 7.5V9m0 6v1.5"/>',
+};
+function drawTypeSeg(){
+  const types=[["all","全部"],["debit","儲蓄卡"],["credit","信用卡"],["wallet","錢包"],["invest","投資"],["crypto","加密"]];
+  const cnt=id=>id==="all"?D.cards.length:D.cards.filter(c=>c.kind===id).length;
+  const seg=$("typeSeg");
+  seg.innerHTML = `<i class="ind" id="segInd"></i>` + types.map(([id,n])=>{ const col=id==="all"?"var(--text)":kindOf(id).color, c=cnt(id);
+    return `<button class="${S.type===id?"on":""}" data-t="${id}" style="--kc:${col}" onclick="pickType('${id}')"><svg viewBox="0 0 24 24">${TYPE_IC[id]}</svg>${n}${c?`<b>${c}</b>`:""}</button>`; }).join("");
+  placeSegInd(false);
+}
+function placeSegInd(anim){
+  const seg=$("typeSeg"), ind=$("segInd"), b=seg && seg.querySelector("button.on"); if(!ind||!b) return;
+  const x=b.offsetLeft, w=b.offsetWidth;
+  if(!anim && S.segX!=null && (S.segX!==x||S.segW!==w)){
+    // start from where it was, then slide
+    ind.style.transition="none"; ind.style.transform=`translate3d(${S.segX}px,0,0)`; ind.style.width=S.segW+"px";
+    void ind.offsetWidth; ind.style.transition="";
+  }
+  requestAnimationFrame(()=>{ ind.style.transform=`translate3d(${x}px,0,0)`; ind.style.width=w+"px"; });
+  S.segX=x; S.segW=w;
+  const want=x-(seg.clientWidth-w)/2; if(Math.abs(seg.scrollLeft-want)>40) seg.scrollTo({left:Math.max(0,want),behavior:"smooth"});
+}
+function pickType(id){ if(S.type===id) return; S.type=id; S.open=null; buzz(6); renderCards(); }
+function renderCards(){
+  RV.cards=DV;
+  drawIcons();
+  drawTypeSeg();
+  const list = filtered();
+  const body=$("cardsBody");
+  if(!D.cards.length){
+    body.innerHTML = `<div class="empty">${emptyIc("card")}<p>卡包是空的。<br>按右上角的 ＋ 加入你的第一張卡。</p>
+      <button class="btn pri" onclick="openCardForm()">新增卡片</button><button class="btn" onclick="loadDemo()">看看範例</button></div>`; return;
+  }
+  const KN = {wallet:"電子錢包", invest:"理財投資", crypto:"加密貨幣賬戶"}, KI={wallet:emptyIc("wallet"),invest:emptyIc("trend"),crypto:emptyIc("coin")}, KX={wallet:"支付寶、微信、Touch 'n Go 等", invest:"證券公司、基金平台、定期存款等", crypto:"幣安、OKX、Coinbase、Luno 等交易所，或冷錢包"};
+  if(!list.length){ body.innerHTML = KN[S.type] && !S.q
+      ? `<div class="empty">${KI[S.type]}<p>還沒有${KN[S.type]}。<br>${KX[S.type]}可以加在這裡。</p><button class="btn pri" onclick="openCardForm(null,'acct','${S.type}')">新增${KN[S.type]}</button></div>`
+      : `<div class="empty">${emptyIc("search")}<p>沒有找到符合的卡片</p></div>`; return; }
+  const cardsL = list.filter(isCard), accts = list.filter(c=>!isCard(c));
+  const hk = KN[S.type] ? S.type : "";
+  const acctSec = accts.length ? `<div style="padding:0 16px"><div class="kindh" style="--kc:${hk?kindOf(hk).color:"var(--sub)"}"><span class="kt"><i class="kic"><svg viewBox="0 0 24 24">${TYPE_IC[hk||"all"]}</svg></i>${KN[S.type]||"其他賬戶"}<b>${accts.length} 個</b></span><span class="ks">${money(accts.reduce((a,c)=>a+(+c.bal||0),0))}</span></div>
+      <div class="sec" style="margin:4px 0 0;padding:4px 14px">${accts.map(rowHtml).join("")}</div>
+      <button class="btn" style="width:100%;margin-top:10px" onclick="${KN[S.type]?`openCardForm(null,'acct','${S.type}')`:"addChooser()"}">＋ 新增${KN[S.type]||"其他賬戶"}</button></div>` : "";
+  if(S.list || !cardsL.length){
+    const groups={}; cardsL.forEach(c=>{ (groups[c.bank]=groups[c.bank]||[]).push(c); });
+    body.innerHTML = `<div style="padding:0 16px">${Object.keys(groups).map(b=>{
+      const g=groups[b]; const s=g.reduce((a,c)=>a+(c.kind==="credit"?-c.bal:+c.bal),0);
+      return `<div class="bankh"><span>${esc(b)} · ${g.length} 張</span><span>${money(s)}</span></div><div class="sec" style="margin:4px 0 0;padding:4px 14px">${g.map(rowHtml).join("")}</div>`;
+    }).join("")}</div>${acctSec}<div style="height:80px"></div>`;
+    return;
+  }
+  // stacked wallet
+  const W = Math.min(window.innerWidth,560)-32, H = W/1.586, STEP = Math.max(52, Math.min(64, H*.27));
+  let html = `<div class="stack" id="stack">`;
+  cardsL.forEach((c,i)=>{ html += faceHtml(c, `z-index:${i+1}`); });
+  html += `<div class="detail" id="detail"></div></div><div id="acctBelow" style="margin-top:18px">${acctSec}</div><div style="height:90px"></div>`;
+  body.innerHTML = html;
+  layoutStack(cardsL, W, H, STEP);
+  body.querySelectorAll(".bc").forEach(el=>el.onclick=()=>{ if(el._tilted){ el._tilted=false; return; }
+    const id=el.dataset.id; S.open = S.open===id?null:id; if(S.open) S.flip=true; buzz(8); layoutStack(cardsL,W,H,STEP); });
+}
+/* ---- card effects ---- */
+const FX = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+/* the card turns over once when it opens: front, a glimpse of the back, front again, then a shine runs across */
+function flipCard(el, from){
+  if(!FX || !el.animate) return;
+  const f = from && from.startsWith("translate3d") ? from : "translate3d(0,36px,0) rotateX(0deg) scale(.96)";
+  const to = "translate3d(0,0px,0) rotateX(0deg) scale(1)";
+  const opt = {duration:720, easing:"cubic-bezier(.25,.8,.25,1)"};
+  el.style.backfaceVisibility="visible"; el.classList.add("tilting","fx");
+  const an = el.animate([{transform:f+" rotateY(0deg)"},{transform:to+" rotateY(360deg)"}], opt);
+  const back = el.querySelector(".back");
+  if(back) back.animate([{opacity:0},{opacity:0,offset:.249},{opacity:1,offset:.25},{opacity:1,offset:.749},{opacity:0,offset:.75},{opacity:0}], opt);
+  an.onfinish = an.oncancel = ()=>{ el.style.backfaceVisibility=""; el.classList.remove("tilting"); shine(el); };
+}
+function shine(el){
+  const sh = el.querySelector(".sheen"); if(!sh || !sh.animate || !FX) return;
+  el.classList.add("fx");
+  sh.animate([{transform:"translate3d(-130%,0,0) rotate(18deg)"},{transform:"translate3d(330%,0,0) rotate(18deg)"}], {duration:900, easing:"cubic-bezier(.4,0,.2,1)"}).onfinish=()=>el.classList.remove("fx");
+}
+/* the card leans toward your finger and the shine follows it; it springs back when you let go */
+function tiltOn(el, base){
+  el._base = base || "";
+  if(el._tiltReady || !FX) return; el._tiltReady = true;
+  const sh = el.querySelector(".sheen");
+  let on=false, sx=0, sy=0, pend=false, nx=0, ny=0;
+  const put=()=>{ pend=false; if(!on) return;
+    el.style.transform = `${el._base} rotateX(${(-ny*9).toFixed(2)}deg) rotateY(${(nx*11).toFixed(2)}deg)`;
+    if(sh) sh.style.transform = `translate3d(${(100 - nx*120).toFixed(1)}%,${(ny*-6).toFixed(1)}%,0) rotate(18deg)`; };
+  el.addEventListener("pointerdown", e=>{ if(el._base===undefined || !el.classList.contains("opened") && !el.closest(".preview")) return;
+    on=true; el._tilted=false; sx=e.clientX; sy=e.clientY; el.classList.add("tilting","fx"); try{ el.setPointerCapture(e.pointerId); }catch(_){} });
+  el.addEventListener("pointermove", e=>{ if(!on) return; const r=el.getBoundingClientRect();
+    nx=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width)*2-1)); ny=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height)*2-1));
+    if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>10) el._tilted=true;
+    if(!pend){ pend=true; requestAnimationFrame(put); } });
+  const up=()=>{ if(!on) return; on=false; el.classList.remove("tilting");
+    el.style.transition="transform .55s cubic-bezier(.2,1.4,.4,1)"; el.style.transform=el._base||"";
+    if(sh){ sh.style.transition="transform .55s ease"; sh.style.transform=""; }
+    setTimeout(()=>{ el.style.transition=""; if(sh) sh.style.transition=""; el.classList.remove("fx"); },560); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+}
+function layoutStack(list, W, H, STEP){
+  const st=$("stack"); if(!st) return;
+  const els=[...st.querySelectorAll(".bc")]; const det=$("detail");
+  if(els[0] && els[0].offsetHeight) H = els[0].offsetHeight; // real card height on this screen
+  const openIdx = list.findIndex(c=>c.id===S.open);
+  if(openIdx<0){
+    S.open=null;
+    STK = {els, STEP, H, on:true, last:-1}; const ab=$("acctBelow"); if(ab) ab.style.display="";
+    els.forEach((el,i)=>{ el.style.opacity=1; el.classList.remove("opened"); el._tf=""; });
+    pile();
+    st.style.height = ((list.length-1)*STEP + H) + "px";
+    det.classList.remove("on"); det.innerHTML="";
+    return;
+  }
+  STK.on=false; const ab=$("acctBelow"); if(ab) ab.style.display="none";
+  const c=list[openIdx];
+  det.innerHTML = detailHtml(c);
+  det.style.top = (H+4)+"px";
+  det.classList.add("on");
+  const dh = det.offsetHeight || 340;
+  let j=0;
+  els.forEach((el,i)=>{
+    if(i===openIdx){ const from=el._tf; el.style.transform="translateY(0)"; el._tf=""; el.style.opacity=1; el.classList.add("opened"); tiltOn(el,"translateY(0)");
+      if(S.flip){ S.flip=false; flipCard(el, from); } }
+    else { el.classList.remove("opened"); el._tf="";
+      el.style.transform=`translateY(${H+dh+24+Math.min(j,5)*10}px) scale(${1-Math.min(j,5)*0.02})`; el.style.opacity = j<6?1:0; j++; }
+  });
+  st.style.height = (H+dh+24+Math.min(j,6)*10 + (j?H*.35:0)) + "px";
+  setTimeout(()=>{ const v=$("v-cards"); v.scrollTo({top:Math.max(0, st.offsetTop-70), behavior:"smooth"}); }, 60);
+}
+/* Apple-Wallet-like pile: as the list scrolls, cards that reach the top stop there,
+   tilt back a little and stack up, with a light tick of vibration for each one. */
+let STK={on:false};
+function pile(){
+  if(!STK.on) return;
+  const v=$("v-cards"), st=$("stack"); if(!st) return;
+  const top = v.scrollTop - st.offsetTop + 8; let piled=0;
+  STK.els.forEach((el,i)=>{
+    const y=i*STK.STEP; let ty=y, sc=1, rx=0;
+    if(y<top){ const over=Math.min(1,(top-y)/(STK.H*1.2)); ty=top - over*8; sc=1-over*.06; rx=over*12; piled++; }
+    else if(y<top+STK.STEP*2.5){ const k=1-(y-top)/(STK.STEP*2.5); rx=k*4; }
+    const tf=`translate3d(0,${ty.toFixed(1)}px,0) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+    if(el._tf!==tf){ el.style.transform=tf; el._tf=tf; }
+  });
+  if(STK.last>=0 && piled>STK.last) buzz(4);
+  STK.last=piled;
+}
+function detailHtml(c){
+  const k=kindOf(c.kind); const recs = D.recs.filter(r=>r.card===c.id||r.to===c.id).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,5);
+  let cells;
+  if(c.kind==="credit"){
+    const lim=+c.limit||0, used=+c.bal||0, avail=lim-used, d=daysUntil(+c.due), bd=daysUntil(+c.bill);
+    cells = `<div class="c"><div class="k">本期欠款</div><div class="v">${money(used)}</div></div>
+      <div class="c"><div class="k">可用額度</div><div class="v">${lim?money(avail):"—"}</div>${lim?`<div class="bar"><i style="width:${Math.min(100,Math.max(0,used/lim*100))}%;background:${used/lim>.8?"var(--red)":"#111"}"></i></div>`:""}</div>
+      <div class="c"><div class="k">賬單日</div><div class="v">${c.bill?`每月 ${c.bill} 號`:"—"}</div>${bd!=null?`<div class="hint">還有 ${bd} 天出賬</div>`:""}</div>
+      <div class="c"><div class="k">還款日</div><div class="v">${c.due?`每月 ${c.due} 號`:"—"}</div>${d!=null?`<span class="badge ${d<=3?"bad":d<=7?"warn":""}">${d===0?"今天還款":"還有 "+d+" 天"}</span>`:""}</div>`;
+  } else {
+    const m=monthStats(ymNow(), c.id);
+    cells = `<div class="c" style="grid-column:span 2"><div class="k">${k.name}餘額</div><div class="v" style="font-size:26px">${money(c.bal)}</div></div>
+      <div class="c"><div class="k">本月收入</div><div class="v in">${money(m.inc)}</div></div>
+      <div class="c"><div class="k">本月支出</div><div class="v">${money(m.exp)}</div></div>`;
+  }
+  const numRow = (V.ok() && V.has(c.id)) ? `<div class="sec" style="margin:14px 0 0;padding:12px 14px"><div class="hint">完整卡號（加密保存）</div>
+      <div class="numrow" style="margin-top:4px"><span class="n num" id="num-${c.id}">•••• •••• •••• ${esc(c.last4||"")}</span><button class="sbtn pri" id="numbtn-${c.id}" onclick="showNum('${c.id}')">顯示</button></div></div>` : "";
+  return `${numRow}<div class="dgrid">${cells}</div>
+    ${c.note?`<div class="sec" style="margin:10px 0 0;padding:12px 14px"><div class="hint">備註</div><div style="font-size:14px;margin-top:4px;white-space:pre-wrap">${esc(c.note)}</div></div>`:""}
+    ${recs.length?`<div class="sec" style="margin:10px 0 0;padding:6px 14px">${recs.map(recRow).join("")}</div>`:""}
+    <div class="btns"><button class="btn pri" onclick="openRecord('${c.id}')">記一筆</button><button class="btn" onclick="openCardForm('${c.id}')">編輯</button></div>
+    <div class="btns"><button class="btn" onclick="startImport('${c.id}')">匯入銀行賬單</button><button class="btn danger" onclick="delCard('${c.id}')">刪除這張卡</button></div>`;
+}
+function openCard(id){ const c=D.cards.find(x=>x.id===id); if(c && !isCard(c)) return openAcct(id); S.open=id; S.flip=true; S.list=false; S.type="all"; S.q=""; $("q").value=""; go("cards"); }
+function openAcct(id){
+  const c=D.cards.find(x=>x.id===id); if(!c) return; const sk=skinOf(c.skin), m=monthStats(ymNow(), c.id);
+  const recs=D.recs.filter(r=>r.card===c.id||r.to===c.id).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,8);
+  $("acctTitle").textContent=c.bank;
+  $("acctBody").innerHTML = `<div class="acctcard ${sk.light?"light":""}" style="background:${sk.bg}"><span class="tile">${tileInner(c)}</span><span class="k">${kindOf(c.kind).name}</span>
+      <div class="n">${esc(c.bank)}</div><div class="s">${esc(c.prod||"")}</div></div>
+    <div class="dgrid">
+      <div class="c" style="grid-column:span 2"><div class="k">${c.kind==="invest"?"目前市值 / 金額":c.kind==="crypto"?"目前價值（自己更新）":"目前餘額"}</div><div class="v" style="font-size:26px">${money(c.bal)}</div>${c.kind==="crypto"&&c.btc?`<div class="hint" style="margin-top:4px">持有 ${D.set.hide?"****":(+c.btc).toLocaleString("en-US",{maximumFractionDigits:8})} BTC</div>`:""}</div>
+      <div class="c"><div class="k">本月收入</div><div class="v in">${money(m.inc)}</div></div>
+      <div class="c"><div class="k">本月支出</div><div class="v">${money(m.exp)}</div></div></div>
+    ${c.note?`<div class="sec" style="margin:10px 0 0;padding:12px 14px"><div class="hint">備註</div><div style="font-size:14px;margin-top:4px;white-space:pre-wrap">${esc(c.note)}</div></div>`:""}
+    ${recs.length?`<div class="sec" style="margin:10px 0 0;padding:6px 14px">${recs.map(recRow).join("")}</div>`:""}
+    <div class="btns"><button class="btn pri" onclick="closeSheet('sh-acct');openRecord('${c.id}')">記一筆</button><button class="btn" onclick="closeSheet('sh-acct');openCardForm('${c.id}')">編輯</button></div>
+    <div class="btns"><button class="btn" onclick="closeSheet('sh-acct');startImport('${c.id}')">匯入賬單</button><button class="btn danger" onclick="closeSheet('sh-acct');delCard('${c.id}')">刪除這個賬戶</button></div>`;
+  openSheet("sh-acct");
+}
+function addChooser(){
+  dialog("<b>要新增什麼？</b>銀行卡會疊在卡包裡；電子錢包、理財投資和加密貨幣用列表顯示。",
+    [{t:"錢包",f:()=>openCardForm(null,"acct","wallet")},{t:"投資",f:()=>openCardForm(null,"acct","invest")},{t:"加密",f:()=>openCardForm(null,"acct","crypto")},{t:"銀行卡",f:()=>openCardForm(null,"card")}]);
+}
+function toggleListMode(){ S.list=!S.list; S.open=null; renderCards(); buzz(); }
+function delCard(id){
+  const c=D.cards.find(x=>x.id===id); if(!c) return;
+  const n=D.recs.filter(r=>r.card===id||r.to===id).length;
+  confirmBox(`<b>刪除「${esc(cardTitle(c))}」？</b>${n?`這張卡的 ${n} 筆賬單也會一起刪除。`:""}刪除後不能復原。`, "刪除", ()=>{
+    D.cards=D.cards.filter(x=>x.id!==id); D.recs=D.recs.filter(r=>r.card!==id&&r.to!==id); V.del(id); PH.del(id); S.open=null; save(); render(); toast("已刪除");
+  });
+}
+
+/* ================= card form ================= */
+function openCardForm(id, mode, mode2){
+  const c = id ? D.cards.find(x=>x.id===id) : null;
+  mode = c ? (isCard(c)?"card":"acct") : (mode||"card");
+  S.form = {mode, kind:c?c.kind:(mode==="acct"?(["wallet","invest","crypto"].includes(mode2)?mode2:"wallet"):"debit"), skin:c?c.skin:(mode==="acct"?"sky":"black"),
+    icon:c?(c.icon||""):"", badge:c?(c.badge||""):"", editId:c?c.id:null};
+  $("cardFormTitle").textContent = mode==="acct" ? (c?"編輯賬戶":({wallet:"新增電子錢包",invest:"新增理財投資",crypto:"新增加密貨幣賬戶"}[S.form.kind]||"新增其他賬戶")) : (c?"編輯卡片":"新增卡片");
+  $("f-bank").value=c?c.bank:""; $("f-prod").value=c?c.prod||"":""; $("f-last4").value=c?c.last4||"":"";
+  $("f-bal").value=c?(c.bal||""):""; $("f-limit").value=c?(c.limit||""):""; $("f-net").value=c?c.net||"":"";
+  $("f-note").value=c?c.note||"":""; $("f-btc").value=c&&c.btc?c.btc:"";
+  const dayOpts = '<option value="">不設定</option>'+Array.from({length:31},(_,i)=>`<option value="${i+1}">每月 ${i+1} 號</option>`).join("");
+  $("f-bill").innerHTML=dayOpts; $("f-due").innerHTML=dayOpts;
+  $("f-bill").value=c?c.bill||"":""; $("f-due").value=c?c.due||"":"";
+  const bankOnly = BANKS.filter(b=>!["支付寶","微信零錢","證券賬戶"].includes(b[0]));
+  $("banklist").innerHTML = (mode==="acct"?allProviders():bankOnly).map(b=>`<option value="${esc(b[0])}">`).join("");
+  $("bankChips").innerHTML = mode==="acct" ? "" : bankOnly.slice(0,12).map(b=>`<button onclick="pickBank('${b[0]}','${b[1]}')">${b[0]}</button>`).join("");
+  const am = mode==="acct";
+  $("lab-bank").textContent = am?"名稱":"銀行"; $("f-bank").placeholder = am?"不在上面？直接輸入名稱":"例如：招商銀行";
+  $("lab-prod").textContent = am?"說明":"卡名"; $("f-prod").placeholder = am?"例如：餘額寶、長期投資":"例如：鑽石卡、工資卡";
+  $("f-note").placeholder = am ? "例如：用途、在哪個 App" : "例如：開戶網點、用途（不要寫完整卡號）";
+  $("lab-skin").textContent = am?"顏色":"卡面顏色";
+  document.querySelectorAll(".card-only").forEach(e=>e.style.display=am?"none":"");
+  document.querySelectorAll(".acct-only").forEach(e=>e.style.display=am?"":"none");
+  const vok=V.ok() && !am, has = c && vok && V.has(c.id);
+  document.querySelectorAll(".vault-only").forEach(e=>e.style.display=vok?"":"none");
+  $("f-num").value=""; S.form.numDel=false; S.form.numShown=false; S.form.photo=undefined; drawPhotoRow();
+  if(vok){ $("f-numsaved").style.display = has?"":"none"; $("f-num").parentElement.style.display = has?"none":""; }
+  drawFormChips(); cardPreview(); openSheet("sh-card");
+}
+function pickProv(kind, i){ const a=PROVIDERS[kind][i]; if(!a) return; $("f-bank").value=a[0]; S.form.skin=a[1]; S.form.badge=a[2]; S.form.icon=""; S.form.kind=kind; drawFormChips(); cardPreview(); buzz(); }
+function pickBank(name, skin){ $("f-bank").value=name; if(!S.form.editId) S.form.skin=skin; if(name==="支付寶"||name==="微信零錢") S.form.kind="wallet"; if(name==="證券賬戶") S.form.kind="invest"; drawFormChips(); cardPreview(); buzz(); }
+function drawFormChips(){
+  const am=S.form.mode==="acct";
+  if(am){ const L=PROVIDERS[S.form.kind]||[], cur=$("f-bank").value.trim(); let h="", reg="";
+    L.forEach((p,i)=>{ if(p[3]!==reg){ if(reg) h+="</div>"; reg=p[3]; h+=`<div class="provh">${reg}</div><div class="provs">`; }
+      h+=`<button class="${cur===p[0]?"on":""}" onclick="pickProv('${S.form.kind}',${i})">${tileHtml({skin:p[1],badge:p[2]})}<span>${esc(p[0])}</span></button>`; });
+    $("bankChips").innerHTML = h+(reg?"</div>":"")+`<div class="hint" style="padding:0 14px 10px">${{invest:"選你開戶的證券公司或平台",crypto:"選你用的交易所或錢包",wallet:"選你用的電子錢包"}[S.form.kind]}，不在列表裡就在下面直接輸入名稱。</div>`; }
+  $("kindChips").innerHTML = KINDS.filter(k=>am ? !["debit","credit"].includes(k.id) : ["debit","credit"].includes(k.id)).map(k=>`<button class="${S.form.kind===k.id?"on":""}" onclick="S.form.kind='${k.id}';drawFormChips();cardPreview()">${k.name}</button>`).join("");
+  $("iconPick").innerHTML = ICONS.map(i=>`<button class="${S.form.icon===i?"on":""}" onclick="S.form.icon='${i}';S.form.badge='';drawFormChips();cardPreview()">${i}</button>`).join("");
+  $("swatches").className = am ? "sw round" : "sw";
+  $("swatches").innerHTML = SKINS.map(s=>`<button class="${S.form.skin===s.id?"on":""}" style="background:${s.bg}" onclick="S.form.skin='${s.id}';drawFormChips();cardPreview()"></button>`).join("");
+  const cr = S.form.kind==="credit";
+  document.querySelectorAll(".credit-only").forEach(e=>e.style.display=cr?"":"none");
+  document.querySelectorAll(".crypto-only").forEach(e=>e.style.display=S.form.kind==="crypto"?"":"none");
+  $("lab-bal").textContent = cr ? "目前欠款" : S.form.kind==="crypto" ? "目前價值" : "目前餘額";
+}
+function cardPreview(){
+  if(S.form.mode==="acct"){ const sk=skinOf(S.form.skin), k=kindOf(S.form.kind);
+    const pv={bank:$("f-bank").value.trim(), badge:S.form.badge, icon:S.form.icon, kind:S.form.kind, skin:S.form.skin};
+    $("cardPreview").innerHTML = `<div class="acctcard ${sk.light?"light":""}" style="background:${sk.bg}"><span class="tile">${tileInner(pv)}</span><span class="k">${k.name}</span>
+      <div class="n">${esc($("f-bank").value.trim()||"賬戶名稱")}</div><div class="s">${esc($("f-prod").value.trim())}</div></div>`; return; }
+  const ph = S.form.photo===null ? "" : (S.form.photo || (S.form.editId && PHOTOS[S.form.editId]) || "");
+  $("cardPreview").innerHTML = faceHtml({photoUrl:ph, bank:$("f-bank").value.trim(), prod:$("f-prod").value.trim(), last4:$("f-last4").value, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value});
+  const pc=$("cardPreview").querySelector(".bc"); if(pc){ pc.style.touchAction="none"; tiltOn(pc,""); }
+}
+/* 12+ plain lowercase words (a wallet recovery phrase) or a long random key */
+function looksLikeSecret(s){ s=String(s||""); const w=s.toLowerCase().match(/\b[a-z]{3,8}\b/g)||[];
+  return w.length>=12 && w.length/(s.split(/\s+/).length||1)>.8 || /[A-Za-z0-9+/_\-]{32,}/.test(s); }
+function looksLikeFullNumber(s){ return /\d[\d \-]{10,}\d/.test(s) && s.replace(/\D/g,"").length>=12; }
+function saveCard(){
+  const bank=$("f-bank").value.trim(); const last4=$("f-last4").value.trim(); const note=$("f-note").value.trim(); const prod=$("f-prod").value.trim();
+  if(!bank) return toast(S.form.mode==="acct"?"請填寫賬戶名稱":"請填寫銀行名稱");
+  if(last4 && !/^\d{4}$/.test(last4)) return toast("卡號後四位要剛好 4 個數字");
+  if(looksLikeFullNumber(note) || looksLikeFullNumber(prod) || looksLikeFullNumber(bank))
+    return dialog("<b>備註裡好像有完整卡號</b>請把完整卡號填到「完整卡號」那一欄，它會加密保存；備註是一般文字，沒有加密。", [{t:"知道了"}]);
+  if(looksLikeSecret(note) || looksLikeSecret(prod))
+    return dialog("<b>好像填了金鑰或助記詞</b>為了安全，請不要把 API 金鑰、密碼或錢包助記詞寫在這裡。這個 App 記賬不需要它們。", [{t:"知道了"}]);
+  const num = S.form.mode==="acct" ? "" : $("f-num").value.replace(/\D/g,"");
+  if(num && (num.length<12 || num.length>19)) return toast("完整卡號要 12 到 19 位數字");
+  if(num && last4 && num.slice(-4)!==last4) $("f-last4").value=num.slice(-4);
+  if(num && !luhn(num) && !S.form.luhnOk) return dialog("<b>卡號好像打錯了</b>這個號碼沒有通過銀行卡的校驗，要再檢查一下嗎？",
+      [{t:"再檢查"},{t:"沒錯，儲存",f:()=>{ S.form.luhnOk=true; saveCard(); S.form.luhnOk=false; }}]);
+  return saveCard2(num);
+}
+function saveCard2(num){
+  const bank=$("f-bank").value.trim(); const last4=$("f-last4").value.trim(); const note=$("f-note").value.trim(); const prod=$("f-prod").value.trim();
+  const bal=round2(parseFloat($("f-bal").value)||0), limit=round2(parseFloat($("f-limit").value)||0);
+  const base = {bank, prod, last4, kind:S.form.kind, skin:S.form.skin, net:$("f-net").value, note,
+    bal, limit:S.form.kind==="credit"?limit:0, bill:S.form.kind==="credit"?+$("f-bill").value||0:0, due:S.form.kind==="credit"?+$("f-due").value||0:0};
+  if(S.form.mode==="acct"){ base.icon=S.form.icon; base.badge=S.form.badge; base.btc = S.form.kind==="crypto" ? Math.max(0, parseFloat($("f-btc").value)||0) : 0; delete base.last4; delete base.net; if(!S.form.editId){ base.last4=""; base.net=""; } }
+  if(S.form.editId){
+    const c=D.cards.find(x=>x.id===S.form.editId); Object.assign(c, base);
+    // card type changed: existing records keep their amounts; the balance the user typed wins.
+    S.open=c.id;
+  } else {
+    const c=Object.assign({id:uid(), ts:Date.now()}, base); D.cards.push(c); S.open=c.id; S.type="all";
+  }
+  const cid=S.open;
+  if(!num && (S.form.numDel || S.form.numShown)) V.del(cid);
+  if(S.form.mode!=="acct" && S.form.photo!==undefined){
+    const card=D.cards.find(x=>x.id===cid);
+    if(S.form.photo===null){ PH.del(cid); card.hasPhoto=false; }
+    else { PHOTOS[cid]=S.form.photo; card.hasPhoto=true; PH.put(cid, S.form.photo).then(ok=>{ if(!ok){ card.hasPhoto=false; delete PHOTOS[cid]; save(); toast("照片沒有存成功"); render(); } }); }
+  }
+  save(); closeSheet("sh-card"); buzz(15);
+  if(S.form.mode==="acct"){ S.open=null; if(S.view==="home") render(); else { S.type=S.form.kind; go("cards"); } }
+  else if(S.view!=="cards") go("cards"); else render();
+  if(num) V.put(cid, num).then(ok=>{ toast(ok?"已儲存，完整卡號已加密":"完整卡號沒有存成功，可以再編輯一次"); render(); })
+                       .catch(e=>{ toast(e && e.message==="cancel" ? "卡片已儲存，完整卡號沒有保存" : "完整卡號沒有存成功"); render(); });
+  else toast("已儲存");
+}
+
+/* ================= record ================= */
+function openRecord(cardId, editId){
+  if(!D.cards.length){ toast("先新增一張卡吧"); return openCardForm(); }
+  const r = editId ? D.recs.find(x=>x.id===editId) : null;
+  S.rec = r ? {kind:r.kind, amt:String(r.amt), cat:r.cat||"", card:r.card||"", to:r.to||"", editId:r.id}
+            : {kind:"expense", amt:"", cat:"餐飲", card:cardId||S.open||lastCard()||"", to:"", editId:null};
+  $("recTitle").textContent = r?"修改這筆":"記一筆";
+  $("r-date").value = r?r.date:today(); $("r-note").value = r?r.note||"":"";
+  drawRec(); openSheet("sh-rec");
+}
+function lastCard(){ const r=D.recs.slice().sort((a,b)=>b.ts-a.ts)[0]; return r && D.cards.some(c=>c.id===r.card) ? r.card : (D.cards[0]&&D.cards[0].id); }
+function drawRec(){
+  const R=S.rec;
+  $("recSeg").innerHTML = [["expense","支出"],["income","收入"],["transfer","轉賬 / 還款"]].map(([k,n])=>`<button class="${R.kind===k?"on":""}" onclick="setRecKind('${k}')">${n}</button>`).join("");
+  $("amtBox").textContent = (R.amt||"0"); $("amtBox").classList.toggle("in", R.kind==="income");
+  const cats = R.kind==="income"?ICATS:ECATS;
+  $("catGrid").parentElement.style.display = R.kind==="transfer"?"none":"";
+  $("catGrid").innerHTML = cats.map(([n,e,col])=>`<button class="${R.cat===n?"on":""}" style="--cc:${col}" onclick="S.rec.cat='${n}';drawRec();buzz(5)"><span>${svgI(e)}</span>${n}</button>`).join("");
+  $("pickLab1").textContent = R.kind==="transfer"?"從哪張卡轉出":(R.kind==="income"?"存入哪張卡或賬戶":"用哪張卡或賬戶");
+  $("pick1").innerHTML = pickHtml("card");
+  $("toWrap").style.display = R.kind==="transfer"?"":"none";
+  $("pick2").innerHTML = pickHtml("to");
+  $("keys").innerHTML = ["1","2","3","⌫","4","5","6","C","7","8","9","完成",".","0","00"].map(k=>
+    k==="完成"?`<button class="done" onclick="saveRecord()">完成</button>`:`<button onclick="key('${k}')">${k}</button>`).join("");
+  pickInView();
+}
+function pickHtml(field){
+  return D.cards.map(c=>`<button class="${S.rec[field]===c.id?"on":""}" onclick="S.rec.${field}='${c.id}';drawRec();buzz(5)">${chipMark(c)}${esc(cardShort(c))}</button>`).join("");
+}
+function setRecKind(k){ S.rec.kind=k; S.rec.cat = k==="income"?"工資":k==="expense"?"餐飲":""; if(k==="transfer"&&!S.rec.to){ const o=D.cards.find(c=>c.id!==S.rec.card); S.rec.to=o?o.id:""; } drawRec(); buzz(6); }
+function key(k){
+  let a=S.rec.amt; buzz(4);
+  if(k==="⌫") a=a.slice(0,-1);
+  else if(k==="C") a="";
+  else if(k==="."){ if(!a.includes(".")) a=(a||"0")+"."; }
+  else { if(a.includes(".") && a.split(".")[1].length>=2) return; if(a==="0") a=""; if(a.replace(".","").length>=10) return; a+=k; }
+  S.rec.amt=a; $("amtBox").textContent=a||"0";
+}
+function applyRec(r, sign){
+  if(r.nobal) return; // imported old statements don't move the card balance unless asked
+  const f = D.cards.find(c=>c.id===r.card), t = D.cards.find(c=>c.id===r.to), x = r.amt*sign;
+  const add = (c, v) => { if(c) c.bal = round2((+c.bal||0) + v); };
+  if(r.kind==="expense") add(f, f&&f.kind==="credit" ? x : -x);
+  else if(r.kind==="income") add(f, f&&f.kind==="credit" ? -x : x);
+  else { add(f, f&&f.kind==="credit" ? x : -x); add(t, t&&t.kind==="credit" ? -x : x); }
+}
+function saveRecord(){
+  const R=S.rec, amt=round2(parseFloat(R.amt));
+  if(!(amt>0)) return toast("請輸入金額");
+  if(!R.card) return toast("請選一張卡");
+  if(R.kind==="transfer"){ if(!R.to) return toast("請選轉入的卡"); if(R.to===R.card) return toast("轉出和轉入不能是同一張卡"); }
+  const rec = {id:R.editId||uid(), ts:Date.now(), kind:R.kind, amt, cat:R.kind==="transfer"?(isRepay(R.to)?"還款":"轉賬"):R.cat,
+    card:R.card, to:R.kind==="transfer"?R.to:"", date:$("r-date").value||today(), note:$("r-note").value.trim()};
+  if(R.editId){ const old=D.recs.find(x=>x.id===R.editId); if(old){ applyRec(old,-1); D.recs=D.recs.filter(x=>x.id!==R.editId); rec.ts=old.ts; } }
+  applyRec(rec,1); D.recs.push(rec); save();
+  closeSheet("sh-rec"); toast("記好了"); buzz(15); S.month=rec.date.slice(0,7); render();
+}
+function isRepay(id){ const c=D.cards.find(x=>x.id===id); return c&&c.kind==="credit"; }
+function recRow(r){
+  const c=D.cards.find(x=>x.id===r.card), t=D.cards.find(x=>x.id===r.to);
+  const where = r.kind==="transfer" ? `${c?esc(cardShort(c)):"?"} → ${t?esc(cardShort(t)):"?"}` : (c?esc(cardShort(c)):"已刪除的卡");
+  const amt = r.kind==="income" ? `<span class="in">${money(r.amt,{sign:true})}</span>` : r.kind==="expense" ? money(-r.amt) : money(r.amt);
+  return `<div class="row" onclick="recMenu('${r.id}')"><div class="ico">${catIcon(r.kind,r.cat)}</div>
+    <div class="mid"><div class="t1">${esc(r.cat||"")}${r.note?` <span style="color:var(--sub);font-weight:400">${esc(r.note)}</span>`:""}</div><div class="t2">${where}</div></div>
+    <div class="amt">${amt}</div></div>`;
+}
+function recMenu(id){
+  dialog("<b>這筆賬</b>要修改還是刪除？", [{t:"修改",f:()=>openRecord(null,id)},{t:"刪除",red:true,f:()=>confirmBox("<b>刪除這筆賬？</b>卡片餘額會自動改回去。","刪除",()=>{
+    const r=D.recs.find(x=>x.id===id); if(r){ applyRec(r,-1); D.recs=D.recs.filter(x=>x.id!==id); save(); render(); toast("已刪除"); } })}]);
+}
+
+/* ================= ledger ================= */
+function moveMonth(n){ const [y,m]=S.month.split("-").map(Number); const d=new Date(y,m-1+n,1); S.month=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); renderLedger(); buzz(5); }
+function renderLedger(){
+  RV.ledger=DV;
+  const sel=$("ledgerCard");
+  sel.innerHTML = `<option value="all">全部賬戶 ▾</option>`+D.cards.map(c=>`<option value="${c.id}">${esc(cardShort(c))}</option>`).join("");
+  if(S.lcard!=="all" && !D.cards.some(c=>c.id===S.lcard)) S.lcard="all";
+  sel.value=S.lcard;
+  const [y,m]=S.month.split("-"); $("monthLab").textContent=`${y}年${+m}月`;
+  const st=monthStats(S.month, S.lcard);
+  const recs=D.recs.filter(r=>r.date.startsWith(S.month) && (S.lcard==="all"||r.card===S.lcard||r.to===S.lcard))
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+  const catList=Object.entries(st.cats).sort((a,b)=>b[1]-a[1]); const maxc=catList.length?catList[0][1]:1;
+  const days={}; recs.forEach(r=>{ (days[r.date]=days[r.date]||[]).push(r); });
+  const td=today();
+  const dayHtml = Object.keys(days).map(d=>{
+    const L=days[d]; const e=L.filter(r=>r.kind==="expense").reduce((a,r)=>a+r.amt,0), i=L.filter(r=>r.kind==="income").reduce((a,r)=>a+r.amt,0);
+    const [,mm,dd]=d.split("-"); const wk="日一二三四五六"[new Date(d+"T00:00").getDay()];
+    return `<div class="dayh"><span>${d===td?"今天 · ":""}${+mm}月${+dd}日 週${wk}</span><span>${i?"收 "+plain(i)+"　":""}${e?"支 "+plain(e):""}</span></div>
+      <div class="sec" style="margin:4px 0 0;padding:2px 14px">${L.map(recRow).join("")}</div>`;
+  }).join("");
+  $("ledgerBody").innerHTML = `
+    <div class="sec sum"><div class="k">本月結餘</div><div class="big">${money(st.inc-st.exp)}</div>
+      <div class="three"><div><div class="k">收入</div><div class="v in">${money(st.inc)}</div></div>
+      <div><div class="k">支出</div><div class="v">${money(st.exp)}</div></div>
+      <div><div class="k">轉賬 / 還款</div><div class="v">${money(st.tr)}</div></div></div></div>
+    ${dayChart(S.month, recs)}
+    ${catList.length?`<div class="sec"><div class="sec-t">賬單分析<span>支出分類</span></div>${catList.slice(0,8).map(([n,v])=>`<div class="cat"><span class="e">${catIcon("expense",n)}</span><span class="n">${n}</span><span class="b"><i style="width:${v/maxc*100}%"></i></span><span class="a">${plain(v)}</span></div>`).join("")}</div>`:""}
+    <div style="padding:0 16px">${recs.length?`<div class="sec-t" style="margin:18px 2px 0">賬單明細<span>${recs.length} 筆</span></div>${dayHtml}`:
+      `<div class="empty" style="padding-top:36px">${emptyIc("ledger")}<p>這個月還沒有記錄<br>按右下角的 ＋ 記一筆</p></div>`}</div>
+    <div style="height:90px"></div>`;
+}
+
+/* spending per day this month: one bar a day, today highlighted, days still to come drawn faint; tap a bar for its amount */
+function dayChart(ym, recs){
+  const [y,m]=ym.split("-").map(Number), n=dim(y,m-1), td=today(), isCur = td.startsWith(ym), tday = isCur ? +td.slice(8,10) : (ym<td.slice(0,7)?n+1:0);
+  const per=new Array(n+1).fill(0); recs.forEach(r=>{ if(r.kind==="expense") per[+r.date.slice(8,10)]+=r.amt; });
+  const mx=Math.max(1,...per), total=per.reduce((a,b)=>a+b,0), past=Math.max(1,Math.min(n,isCur?tday:n)), avg=total/past;
+  if(!total) return "";
+  const W=320, H=120, gap=2, bw=(W-gap*(n-1))/n;
+  let bars="";
+  for(let d=1; d<=n; d++){
+    const h = per[d] ? Math.max(4, per[d]/mx*(H-18)) : 3, x=(d-1)*(bw+gap), y=H-h;
+    const cls = d===tday ? "now" : d>tday ? "fut" : per[d] ? "on" : "zero";
+    bars += `<rect class="${cls}" x="${x.toFixed(2)}" y="${y.toFixed(1)}" width="${bw.toFixed(2)}" height="${h.toFixed(1)}" rx="${Math.min(3,bw/2).toFixed(1)}" data-d="${d}" data-v="${per[d]}"/>`;
+  }
+  const ay = H - avg/mx*(H-18);
+  const big = per.indexOf(mx);
+  return `<div class="sec daych"><div class="sec-t">每日支出<span>日均 ${plain(avg)}</span></div>
+    <div class="dcv" id="dcv">${isCur&&per[tday]?`今天 <b>${plain(per[tday])}</b>`:`最多一天 <b>${m}月${big}日 · ${plain(mx)}</b>`}</div>
+    <svg viewBox="0 0 ${W} ${H+16}" preserveAspectRatio="none" onclick="dayTap(event,${m})">${bars}
+      <line class="avg" x1="0" x2="${W}" y1="${ay.toFixed(1)}" y2="${ay.toFixed(1)}"/>
+      <text x="0" y="${H+13}">1日</text><text x="${W/2}" y="${H+13}" text-anchor="middle">${Math.ceil(n/2)}日</text><text x="${W}" y="${H+13}" text-anchor="end">${n}日</text></svg></div>`;
+}
+function dayTap(e,m){ const r=e.target.closest&&e.target.closest("rect"); if(!r) return;
+  e.target.closest("svg").querySelectorAll("rect.sel").forEach(x=>x.classList.remove("sel")); r.classList.add("sel");
+  $("dcv").innerHTML=`${m}月${r.dataset.d}日 <b>${plain(+r.dataset.v)}</b>`; buzz(4); }
+
+/* ================= sheets ================= */
+const openStack=[];
+function openSheet(id){ $(id).classList.add("on"); $("mask").classList.add("on"); if(!openStack.includes(id)) openStack.push(id); }
+function closeSheet(id){ $(id).classList.remove("on"); const i=openStack.indexOf(id); if(i>=0) openStack.splice(i,1); if(!openStack.length) $("mask").classList.remove("on"); }
+function closeTop(){ if(openStack.length) closeSheet(openStack[openStack.length-1]); }
+window.onAndroidBack = function(){
+  if(OV.mode && !$("dlg").classList.contains("on")){ closeView(); return true; }
+  if($("dlg").classList.contains("on")){ closeDialog(); return true; }
+  if(openStack.length){ closeTop(); return true; }
+  if(S.view==="cards" && S.open){ S.open=null; renderCards(); return true; }
+  if(S.view!=="home"){ go("home"); return true; }
+  return false;
+};
+
+/* ================= settings ================= */
+function openSettings(){ drawSettings(); openSheet("sh-set"); }
+function drawSettings(){
+  const curs=["¥","$","RM","NT$","HK$","S$","฿","€"];
+  const si=(k,c)=>`<i class="sic" style="--cc:${c}">${svgI(k)}</i>`, th=D.set.theme||"auto";
+  $("setBody").innerHTML = `
+    <div class="subk">外觀</div>
+    <div class="fg">
+      <div class="fr">${si("moon","#5B6B8C")}<span class="lnk">深色模式</span></div>
+      <div class="thseg">${[["auto","跟隨手機"],["light","淺色"],["dark","深色"]].map(([k,n])=>`<button class="${th===k?"on":""}" onclick="setTheme('${k}')">${n}</button>`).join("")}</div>
+    </div>
+    <div class="subk">隱私</div>
+    <div class="fg">
+      <div class="fr">${si("eyeoff","#6E6E73")}<span class="lnk">隱藏金額</span><button class="toggle ${D.set.hide?"on":""}" onclick="D.set.hide=!D.set.hide;save();drawSettings();render()"></button></div>
+      <div class="fr">${si("shield","#4F8A72")}<span class="lnk">防止截圖和最近任務預覽</span><button class="toggle ${D.set.secure?"on":""}" onclick="setSecure(!D.set.secure)"></button></div>
+      <div class="fr">${si("coin","#C98B2E")}<label>貨幣符號</label><select onchange="D.set.cur=this.value;save();render()">${curs.map(c=>`<option ${c===D.set.cur?"selected":""}>${c}</option>`).join("")}</select></div>
+    </div>
+    <div class="subk">備份</div>
+    <div class="fg">
+      <div class="fr">${si("upload","#4F7DB0")}<button class="lnk" onclick="doExport()">匯出備份（分享或複製）</button></div>
+      <div class="fr">${si("download","#4F7DB0")}<button class="lnk" onclick="$('impText').value='';openSheet('sh-imp')">匯入備份</button></div>
+    </div>
+    <p class="hint" style="margin:8px 4px 0">資料只存在這支手機上。換手機或刪除 App 前，記得先匯出備份。備份裡沒有完整卡號，換手機後要重新填。</p>
+    <div class="subk">銀行賬單</div>
+    <div class="fg"><div class="fr">${si("receipt","#8B6BB8")}<button class="lnk" onclick="startImport()">匯入銀行賬單（CSV / Excel）</button></div></div>
+    <p class="hint" style="margin:8px 4px 0">支援銀行 App 或網銀匯出的 CSV、Excel（xls、xlsx），也支援支付寶和微信的賬單檔案。檔案只在手機上讀取。</p>
+    <div class="subk">其他</div>
+    <div class="fg">
+      <div class="fr">${si("sparkle","#C98B2E")}<button class="lnk" onclick="loadDemo()">載入範例資料</button></div>
+      <div class="fr">${si("trash","#C2452D")}<button class="lnk" style="color:var(--red)" onclick="wipeAll()">清除全部資料</button></div>
+    </div>
+    <div class="safe">${svgI("lock","si")}<span>完整卡號用手機安全晶片加密，要驗證指紋或螢幕鎖才顯示，也不會放進備份。App 不存密碼或 CVV，也不連網。</span></div>
+    <p class="hint" style="text-align:center;margin-top:16px">卡包記賬 1.8.2 · ${D.cards.length} 張卡 · ${D.recs.length} 筆賬</p>`;
+}
+/* light / dark: follow the phone, or the choice made in settings */
+const DARKQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+function applyTheme(){
+  const t=D.set.theme||"auto", dark = t==="dark" || (t==="auto" && DARKQ && DARKQ.matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.content = dark ? "#161E26" : "#DCE5EB";
+  try{ if(A && A.setTheme) A.setTheme(dark); }catch(e){}
+}
+function setTheme(t){ D.set.theme=t; save(); applyTheme(); drawSettings(); buzz(5); }
+if(DARKQ){ try{ DARKQ.addEventListener("change", applyTheme); }catch(e){ try{ DARKQ.addListener(applyTheme); }catch(_){} } }
+function setSecure(on){ D.set.secure=on; save(); try{ A && A.setSecure(on); }catch(e){} drawSettings(); toast(on?"已開啟防截圖":"已關閉防截圖"); }
+function doExport(){
+  // Full card numbers are not part of D (they live in the Keystore), so the backup never holds them.
+  const txt = JSON.stringify({app:"kabao", v:1, at:new Date().toISOString(), note:"不含完整卡號", data:D});
+  try{ if(A && A.share){ A.share(txt, "卡包記賬備份 "+today()); return; } }catch(e){}
+  try{ navigator.clipboard.writeText(txt).then(()=>toast("備份已複製"),()=>fallbackCopy(txt)); }catch(e){ fallbackCopy(txt); }
+}
+function fallbackCopy(t){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand("copy"); toast("備份已複製");}catch(e){} a.remove(); }
+function doImport(){
+  let o; try{ o=JSON.parse($("impText").value.trim()); }catch(e){ return toast("這不是有效的備份文字"); }
+  const d = o && o.data ? o.data : o;
+  if(!d || !Array.isArray(d.cards)) return toast("這不是有效的備份文字");
+  confirmBox(`<b>匯入 ${d.cards.length} 張卡、${(d.recs||[]).length} 筆賬？</b>現在的資料會被取代。`, "匯入", ()=>{
+    const keep=new Set(d.cards.map(c=>c.id)); D.cards.forEach(c=>{ if(!keep.has(c.id)) V.del(c.id); });
+    D={cards:d.cards.map(c=>{ const x=Object.assign({},c); delete x.num; delete x.number; return x; }), recs:d.recs||[], set:Object.assign(blank().set, d.set||{})}; save(); closeSheet("sh-imp"); closeSheet("sh-set"); S.open=null; render(); toast("匯入完成");
+  });
+}
+function wipeAll(){
+  confirmBox("<b>清除全部資料？</b>所有卡片和賬單都會被刪除，不能復原。", "清除", ()=>{
+    confirmBox("<b>再確認一次</b>真的要清除嗎？", "全部清除", ()=>{ D=blank(); V.clear(); PH.clear(); save(); closeSheet("sh-set"); S.open=null; render(); toast("已清除"); });
+  });
+}
+function loadDemo(){
+  const go2 = ()=>{
+    const mk=(bank,prod,last4,kind,skin,bal,extra={})=>Object.assign({id:uid(),ts:Date.now(),bank,prod,last4,kind,skin,bal,limit:0,bill:0,due:0,net:"UnionPay",note:""},extra);
+    const dayIn=n=>{ const t=new Date(); return new Date(t.getFullYear(),t.getMonth(),t.getDate()+n).getDate(); };
+    const cards=[
+      mk("中國銀行","財富管理","4538","debit","red",243054.86),
+      mk("農業銀行","鑽石卡","7143","debit","green",147112.03),
+      mk("工商銀行","理財金卡","6730","debit","gold",108734.98),
+      mk("招商銀行","私人銀行","3342","debit","sun",76754.10,{note:"工資卡"}),
+      mk("匯豐","卓越理財","2451","debit","silver",102338.80,{net:"VISA"}),
+      mk("招商銀行","鑽石信用卡","8821","credit","diamond",12860.50,{limit:100000,bill:5,due:23}),
+      mk("廣發銀行","白金信用卡","5520","credit","black",3268.00,{limit:50000,bill:dayIn(5),due:dayIn(3),net:"Mastercard"}),
+      mk("花旗","百夫長黑金","0091","credit","titan",21500.00,{limit:200000,bill:20,due:8,net:"AMEX"}),
+      mk("支付寶","餘額寶","","wallet","sky",18620.55,{net:"",badge:"支"}),
+      mk("微信支付","零錢","","wallet","green",2310.40,{net:"",badge:"微"}),
+      mk("華泰證券","股票","","invest","red",186500.00,{net:"",badge:"華泰"}),
+    ];
+    const ym=ymNow(), d=n=>ym+"-"+String(Math.max(1,Math.min(n,new Date().getDate()))).padStart(2,"0");
+    const recs=[
+      {kind:"income",amt:16500,cat:"工資",card:cards[3].id,date:d(1),note:"十二月工資"},
+      {kind:"expense",amt:36,cat:"餐飲",card:cards[9].id,date:d(30),note:"午餐"},
+      {kind:"expense",amt:12,cat:"交通",card:cards[8].id,date:d(18),note:"地鐵"},
+      {kind:"expense",amt:128,cat:"購物",card:cards[5].id,date:d(16),note:""},
+      {kind:"expense",amt:3200,cat:"住房",card:cards[3].id,date:d(5),note:"房租"},
+      {kind:"expense",amt:268,cat:"人情",card:cards[6].id,date:d(10),note:"朋友生日"},
+      {kind:"transfer",amt:5000,cat:"還款",card:cards[3].id,to:cards[5].id,date:d(8),note:""},
+    ].map((r,i)=>Object.assign({id:uid()+i,ts:Date.now()+i,to:"",note:""},r));
+    D.cards.forEach(c=>V.del(c.id)); D={cards, recs, set:D.set}; save(); closeSheet("sh-set"); S.open=null; S.ringSel=0; render(); toast("已載入範例，可隨時在設定清除");
+  };
+  if(D.cards.length) confirmBox("<b>載入範例資料？</b>現在的卡片和賬單會被範例取代。","載入",go2); else go2();
+}
+
+/* ---- full card numbers ----
+   Android: the APK keeps them in the Android Keystore (CardVault.java) and asks for
+   fingerprint / screen lock before handing one back.
+   iPhone / browser: AES-GCM in the browser. The key comes from a passkey (Face ID) through the
+   WebAuthn PRF extension where Safari supports it, otherwise from an app password the user sets.
+   The key is never stored; only the encrypted numbers are, apart from the page's other data,
+   so the backup export never holds them. */
+const WV_KEY = "kabao.vault";
+const WV = {
+  load(){ try{ return JSON.parse(localStorage.getItem(WV_KEY)) || {items:{}}; }catch(e){ return {items:{}}; } },
+  save(v){ localStorage.setItem(WV_KEY, JSON.stringify(v)); },
+  key:null, keyAt:0,
+};
+const enc = new TextEncoder(), dec = new TextDecoder();
+const toB64 = buf => u8ToB64(new Uint8Array(buf)), fromB64 = s => b64ToU8(s);
+async function aesFromBytes(bytes){
+  const base = await crypto.subtle.importKey("raw", bytes, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"HKDF", hash:"SHA-256", salt:enc.encode("kabao-card-numbers"), info:enc.encode("v1")}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function aesFromPin(pin, salt){
+  const base = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", hash:"SHA-256", salt, iterations:310000}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function wvEnc(key, text){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, enc.encode(text)); return {iv:toB64(iv), ct:toB64(ct)}; }
+async function wvDec(key, o){ return dec.decode(await crypto.subtle.decrypt({name:"AES-GCM", iv:fromB64(o.iv)}, key, fromB64(o.ct))); }
+const RP = () => location.hostname;
+async function prfGet(cfg){
+  const cred = await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rpId:RP(), userVerification:"required", timeout:60000,
+    allowCredentials:[{type:"public-key", id:fromB64(cfg.credId)}], extensions:{prf:{eval:{first:fromB64(cfg.salt)}}}}});
+  const r = cred.getClientExtensionResults(); const first = r && r.prf && r.prf.results && r.prf.results.first;
+  if(!first) throw new Error("noprf");
+  return aesFromBytes(new Uint8Array(first));
+}
+function ask(html, btns){ return new Promise((res,rej)=>dialog(html, btns.map(b=>({t:b.t, red:b.red, f:()=>b.f(res,rej)})))); }
+async function wvSetup(){
+  const canPasskey = !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext && location.protocol==="https:");
+  const way = await ask(`<b>保護完整卡號</b>${canPasskey?"建議用 Face ID：每次查看卡號都要先通過 Face ID。手機不支援的話，可以改設一組 App 密碼。":"請設一組 App 密碼，查看完整卡號時要輸入。"}`,
+    canPasskey ? [{t:"用密碼",f:r=>r("pin")},{t:"用 Face ID",f:r=>r("prf")}] : [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"設定密碼",f:r=>r("pin")}]);
+  if(way==="prf"){
+    try{
+      const salt = crypto.getRandomValues(new Uint8Array(32));
+      const cred = await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)), rp:{name:"卡包記賬", id:RP()},
+        user:{id:crypto.getRandomValues(new Uint8Array(16)), name:"卡包記賬", displayName:"卡包記賬"}, pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+        authenticatorSelection:{residentKey:"preferred", userVerification:"required"}, timeout:60000, extensions:{prf:{eval:{first:salt}}}}});
+      const r = cred.getClientExtensionResults();
+      if(!(r && r.prf && (r.prf.enabled || r.prf.results))) throw new Error("noprf");
+      const cfg = {mode:"prf", credId:toB64(cred.rawId), salt:toB64(salt)};
+      let key;
+      if(r.prf.results && r.prf.results.first) key = await aesFromBytes(new Uint8Array(r.prf.results.first));
+      else key = await ask("<b>再驗證一次 Face ID</b>完成卡號保護設定。", [{t:"取消",f:(r2,j)=>j(new Error("cancel"))},{t:"驗證",f:(r2,j)=>prfGet(cfg).then(r2,j)}]);
+      const v=WV.load(); v.cfg=cfg; WV.save(v); return key;
+    }catch(e){
+      if(e && e.message==="cancel") throw e;
+      await ask("<b>這支手機不能用 Face ID 保護</b>改用一組 App 密碼來保護卡號。", [{t:"好",f:r=>r()}]);
+    }
+  }
+  const pin = await ask(`<b>設定 App 密碼</b>至少 6 位。忘記密碼就看不到已存的完整卡號（其他資料不受影響）。
+    <div class="fg" style="margin-top:10px"><div class="fr"><input type="password" id="pin1" inputmode="numeric" autocomplete="off" style="text-align:left" placeholder="輸入密碼"></div>
+    <div class="fr"><input type="password" id="pin2" inputmode="numeric" autocomplete="off" style="text-align:left" placeholder="再輸入一次"></div></div>`,
+    [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"設定",f:(r,j)=>{ const a=$("pin1").value,b=$("pin2").value; if(a.length<6||a!==b){ toast(a.length<6?"密碼至少 6 位":"兩次輸入不一樣"); j(new Error("cancel")); } else r(a); }}]);
+  const salt = crypto.getRandomValues(new Uint8Array(16)); const key = await aesFromPin(pin, salt);
+  const v=WV.load(); v.cfg={mode:"pin", salt:toB64(salt), check:await wvEnc(key,"kabao")}; WV.save(v); return key;
+}
+async function wvKey(){
+  if(WV.key && Date.now()-WV.keyAt < 120000) return WV.key;
+  const v=WV.load(); let key;
+  if(!v.cfg) key = await wvSetup();
+  else if(v.cfg.mode==="prf"){
+    try{ key = await prfGet(v.cfg); }
+    catch(e){ key = await ask("<b>用 Face ID 解鎖</b>查看或修改完整卡號前要先驗證。", [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"驗證",f:(r,j)=>prfGet(v.cfg).then(r,j)}]); }
+  } else {
+    const pin = await ask(`<b>輸入 App 密碼</b><div class="fg" style="margin-top:10px"><div class="fr"><input type="password" id="pin0" inputmode="numeric" autocomplete="off" style="text-align:left" placeholder="密碼"></div></div>`,
+      [{t:"取消",f:(r,j)=>j(new Error("cancel"))},{t:"確定",f:r=>r($("pin0").value)}]);
+    key = await aesFromPin(pin, fromB64(v.cfg.salt));
+    try{ if(await wvDec(key, v.cfg.check)!=="kabao") throw 0; }catch(e){ throw new Error("密碼不對"); }
+  }
+  WV.key=key; WV.keyAt=Date.now(); return key;
+}
+const V = {
+  app(){ try{ return !!(A && A.vaultAvailable && A.vaultAvailable()); }catch(e){ return false; } },
+  ok(){ return V.app() || !!(window.crypto && crypto.subtle && window.isSecureContext); },
+  async put(id,d){
+    if(V.app()){ try{ return !!A.vaultPut(id,d); }catch(e){ return false; } }
+    const key=await wvKey(); const v=WV.load(); v.items[id]=await wvEnc(key,d); WV.save(v); return true;
+  },
+  has(id){ if(V.app()){ try{ return !!A.vaultHas(id); }catch(e){ return false; } } return !!(WV.load().items||{})[id]; },
+  del(id){ if(V.app()){ try{ A.vaultRemove(id); }catch(e){} return; } const v=WV.load(); if(v.items) delete v.items[id]; WV.save(v); },
+  clear(){ if(V.app()){ try{ A.vaultClear(); }catch(e){} return; } localStorage.removeItem(WV_KEY); WV.key=null; },
+};
+const revealWait = {};
+function reveal(id, cb){
+  if(!V.ok()) return toast("這個裝置不能查看完整卡號");
+  if(V.app()){ revealWait[id]=cb; A.reveal(id); return; }
+  wvKey().then(k=>wvDec(k, WV.load().items[id])).then(cb).catch(e=>{ if(!e || e.message!=="cancel") toast(e && /密碼/.test(e.message) ? e.message : "沒有通過驗證"); });
+}
+window.onReveal = function(id, num, st){
+  const cb=revealWait[id]; delete revealWait[id];
+  if(st==="nolock") return dialog("<b>先開啟螢幕鎖</b>為了保護卡號，要先在手機「設定」裡開啟指紋或螢幕鎖，才能查看完整卡號。",[{t:"知道了"}]);
+  if(st==="missing") return toast("找不到這張卡的完整卡號");
+  if(st!=="ok" || !num) return toast("沒有通過驗證");
+  cb && cb(num);
+};
+function copySecret(n){
+  if(A && A.copySecret){ try{ A.copySecret(n); toast("已複製，60 秒後自動清除"); }catch(e){} return; }
+  navigator.clipboard && navigator.clipboard.writeText(n).then(()=>{ toast("已複製"); setTimeout(()=>{ navigator.clipboard.writeText("").catch(()=>{}); },60000); }, ()=>toast("複製失敗"));
+}
+
+/* ================= bank statement import (UI) ================= */
+const IMP = {rows:[], files:[], card:"", flip:false, upd:false, info:""};
+function loadScript(src){ return new Promise((res,rej)=>{ if(document.querySelector(`script[data-src="${src}"]`)) return res();
+  const e=document.createElement("script"); e.src=src; e.dataset.src=src; e.onload=res; e.onerror=()=>rej(new Error("載入失敗："+src)); document.head.appendChild(e); }); }
+function b64ToU8(b){ const s=atob(b); const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+function u8ToB64(u){ let s=""; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+function progress(msg){ $("billBody").innerHTML=`<div class="empty" style="padding:60px 20px">${emptyIc("wait")}<p>${esc(msg)}</p></div>`; }
+
+function startImport(cardId){
+  if(!D.cards.length){ toast("先新增一張卡吧"); return openCardForm(); }
+  IMP.want = cardId || S.open || "";
+  IMP.files=[]; IMP.expect=0;
+  if(A && A.pickFile){ A.pickFile(); return; }
+  $("fileIn").value=""; $("fileIn").setAttribute("multiple",""); $("fileIn").click();
+}
+/* Android hands each picked file over here, one call per file */
+window.onFilePicked = function(name, b64, st, idx, total){
+  if(IMP.purpose==="photo"){ if(st==="ok" && +idx===0) makePhoto(b64ToU8(b64)); else if(st!=="ok" && st!=="cancel") toast("圖片讀不出來"); if(+idx>=+total-1 || st==="cancel") IMP.purpose=""; return; }
+  if(st==="cancel") return;
+  if(st==="toobig") { toast(`「${name}」超過 10MB，請分開匯出`); }
+  else if(st!=="ok") { toast(`「${name||"檔案"}」讀不出來`); }
+  else IMP.files.push({name, u8:b64ToU8(b64)});
+  IMP.expect = +total || 1;
+  IMP.got = (IMP.got||0) + 1;
+  if(IMP.got >= IMP.expect){ IMP.got=0; if(IMP.files.length) processFiles(IMP.files); }
+};
+function readLocalFile(inp){
+  const fs=[...inp.files]; if(!fs.length) return;
+  Promise.all(fs.map(f=>f.arrayBuffer().then(b=>({name:f.name, u8:new Uint8Array(b)})))).then(processFiles);
+}
+
+async function processFiles(files){
+  openSheet("sh-bill"); progress("正在讀取檔案…");
+  const rows=[], notes=[]; let text="", credit=false;
+  for(let fi=0; fi<files.length; fi++){
+    const f=files[fi], kind=BI.sniff(f.name, f.u8), tag=files.length>1?`（${fi+1}/${files.length}）`:"";
+    try{
+      let got=[];
+      if(kind==="sheet" || kind==="text"){
+        progress("正在讀取表格"+tag+"…");
+        let tables=[];
+        if(kind==="text"){ const t=BI.decodeText(f.u8); text+=t+"\n"; tables=[BI.parseHTMLTable(t) || BI.parseCSV(t)]; }
+        else { await loadScript("xlsx.full.min.js");
+          const wb=XLSX.read(f.u8,{type:"array", cellDates:true, codepage:936});
+          tables=wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1, raw:true, defval:""}));
+          tables.forEach(t=>{ text+=t.slice(0,15).map(r=>r.join(" ")).join("\n")+"\n"; }); }
+        credit = credit || BI.looksLikeCreditBill(text);
+        for(const t of tables){ const r=BI.tableToRows(t,{positiveIsExpense:credit}); if(r && r.rows.length){ got=got.concat(r.rows); } }
+        if(!got.length) notes.push(`「${f.name}」裡沒有找到交易明細（要有日期和金額欄）`);
+      } else if(kind==="pdf"){
+        got = await readPdf(f, tag, t=>{ text+=t+"\n"; });
+        credit = credit || BI.looksLikeCreditBill(text);
+        if(!got.length) notes.push(`「${f.name}」裡沒有找到交易明細`);
+      } else if(kind==="image"){
+        got = await readImage(f, tag, t=>{ text+=t+"\n"; });
+        if(!got.length) notes.push(`「${f.name}」沒有辨識出賬單`);
+      }
+      got.forEach(r=>{ r.src=f.name; });
+      rows.push(...got);
+    }catch(e){
+      if(e && e.message==="cancel") { closeSheet("sh-bill"); return; }
+      notes.push(`「${f.name}」讀取失敗：${e && e.message || e}`);
+    }
+  }
+  // the same entry from two overlapping screenshots counts once
+  const seen=new Set(), uniq=[];
+  rows.forEach(r=>{ const k=r.date+"|"+r.amt+"|"+r.kind+"|"+r.desc; if(r.fromShot && seen.has(k)) return; seen.add(k); uniq.push(r); });
+  uniq.forEach(r=>{ r.cat = BI.guessCat(r.desc, r.kind); r.on=true; r.id=uid(); });
+  uniq.sort((a,b)=>b.date.localeCompare(a.date));
+  const l4=BI.findLast4(text);
+  const byL4 = l4 && D.cards.find(c=>c.last4===l4);
+  IMP.rows=uniq; IMP.flip=false; IMP.upd=false; IMP.notes=notes;
+  IMP.card = (byL4 && byL4.id) || IMP.want || lastCard() || D.cards[0].id;
+  IMP.l4 = l4; IMP.matched = !!byL4;
+  refreshDups(); drawBill();
+}
+function refreshDups(){ BI.markDups(IMP.rows, D.recs, IMP.card); IMP.rows.forEach(r=>{ if(r.dup && !r.touched) r.on=false; else if(!r.touched) r.on=true; }); }
+function drawBill(){
+  const R=IMP.rows, on=R.filter(r=>r.on), dups=R.filter(r=>r.dup).length;
+  const inc=on.filter(r=>r.kind==="income").reduce((a,r)=>a+r.amt,0), exp=on.filter(r=>r.kind==="expense").reduce((a,r)=>a+r.amt,0);
+  const c=D.cards.find(x=>x.id===IMP.card);
+  const notes=(IMP.notes||[]).map(n=>`<div class="hint" style="color:#C2410C;margin-top:6px">${esc(n)}</div>`).join("");
+  if(!R.length){ $("billBody").innerHTML=`<div class="empty">${emptyIc("receipt")}<p>沒有找到可以匯入的賬單。<br>可以試試銀行 App 匯出的 Excel、CSV 或 PDF，或賬單頁面的截圖。</p>${notes}</div>`; return; }
+  const list = R.slice(0,500).map((r,i)=>`<div class="imp-row ${r.on?"on":""} ${r.dup?"dup":""}">
+      <span class="ck" onclick="IMP.rows[${i}].on=!IMP.rows[${i}].on;IMP.rows[${i}].touched=true;drawBill();buzz(4)">${r.on?"✓":""}</span>
+      <div class="mid" onclick="editBillRow(${i})"><div class="t1">${catIcon(r.kind,r.cat)} ${esc(r.desc||r.cat)}</div>
+        <div class="t2">${r.date} · ${esc(r.cat)}${r.dup?" · <b>可能已經記過</b>":""}</div></div>
+      <div class="amt" onclick="editBillRow(${i})">${r.kind==="income"?`<span class="in">${money(r.amt,{sign:true,show:true})}</span>`:money(-r.amt,{show:true})}</div></div>`).join("");
+  $("billBody").innerHTML = `
+    <div class="sec" style="margin:4px 0 0"><div style="font-size:15px;font-weight:700">找到 ${R.length} 筆，已勾選 ${on.length} 筆</div>
+      <div class="hint" style="margin-top:4px">收入 ${plain(inc)} · 支出 ${plain(exp)}${dups?` · ${dups} 筆可能已經記過，沒有勾選`:""}</div>
+      ${IMP.l4?`<div class="hint" style="margin-top:4px">賬單裡的卡號尾號：${esc(IMP.l4)}${IMP.matched?"，已自動選好這張卡":"，卡包裡沒有這張卡"}</div>`:""}${notes}</div>
+    <div class="subk">記到哪張卡或賬戶</div>
+    <div class="fg"><div class="cardpick">${D.cards.map(x=>`<button class="${x.id===IMP.card?"on":""}" onclick="IMP.card='${x.id}';refreshDups();drawBill()">${chipMark(x)}${esc(cardShort(x))}</button>`).join("")}</div></div>
+    <div class="fg">
+      <div class="fr"><span class="lnk">收入和支出顛倒了</span><button class="toggle ${IMP.flip?"on":""}" onclick="flipBill()"></button></div>
+      <div class="fr"><span class="lnk">同時更新「${esc(c?cardShort(c):"")}」的餘額</span><button class="toggle ${IMP.upd?"on":""}" onclick="IMP.upd=!IMP.upd;drawBill()"></button></div>
+    </div>
+    <p class="hint" style="margin:6px 4px 0">${IMP.upd?"匯入後卡片餘額會跟著這些賬單加減。":"預設不改餘額：舊賬單通常已經算在你填的餘額裡了。"} 點一筆可以修改。</p>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="sbtn" onclick="IMP.rows.forEach(r=>{r.on=true;r.touched=true});drawBill()">全選</button><button class="sbtn" onclick="IMP.rows.forEach(r=>{r.on=false;r.touched=true});drawBill()">全不選</button></div>
+    <div class="sec" style="margin:10px 0 0;padding:2px 14px">${list}</div>
+    ${R.length>500?`<p class="hint" style="margin-top:8px">只顯示前 500 筆，其餘 ${R.length-500} 筆也會照勾選狀態匯入。</p>`:""}
+    <div style="height:30px"></div>`;
+  pickInView();
+}
+function pickInView(){ setTimeout(()=>document.querySelectorAll(".sheet.on .cardpick .on").forEach(e=>{ const p=e.parentElement; p.scrollLeft = e.offsetLeft - (p.clientWidth-e.offsetWidth)/2; }),0); }
+function flipBill(){ IMP.flip=!IMP.flip; IMP.rows.forEach(r=>{ r.kind = r.kind==="income"?"expense":"income"; r.cat=BI.guessCat(r.desc,r.kind); }); refreshDups(); drawBill(); }
+function editBillRow(i){
+  const r=IMP.rows[i]; if(!r) return;
+  const cats=(r.kind==="income"?ICATS:ECATS).map(c=>`<option ${c[0]===r.cat?"selected":""}>${c[0]}</option>`).join("");
+  dialog(`<b>修改這筆</b>
+    <div class="fg" style="text-align:left;margin-top:8px">
+      <div class="fr"><label>日期</label><input type="date" id="be-date" value="${r.date}"></div>
+      <div class="fr"><label>金額</label><input id="be-amt" inputmode="decimal" value="${r.amt}"></div>
+      <div class="fr"><label>收支</label><select id="be-kind"><option value="expense" ${r.kind==="expense"?"selected":""}>支出</option><option value="income" ${r.kind==="income"?"selected":""}>收入</option></select></div>
+      <div class="fr"><label>分類</label><select id="be-cat">${cats}</select></div>
+      <div class="fr"><label>說明</label><input id="be-desc" value="${esc(r.desc)}"></div>
+    </div>`, [{t:"刪除這筆",red:true,f:()=>{ IMP.rows.splice(i,1); drawBill(); }},{t:"好",f:()=>{
+      const a=round2(parseFloat($("be-amt").value)); const d=$("be-date").value;
+      if(a>0) r.amt=a; if(d) r.date=d;
+      const k=$("be-kind").value; if(k!==r.kind){ r.kind=k; r.cat=BI.guessCat(r.desc,k); } else r.cat=$("be-cat").value;
+      r.desc=$("be-desc").value.trim(); r.touched=true; r.on=true; refreshDups(); r.on=true; drawBill(); }}]);
+}
+function saveBill(){
+  const on=IMP.rows.filter(r=>r.on);
+  if(!on.length) return toast("沒有勾選任何一筆");
+  const card=IMP.card, now=Date.now();
+  on.forEach((r,i)=>{ const rec={id:uid()+i, ts:now+i, kind:r.kind, amt:r.amt, cat:r.cat, card, to:"", date:r.date, note:r.desc, src:"import", nobal:!IMP.upd};
+    applyRec(rec,1); D.recs.push(rec); });
+  save(); closeSheet("sh-bill"); toast(`已匯入 ${on.length} 筆`); buzz(15);
+  S.month=on.map(r=>r.date).sort().pop().slice(0,7); S.lcard=card; go("ledger");
+}
+
+/* ---------- PDF (pdf.js, on the phone; password asked here, never saved) ---------- */
+function askPassword(name, again){
+  return new Promise((res,rej)=>{
+    dialog(`<b>${again?"密碼不對，再試一次":"這個 PDF 有密碼"}</b>「${esc(name)}」<br><span class="hint">銀行賬單的密碼通常是身分證後 6 位或生日。密碼只用來打開這份檔案，不會儲存。</span>
+      <div class="fg" style="margin-top:10px"><div class="fr"><input type="password" id="pdfpw" autocomplete="off" style="text-align:left" placeholder="輸入密碼"></div></div>`,
+      [{t:"取消",f:()=>rej(new Error("cancel"))},{t:"打開",f:()=>res($("pdfpw").value)}]);
+    setTimeout(()=>{ const e=$("pdfpw"); e && e.focus(); },100);
+  });
+}
+async function readPdf(f, tag, addText){
+  progress("正在打開 PDF"+tag+"…");
+  await loadScript("pdf/pdf.min.js"); await loadScript("pdf/pdf.worker.min.js");
+  const lib=window.pdfjsLib;
+  let pw=undefined, doc=null, tries=0;
+  while(!doc){
+    try{ doc = await lib.getDocument({data:f.u8.slice(), password:pw, cMapUrl:"pdf/cmaps/", cMapPacked:true, CMapReaderFactory: A ? AssetCMapFactory : undefined, isEvalSupported:false, useSystemFonts:true}).promise; }
+    catch(e){ if(e && e.name==="PasswordException"){ pw = await askPassword(f.name, tries++>0); progress("正在打開 PDF"+tag+"…"); } else throw e; }
+  }
+  let rows=[], scanned=[];
+  for(let p=1;p<=doc.numPages;p++){
+    progress(`正在讀取 PDF 第 ${p}/${doc.numPages} 頁${tag}…`);
+    const page=await doc.getPage(p); const vp=page.getViewport({scale:1});
+    const tc=await page.getTextContent();
+    const items=tc.items.filter(it=>it.str && it.str.trim()).map(it=>({t:it.str, x:it.transform[4], y:vp.height-it.transform[5], w:it.width, h:Math.abs(it.transform[3])||10}));
+    if(items.length<5){ scanned.push(page); continue; }
+    const lines=BI.groupLines(items); addText(lines.map(l=>l.text).join("\n"));
+    rows=rows.concat(BI.linesToRows(lines,{positiveIsExpense:BI.looksLikeCreditBill(lines.map(l=>l.text).join(" "))}));
+  }
+  // pages that are pictures (scanned statements): read them like screenshots
+  for(let i=0;i<scanned.length;i++){
+    progress(`正在辨識掃描頁 ${i+1}/${scanned.length}${tag}…`);
+    const page=scanned[i], vp=page.getViewport({scale:2});
+    const cv=document.createElement("canvas"); cv.width=vp.width; cv.height=vp.height;
+    await page.render({canvasContext:cv.getContext("2d"), viewport:vp}).promise;
+    const lines=await ocrCanvas(cv, m=>progress(m+tag)); addText(lines.map(l=>l.t).join("\n"));
+    rows=rows.concat(rowsFromOcr(lines, cv.height));
+  }
+  return rows;
+}
+/* cMaps (for Chinese fonts) come out of the APK through the bridge, since the page can't fetch file:// */
+class AssetCMapFactory{
+  constructor(o){ this.baseUrl=o && o.baseUrl; this.isCompressed=o && o.isCompressed; }
+  async fetch({name}){ const b=A.readAsset("pdf/cmaps/"+name+".bcmap"); if(!b) throw new Error("cmap "+name);
+    return {cMapData:b64ToU8(b), compressionType:1}; }
+}
+
+/* ---------- screenshots ---------- */
+function rowsFromOcr(lines, h){
+  const a = BI.parseShot(lines, today(), h);
+  const b = BI.linesToRows(BI.groupLines(lines.map(l=>({t:l.t, x:l.x, y:l.y+l.h/2, w:l.w, h:l.h}))), {});
+  const best = b.length > a.length ? b : a;
+  best.forEach(r=>r.fromShot=true);
+  return best;
+}
+async function readImage(f, tag, addText){
+  progress("正在辨識截圖"+tag+"…");
+  const blob=new Blob([f.u8]); const url=URL.createObjectURL(blob);
+  const im=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error("圖片打不開（HEIC 請先轉成 JPG 或改用截圖）")); i.src=url; });
+  let W=im.naturalWidth, H=im.naturalHeight; const k = W>1440 ? 1440/W : 1; W=Math.round(W*k); H=Math.round(H*k);
+  // very long screenshots are read in overlapping pieces
+  const PIECE=2600, OVER=220; let all=[];
+  for(let y0=0; y0<H; y0+=PIECE-OVER){
+    const h=Math.min(PIECE, H-y0);
+    const cv=document.createElement("canvas"); cv.width=W; cv.height=h;
+    cv.getContext("2d").drawImage(im, 0, y0/k, W/k, h/k, 0, 0, W, h);
+    const lines=await ocrCanvas(cv, m=>progress(m+tag));
+    lines.forEach(l=>{ l.y+=y0; if(!all.some(o=>o.t===l.t && Math.abs(o.y-l.y)<20 && Math.abs(o.x-l.x)<20)) all.push(l); });
+    if(y0+h>=H) break;
+  }
+  URL.revokeObjectURL(url);
+  addText(all.map(l=>l.t).join("\n"));
+  return rowsFromOcr(all, H);
+}
+/* Android: ML Kit on the phone. iPhone / browser: Tesseract with the model shipped next to the page. */
+const ocrWait={};
+window.__ocrDone=(id,json,err)=>{ const c=ocrWait[id]; delete ocrWait[id]; if(c) c(json?JSON.parse(json):null, err); };
+let tessWorker=null;
+async function ocrCanvas(cv, say){
+  if(A && A.ocr){
+    const b64=cv.toDataURL("image/jpeg",.92).split(",")[1], id=uid();
+    return await new Promise((res,rej)=>{ const t=setTimeout(()=>{ delete ocrWait[id]; rej(new Error("辨識逾時")); },90000);
+      ocrWait[id]=(lines,err)=>{ clearTimeout(t); lines?res(lines):rej(new Error(err||"辨識失敗")); }; A.ocr(id,b64); });
+  }
+  if(!window.Tesseract){ say("正在準備辨識（第一次較慢）…"); await loadScript("tess/tesseract.min.js"); }
+  if(!tessWorker){
+    say("正在載入中文辨識模型…");
+    const base=new URL("tess/", location.href).href;
+    tessWorker = await Tesseract.createWorker(["chi_sim","eng"], 1, {workerPath:base+"worker.min.js", corePath:base, langPath:base+"lang", gzip:true,
+      logger:m=>{ if(m.status==="recognizing text") say("正在辨識… "+Math.round(m.progress*100)+"%"); }});
+    await tessWorker.setParameters({tessedit_pageseg_mode:"6", preserve_interword_spaces:"1"});
+  }
+  const {data}=await tessWorker.recognize(cv);
+  return (data.lines||[]).map(l=>({t:l.text.replace(/\s+/g," ").trim(), x:l.bbox.x0, y:l.bbox.y0, w:l.bbox.x1-l.bbox.x0, h:l.bbox.y1-l.bbox.y0}));
+}
+
+/* ================= full-screen card views: card wall + card flow ================= */
+const OV = {mode:null, filter:"all", raf:0};
+function ovCards(){ return D.cards.filter(c=>isCard(c) && (OV.filter==="all" || c.kind===OV.filter)); }
+function openView(mode){
+  if(!D.cards.some(isCard)) return toast("先新增一張銀行卡吧");
+  OV.mode=mode; $("ov").classList.add("on"); document.body.classList.add("ovon"); buzz(8);
+  mode==="wall" ? buildWall() : buildFlow();
+}
+function closeView(){ cancelAnimationFrame(OV.raf); $("ov").classList.remove("on"); document.body.classList.remove("ovon"); OV.mode=null; $("ovStage").innerHTML=""; }
+function switchView(){ cancelAnimationFrame(OV.raf); openView(OV.mode==="wall"?"flow":"wall"); }
+function viewFilter(){
+  const set=f=>{ OV.filter=f; OV.mode==="wall"?buildWall():buildFlow(); };
+  dialog("<b>顯示哪些卡</b>", [{t:"全部",f:()=>set("all")},{t:"儲蓄卡",f:()=>set("debit")},{t:"信用卡",f:()=>set("credit")}]);
+}
+function ovOpenCard(id){ closeView(); openCard(id); }
+function ovIcons(){
+  $("ovSwitch").innerHTML = OV.mode==="wall"
+    ? '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2.5"/><path d="M6 6h12M8 3.5h8"/></svg>'
+    : '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="4" width="8" height="6" rx="1.5"/><rect x="3" y="14" width="8" height="6" rx="1.5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/></svg>';
+}
+/* drag helper with frame-synced moves: move(dx,dy) at most once per frame, end(vx,vy) in px/ms
+   from the last ~90 ms of movement, tap(target) for a short touch, start() on touch down */
+function dragOn(el, h){
+  let sx=0, sy=0, lx=0, ly=0, down=false, moved=false, tgt=null, ax=0, ay=0, pend=false, samples=[];
+  const flush=()=>{ pend=false; if(ax||ay){ const x=ax, y=ay; ax=ay=0; h.move(x,y); } };
+  el.onpointerdown = e=>{ if(e.button>0) return; down=true; moved=false; tgt=e.target; sx=lx=e.clientX; sy=ly=e.clientY; samples=[{t:performance.now(),x:lx,y:ly}];
+    cancelAnimationFrame(OV.raf); try{ el.setPointerCapture(e.pointerId); }catch(_){} h.start && h.start(tgt); };
+  el.onpointermove = e=>{ if(!down) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for(const ev of (evs.length?evs:[e])){ ax+=ev.clientX-lx; ay+=ev.clientY-ly; lx=ev.clientX; ly=ev.clientY; samples.push({t:performance.now(),x:lx,y:ly}); }
+    if(samples.length>12) samples.splice(0, samples.length-12);
+    if(!moved && Math.abs(lx-sx)+Math.abs(ly-sy)>8){ moved=true; h.drag && h.drag(); }
+    if(moved && !pend){ pend=true; requestAnimationFrame(flush); } };
+  el.onpointerup = el.onpointercancel = e=>{ if(!down) return; down=false; flush(); h.up && h.up();
+    if(!moved){ h.tap ? h.tap(tgt) : h.end(0,0); return; }
+    const now=performance.now(), recent=samples.filter(s=>now-s.t<90); let vx=0, vy=0;
+    if(recent.length>=2){ const a=recent[0], b=recent[recent.length-1], dt=Math.max(8,b.t-a.t); vx=(b.x-a.x)/dt; vy=(b.y-a.y)/dt; }
+    h.end(vx,vy); };
+  el.onwheel = e=>{ e.preventDefault(); h.move(-e.deltaX, -e.deltaY); clearTimeout(el._w); el._w=setTimeout(()=>h.end(0,0),140); };
+}
+/* runs step(dt) every frame until it returns false; dt in ms, capped so a slow frame doesn't jump */
+function animate(step){ cancelAnimationFrame(OV.raf); let last=performance.now();
+  const f=now=>{ const dt=Math.min(32, now-last); last=now; if(step(dt)!==false) OV.raf=requestAnimationFrame(f); }; OV.raf=requestAnimationFrame(f); }
+
+/* ---- card wall: a tilted plane of cards. Moved by the phone's own scrolling (fling, edge bounce and
+   frame pacing come from the system and run off the page's main thread), not by script. ---- */
+function buildWall(){
+  ovIcons();
+  const cards=ovCards(); const st=$("ovStage");
+  if(!cards.length){ st.innerHTML=`<div class="empty" style="padding-top:40vh">沒有符合的卡</div>`; return; }
+  const W=Math.min(window.innerWidth*.5, 260), H=W/1.586, G=W*.12, COLS=5, ROWS=Math.max(8, Math.ceil(30/COLS));
+  let html=`<div class="plane" id="plane">`, n=0;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const card=cards[n++ % cards.length];
+    const x=c*(W+G)+(r%2?(W+G)/2:0), y=r*(H+G);
+    html+=`<div class="wtile" data-id="${card.id}" style="width:${W}px;height:${H}px;transform:translate3d(${x}px,${y}px,0)"><div class="wface" style="transform:scale(${W/340})">${faceHtml(card,"position:relative")}</div></div>`;
+  }
+  st.innerHTML=html+`</div>`;
+  const pw=COLS*(W+G)+W, ph=ROWS*(H+G), vw=window.innerWidth, vh=window.innerHeight;
+  const p=$("plane"); p.style.width=pw+"px"; p.style.height=ph+"px";
+  let x=-(pw-vw)/2, y=-(ph-vh)/2, vx=0, vy=0;
+  const minX=-(pw-vw*.6), maxX=vw*.1, minY=-(ph-vh*.6), maxY=vh*.1;
+  // past the edge the plane follows the finger less and less (rubber band)
+  const rub=(v,min,max)=>v<min ? min-(min-v)*.35 : v>max ? max+(v-max)*.35 : v;
+  const put=()=>{ p.style.transform=`translate3d(${x}px,${y}px,0) rotate(-14deg)`; };
+  put(); requestAnimationFrame(()=>p.classList.add("in"));
+  let pressed=null;
+  dragOn(st, {
+    start:t=>{ const w=t.closest&&t.closest(".wtile"); if(w){ pressed=w; w.classList.add("press"); } },
+    drag:()=>{ if(pressed){ pressed.classList.remove("press"); pressed=null; } },
+    up:()=>{ if(pressed) pressed.classList.remove("press"); },
+    move:(dx,dy)=>{ const fx = (x<minX||x>maxX)?.35:1, fy=(y<minY||y>maxY)?.35:1; x+=dx*fx; y+=dy*fy; put(); },
+    end:(vxi,vyi)=>{ vx=vxi; vy=vyi;
+      animate(dt=>{
+        const decay=Math.pow(.995, dt);            // momentum fades smoothly, same on fast and slow phones
+        vx*=decay; vy*=decay; x+=vx*dt; y+=vy*dt;
+        // spring back when past an edge
+        const k=.012*dt;
+        if(x<minX){ x+=(minX-x)*Math.min(1,k*1.5); vx*=.85; } else if(x>maxX){ x-=(x-maxX)*Math.min(1,k*1.5); vx*=.85; }
+        if(y<minY){ y+=(minY-y)*Math.min(1,k*1.5); vy*=.85; } else if(y>maxY){ y-=(y-maxY)*Math.min(1,k*1.5); vy*=.85; }
+        put();
+        const out = x<minX-.5||x>maxX+.5||y<minY-.5||y>maxY+.5;
+        return Math.abs(vx)+Math.abs(vy)>.01 || out;
+      }); },
+    tap:t=>{ const w=t.closest && t.closest(".wtile"); if(w){ w.classList.add("pick"); buzz(10); setTimeout(()=>ovOpenCard(w.dataset.id),200); } },
+  });
+}
+
+/* ---- card flow: a vertical stack, the middle card big in front ---- */
+function buildFlow(){
+  ovIcons();
+  const cards=ovCards(); const st=$("ovStage");
+  if(!cards.length){ st.innerHTML=`<div class="empty" style="padding-top:40vh">沒有符合的卡</div>`; return; }
+  const W=Math.min(window.innerWidth*.84, 420), H=W/1.586;
+  st.innerHTML = cards.map((c,i)=>`<div class="ftile" data-i="${i}" style="width:${W}px;margin-left:${-W/2}px;margin-top:${-H/2}px">${faceHtml(c,"position:relative")}<i class="shade"></i></div>`).join("")
+    + `<div class="flabel" id="flabel"></div>`;
+  const els=[...st.querySelectorAll(".ftile")], shades=els.map(e=>e.querySelector(".shade")), lastZ=els.map(()=>-1);
+  const sheens=els.map(e=>e.querySelector(".sheen")), faces=els.map(e=>e.querySelector(".bc"));
+  let pos=Math.min(OV.flowPos||0, cards.length-1), vel=0, last=-1, dragV=0, dragging=false, lastT=0;
+  const cy=window.innerHeight*.43, n=cards.length;
+  const layout=()=>{
+    // cards lean back and forth with how fast the stack is moving
+    const lean = FX ? Math.max(-10, Math.min(10, (dragging?dragV:vel)*1100)) : 0;
+    for(let i=0;i<n;i++){
+      const d=i-pos, a=Math.abs(d), s=d<0?-1:1;
+      if(a>6){ els[i].style.visibility="hidden"; continue; } els[i].style.visibility="";
+      // smooth curve: big gaps next to the middle card, tight packing further away
+      const off = H*(.64*Math.min(a,1) + (a>1 ? (1-Math.exp(-(a-1)*.9))*(d>0?.5:.62) : 0));
+      const sc = 1 - .1*Math.min(a,1) - (a>1 ? (1-Math.exp(-(a-1)*.7))*.22 : 0);
+      els[i].style.transform=`translate3d(0,${cy+s*off}px,0) rotateX(${lean.toFixed(2)}deg) scale(${sc})`;
+      if(a<1.2){ if(!sheens[i]._on){ faces[i].classList.add("fx"); sheens[i]._on=1; }
+        sheens[i].style.transform=`translate3d(${(100 + d*170 - lean*8).toFixed(1)}%,0,0) rotate(18deg)`; }
+      else if(sheens[i]._on){ faces[i].classList.remove("fx"); sheens[i].style.transform=""; sheens[i]._on=0; }
+      els[i].style.opacity = a>3.6 ? Math.max(0, 1-(a-3.6)*1.2) : 1;
+      shades[i].style.opacity = Math.min(.38, a*.14);
+      const z=1000-Math.round(a*10); if(z!==lastZ[i]){ els[i].style.zIndex=z; lastZ[i]=z; }
+    }
+    const k=Math.max(0,Math.min(n-1,Math.round(pos)));
+    if(k!==last){ last=k; const c=cards[k];
+      $("flabel").innerHTML=`<b>${esc(cardTitle(c))}</b><span>${esc(kindOf(c.kind).name)}${c.last4?" · "+esc(c.last4):""} · ${money(c.kind==="credit"?-c.bal:c.bal)}</span>`; buzz(4); }
+    OV.flowPos=pos;
+  };
+  const unit=H*.55;
+  // critically damped spring to the nearest card (or a chosen one)
+  const settle=(target)=>{
+    animate(dt=>{
+      if(target==null){ target=Math.round(pos + vel*240/unit); }
+      target=Math.max(0,Math.min(n-1,target));
+      const k=.00022, c=2*Math.sqrt(k);
+      const acc = -k*(pos-target) - c*vel;
+      vel += acc*dt; pos += vel*dt; layout();
+      if(Math.abs(pos-target)<.0008 && Math.abs(vel)<.00005){ pos=target; vel=0; layout(); return false; }
+    });
+  };
+  layout(); requestAnimationFrame(()=>st.classList.add("in"));
+  dragOn(st, {
+    start:()=>{ dragging=true; dragV=0; lastT=performance.now(); },
+    up:()=>{ dragging=false; },
+    move:(dx,dy)=>{ const now=performance.now(); dragV = .6*dragV + .4*(-dy/unit)/Math.max(8,now-lastT); lastT=now;
+      let np=pos - dy/unit;
+      if(np<0 || np>n-1){ np = pos - dy/unit*.35; } // resist past the ends
+      pos=np; layout(); },
+    end:(vx,vy)=>{ dragging=false; vel = -vy/unit; settle(null); },
+    tap:t=>{ const f=t.closest && t.closest(".ftile"); if(!f) return; const i=+f.dataset.i;
+      if(Math.abs(i-pos)<.5){ buzz(10); f.classList.add("pick"); setTimeout(()=>ovOpenCard(cards[i].id),180); } else { vel=0; settle(i); } },
+  });
+}
+
+/* ---- your own card photo as the card face ----
+   Android: encrypted by the Keystore (bridge). iPhone / browser: AES-GCM in IndexedDB with a key the
+   browser keeps as non-extractable. Never in localStorage or the backup export. */
+const PHOTOS = {};
+const PH = {
+  idb: null,
+  db(){ if(this.idb) return this.idb; this.idb = new Promise((res,rej)=>{ const r=indexedDB.open("kabao",1);
+    r.onupgradeneeded=()=>{ r.result.createObjectStore("photos"); r.result.createObjectStore("keys"); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); return this.idb; },
+  async tx(store, mode, fn){ const db=await this.db(); return new Promise((res,rej)=>{ const t=db.transaction(store,mode); const q=fn(t.objectStore(store)); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>rej(t.error); }); },
+  async key(){ let k=await this.tx("keys","readonly",s=>s.get("photo")); if(k) return k;
+    k=await crypto.subtle.generateKey({name:"AES-GCM",length:256}, false, ["encrypt","decrypt"]); await this.tx("keys","readwrite",s=>s.put(k,"photo")); return k; },
+  async put(id, dataUrl){
+    if(A && A.photoPut){ try{ return !!A.photoPut(id, dataUrl); }catch(e){ return false; } }
+    const k=await this.key(), iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv}, k, new TextEncoder().encode(dataUrl));
+    await this.tx("photos","readwrite",s=>s.put({iv, ct}, id)); return true;
+  },
+  async get(id){
+    if(A && A.photoGet){ try{ return A.photoGet(id) || ""; }catch(e){ return ""; } }
+    const o=await this.tx("photos","readonly",s=>s.get(id)); if(!o) return "";
+    const k=await this.key(); return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:o.iv}, k, o.ct));
+  },
+  async del(id){ delete PHOTOS[id]; if(A && A.photoDel){ try{ A.photoDel(id); }catch(e){} return; } try{ await this.tx("photos","readwrite",s=>s.delete(id)); }catch(e){} },
+  async clear(){ Object.keys(PHOTOS).forEach(k=>delete PHOTOS[k]); if(A) return; try{ await this.tx("photos","readwrite",s=>s.clear()); }catch(e){} },
+};
+async function loadPhotos(){
+  const L=D.cards.filter(c=>c.hasPhoto && !PHOTOS[c.id]); if(!L.length) return;
+  for(const c of L){ try{ const u=await PH.get(c.id); if(u) PHOTOS[c.id]=u; }catch(e){} }
+  render();
+}
+function pickPhoto(){
+  IMP.purpose="photo"; IMP.files=[]; IMP.got=0;
+  if(A && A.pickFile){ A.pickFile(); return; }
+  $("photoIn").value=""; $("photoIn").click();
+}
+function readPhotoFile(inp){ const f=inp.files[0]; if(!f) return; f.arrayBuffer().then(b=>makePhoto(new Uint8Array(b))); }
+async function makePhoto(u8){
+  IMP.purpose="";
+  try{
+    const url=URL.createObjectURL(new Blob([u8]));
+    const im=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error("圖片打不開")); i.src=url; });
+    // crop the middle to a card's shape and make it small enough to keep
+    let w=im.naturalWidth, h=im.naturalHeight, R=1.586, sx=0, sy=0, sw=w, sh=h;
+    if(w/h > R){ sw=h*R; sx=(w-sw)/2; } else { sh=w/R; sy=(h-sh)/2; }
+    const cv=document.createElement("canvas"); cv.width=900; cv.height=Math.round(900/R);
+    cv.getContext("2d").drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    S.form.photo = cv.toDataURL("image/jpeg", .85); drawPhotoRow(); cardPreview(); buzz(8);
+  }catch(e){ toast(e.message || "圖片打不開"); }
+}
+function drawPhotoRow(){
+  const has = S.form.photo || (S.form.photo!==null && S.form.editId && PHOTOS[S.form.editId]);
+  $("photoBtns").innerHTML = has
+    ? `<button class="sbtn" onclick="pickPhoto()">換一張</button><button class="sbtn" style="color:var(--red)" onclick="S.form.photo=null;drawPhotoRow();cardPreview()">移除</button>`
+    : `<button class="sbtn" onclick="pickPhoto()">選擇照片</button>`;
+}
+
+/* ================= boot ================= */
+applyTheme();
+document.querySelectorAll(".si[data-i]").forEach(e=>{ e.outerHTML=svgI(e.dataset.i,"si"); });
+setTimeout(loadPhotos, 50);
+if(!A && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+try{ if(D.set.secure && A) A.setSecure(true); }catch(e){}
+let scT, scPend=false;
+$("v-cards").addEventListener("scroll",()=>{ if(!STK.on) return;
+  if(!STK.scrolling){ STK.scrolling=true; (STK.els||[]).forEach(el=>el.style.transition="none"); }
+  if(!scPend){ scPend=true; requestAnimationFrame(()=>{ scPend=false; pile(); }); }
+  clearTimeout(scT); scT=setTimeout(()=>{ STK.scrolling=false; (STK.els||[]).forEach(el=>el.style.transition=""); },140); }, {passive:true});
+/* press feedback on cards: a light darkening while a finger is on a card */
+document.addEventListener("pointerdown",e=>{ const c=e.target.closest&&e.target.closest("#stack .bc, .preview .bc"); if(!c) return;
+  c.classList.add("press"); const off=()=>{ c.classList.remove("press"); document.removeEventListener("pointerup",off); document.removeEventListener("pointercancel",off); };
+  document.addEventListener("pointerup",off); document.addEventListener("pointercancel",off); setTimeout(off,600); }, {passive:true});
+document.getElementById("v-cards").addEventListener("scroll",()=>document.querySelectorAll(".bc.press").forEach(c=>c.classList.remove("press")),{passive:true});
+/* pull a sheet down by its top bar to close it; it follows the finger and springs back if not pulled far */
+document.querySelectorAll(".sheet").forEach(sh=>{
+  const bar=[sh.querySelector(".grab"), sh.querySelector(".sh")].filter(Boolean);
+  let y0=0, dy=0, t0=0, on=false;
+  const down=e=>{ if(e.target.closest("button,input,select,textarea")) return; on=true; y0=e.clientY; dy=0; t0=performance.now(); sh.classList.add("dragging"); $("mask").classList.add("dragging"); try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} };
+  const move=e=>{ if(!on) return; dy=Math.max(0, e.clientY-y0); if(dy<0) dy=0; sh.style.transform=`translate3d(0,${dy}px,0)`; $("mask").style.opacity=Math.max(0,1-dy/(sh.offsetHeight||400)); };
+  const up=()=>{ if(!on) return; on=false; sh.classList.remove("dragging"); $("mask").classList.remove("dragging");
+    const v=dy/Math.max(1,performance.now()-t0); sh.style.transform=""; $("mask").style.opacity="";
+    if(dy>Math.min(140,(sh.offsetHeight||400)*.3) || (v>.6 && dy>30)){ closeSheet(sh.id); buzz(6); } };
+  bar.forEach(b=>{ b.style.touchAction="none"; b.addEventListener("pointerdown",down); b.addEventListener("pointermove",move); b.addEventListener("pointerup",up); b.addEventListener("pointercancel",up); });
+});
+let rz; window.addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(S.view==="cards") renderCards(); },150); });
+render();
+// Screenshot hook for the build check only (file opened with #shot-<view>): never used in the app.
+if(/^#shot-/.test(location.hash)){ localStorage.removeItem(KEY); D=blank(); loadDemo(); $("toast").classList.remove("on"); const v=location.hash.slice(6);
+  if(v==="open"){ S.open=D.cards[5].id; go("cards"); } else if(v==="list"){ S.list=true; go("cards"); } else if(v==="rec"){ go("ledger"); openRecord(); } else if(v==="acct"){ go("cards"); openAcct(D.cards[8].id); } else if(v==="addacct"){ go("cards"); openCardForm(null,"acct"); } else go(v||"home"); }
+</script>
+</body>
+</html>
