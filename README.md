@@ -18,6 +18,7 @@
 | 0基础英语发音（零基础英语语法闯关，带发音） | `grammar/` | [grammar.apk](https://github.com/mronexie-cloud/GitHub/releases/download/grammar/grammar.apk) |
 | 单词勇者（打怪背英语单词） | `english/` | [english.apk](https://github.com/mronexie-cloud/GitHub/releases/latest/download/english.apk) |
 | 全屏翻译（屏幕实时翻译） | `translator/` | [translator.apk](https://github.com/mronexie-cloud/GitHub/releases/download/translator/translator.apk) |
+| 关系透视眼（五环节框架学思维：拆句、潜台词、逻辑漏洞、关系网） | `thinking/` | [thinking.apk](https://github.com/mronexie-cloud/GitHub/releases/download/thinking/thinking.apk) |
 
 **苹果手机版：** 用 Safari 打开 https://mronexie-cloud.github.io/GitHub/ ，选游戏后通过"分享 → 添加到主屏幕"安装。苹果版文件在 `ios/` 目录，和安卓版互不影响。
 

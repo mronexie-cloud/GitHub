@@ -4,130 +4,193 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>环球收款</title>
-<meta name="theme-color" content="#0f1b2a">
+<meta name="theme-color" content="#EEF0EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1512" media="(prefers-color-scheme: dark)">
 <style>
-/* Layout: fixed header, scrolling main area per tab, fixed bottom tab bar, bottom sheets for every flow */
+/* Lime runway: one deep pine card per screen; lime is money you can use, peach is what needs attention */
 :root{
-  --bg:#f2f3ef; --surface:#ffffff; --ink:#122033; --muted:#677284; --line:#e2e4de; --soft:#f6f7f3;
-  --hero:#0f1b2a; --hero-ink:#f4f6f2; --accent:#0d8a67; --accent-soft:#e3f3ed; --out:#b4441c; --warn:#a66a00; --warn-soft:#fbf1dc;
-  --r:16px; --font:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
-  --num:"SF Pro Display",-apple-system,"Roboto","Segoe UI",system-ui,sans-serif;
+  --bg:#EEF0EA; --surface:#ffffff; --ink:#10201A; --muted:#5C6962; --faint:#7F8B84; --line:#DADFD6; --soft:#EEF1EA; --well:#E3E7DF;
+  --hero:#0E3B2E; --hero2:#1C4D3E; --hero-ink:#F4F8EF; --lime:#C6F26A; --accent:#0E3B2E; --on-accent:#C6F26A; --accent-soft:#E4F5BE; --lime-ink:#34500A;
+  --out:#8A3A10; --peach:#FFB38A; --warn:#8A3A10; --warn-soft:#FFE4D4; --mist:#DCE6EE; --mist-ink:#33506B; --sand:#F0E8D3; --sand-ink:#6B5320;
+  --font:-apple-system,"PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --num:ui-rounded,"SF Pro Rounded","Google Sans",-apple-system,"Roboto",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0d1218; --surface:#161d26; --ink:#e8ecef; --muted:#8e99a6; --line:#26303b; --soft:#1b232d;
-  --hero:#1a2a3d; --accent:#3cc69a; --accent-soft:#163a30; --out:#f08a5d; --warn:#e5b450; --warn-soft:#3a2f17; color-scheme:dark}}
+  --bg:#0B1512; --surface:#14211C; --ink:#F1F4EE; --muted:#A2ADA6; --faint:#7F8B84; --line:#263730; --soft:#1D2C26; --well:#2E423A;
+  --hero:#17503F; --hero2:#226351; --accent:#C6F26A; --on-accent:#10201A; --accent-soft:#2C3D12; --lime-ink:#D6F598;
+  --out:#FFCDB0; --warn:#FFCDB0; --warn-soft:#46281A; --mist:#1F2D38; --mist-ink:#B5CBDD; --sand:#332C1A; --sand-ink:#E2D2A4; color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15.5px;line-height:1.45}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;transition:transform .16s cubic-bezier(.2,.8,.2,1),background .16s,opacity .16s}
+button:active{transform:scale(.97)}
+button.li:active{transform:none;background:var(--soft)}
 input,select,textarea{font:inherit;color:var(--ink)}
-.num{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-header{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--bg);
-  padding:calc(env(safe-area-inset-top,0px) + 12px) 18px 10px;display:flex;align-items:center;gap:10px}
-header h1{margin:0;font-size:1.15rem;font-weight:700;letter-spacing:.02em}
-.pill{font-size:.72rem;padding:3px 8px;border-radius:99px;background:var(--warn-soft);color:var(--warn);font-weight:600}
-.pill.ok{background:var(--accent-soft);color:var(--accent)}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.015em}
+header{position:fixed;top:0;left:0;right:0;z-index:5;background:linear-gradient(180deg,var(--bg) 78%,transparent);
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 20px 16px;display:flex;align-items:center;gap:8px;max-width:600px;margin:0 auto}
+header h1{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em}
+.pill{font-size:12.5px;padding:4px 11px;border-radius:99px;background:var(--well);color:var(--muted);font-weight:600;display:inline-block}
+.pill.ok{background:var(--accent-soft);color:var(--lime-ink)}
 header .sp{flex:1}
-main{padding:calc(env(safe-area-inset-top,0px) + 56px) 16px calc(env(safe-area-inset-bottom,0px) + 86px);max-width:560px;margin:0 auto}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
-  display:flex;padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 6px)}
-nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--muted);font-size:.72rem}
-nav.tabs button svg{width:23px;height:23px}
-nav.tabs button.on{color:var(--accent);font-weight:600}
-.hero{background:var(--hero);color:var(--hero-ink);border-radius:20px;padding:20px 20px 18px;position:relative;overflow:hidden}
-.hero:after{content:"";position:absolute;right:-60px;top:-70px;width:200px;height:200px;border-radius:50%;
-  background:radial-gradient(circle,rgba(60,198,154,.28),transparent 70%)}
-.hero .lbl{font-size:.82rem;opacity:.72;display:flex;align-items:center;gap:6px}
-.hero .lbl button{font-size:.75rem;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.12)}
-.hero .big{font-size:2.1rem;font-weight:700;margin:6px 0 2px}
-.hero .row{display:flex;gap:18px;margin-top:12px;font-size:.8rem;opacity:.85}
-.hero .row b{display:block;font-size:.95rem;font-weight:600;margin-top:2px}
-.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px}
-.quick button{background:var(--surface);border-radius:var(--r);padding:12px 0 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.8rem;border:1px solid var(--line)}
-.quick .ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
-.quick .ic svg{width:20px;height:20px}
-h2{font-size:.95rem;margin:22px 4px 10px;display:flex;justify-content:space-between;align-items:baseline}
-h2 button{font-size:.8rem;color:var(--accent);font-weight:500}
-.card{background:var(--surface);border-radius:var(--r);border:1px solid var(--line);overflow:hidden}
-.li{display:flex;align-items:center;gap:12px;padding:13px 14px;width:100%;text-align:left}
-.card>.li+.li,.card>*+.li{border-top:1px solid var(--line)}
-.flag{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:1.2rem;flex:none}
+main{padding:calc(env(safe-area-inset-top,0px) + 66px) 16px calc(env(safe-area-inset-bottom,0px) + 124px);max-width:600px;margin:0 auto}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 104px);background:linear-gradient(0deg,var(--bg) 34%,transparent);pointer-events:none;z-index:4}
+.pt{margin:4px 4px 16px;font-size:32px;line-height:1.2;font-weight:600;letter-spacing:-.03em}
+/* floating tab capsule: the open tab grows into a pine pill */
+nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:5;background:var(--surface);border-radius:31px;height:62px;
+  display:flex;padding:6px;gap:2px;width:min(calc(100% - 32px),400px);box-shadow:0 10px 30px rgba(16,32,26,.16)}
+nav.tabs button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:0;border-radius:25px;font-weight:600;min-width:0;transition:flex-grow .28s cubic-bezier(.2,.8,.2,1),background .2s}
+nav.tabs button svg{width:23px;height:23px;flex:none}
+nav.tabs button.on{flex-grow:2;background:var(--hero);color:var(--lime);font-size:14px}
+/* pine hero */
+.hero{background:var(--hero);color:var(--hero-ink);border-radius:34px;padding:22px 22px 24px;margin-bottom:14px}
+.hero .lbl{font-size:14px;color:rgba(244,248,239,.78);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hero .lbl button{font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:99px;background:var(--lime);color:#10201A}
+.hero .big{font-size:52px;line-height:1.1;font-weight:600;letter-spacing:-.035em;margin:14px 0 18px;white-space:nowrap}
+.hero .big.m{font-size:43px}.hero .big.s{font-size:35px}
+.big small{font-size:.5em;opacity:.62;letter-spacing:-.01em;font-weight:600}
+.band{display:flex;gap:4px;height:16px}
+.band i{display:block;border-radius:8px;min-width:10px;background:var(--lime);transition:flex-grow .4s}
+.band i+i{background:rgba(244,248,239,.28)}
+.cap{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;color:rgba(244,248,239,.78);margin-top:10px}
+.cap b{font-weight:600;color:var(--hero-ink);margin-left:5px}
+.run{margin-top:20px;padding-top:18px;border-top:1px solid rgba(244,248,239,.14)}
+.beads{display:flex;align-items:center;justify-content:space-between;height:26px}
+.beads i{width:5px;height:5px;border-radius:50%;background:rgba(244,248,239,.3);flex:none}
+.beads i.in{width:9px;height:9px;background:var(--lime)}
+.beads i.in.l{width:9px;height:20px;border-radius:5px}
+.beads i.now{box-shadow:0 0 0 3px var(--hero),0 0 0 4.5px var(--lime)}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 6px}
+.quick button{background:var(--surface);border-radius:26px;padding:14px 0 13px;display:flex;flex-direction:column;align-items:center;gap:9px;font-size:14px;font-weight:500}
+.quick .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
+.quick .ic svg{width:21px;height:21px}
+.quick button:first-child .ic{background:var(--hero);color:var(--lime)}
+.sheet .quick button{background:var(--soft)}.sheet .quick .ic{background:var(--surface)}
+h2{font-size:19px;font-weight:600;letter-spacing:-.015em;margin:28px 6px 12px;display:flex;justify-content:space-between;align-items:baseline}
+h2 button{font-size:14px;color:var(--muted);font-weight:500}
+.card{background:var(--surface);border-radius:28px;overflow:hidden}
+.card+.card,.card+.banner,.banner+.card{margin-top:14px}
+.li{display:flex;align-items:center;gap:13px;padding:11px 18px;width:100%;min-height:66px;text-align:left}
+.card>.li:first-child{padding-top:15px}.card>.li:last-child{padding-bottom:15px}
+.flag{width:42px;height:42px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-size:21px;flex:none}
+.flag svg{width:20px;height:20px}
+.flag.g{background:var(--accent-soft);color:var(--lime-ink)}.flag.m{background:var(--mist);color:var(--mist-ink)}.flag.s{background:var(--sand);color:var(--sand-ink)}
+.flag.p{background:var(--hero);color:var(--lime)}
 .li .mid{flex:1;min-width:0}
-.li .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.li .s{font-size:.78rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.li .r{text-align:right;flex:none}
-.in{color:var(--accent)} .out{color:var(--out)}
-.tag{font-size:.7rem;padding:2px 7px;border-radius:99px;background:var(--soft);color:var(--muted)}
-.tag.pend{background:var(--warn-soft);color:var(--warn)} .tag.ok{background:var(--accent-soft);color:var(--accent)} .tag.bad{background:#fde7e2;color:#b4441c}
-.seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;margin-bottom:14px}
-.seg button{flex:1;padding:8px 0;border-radius:9px;font-size:.84rem;color:var(--muted)}
-.seg button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.li .t{font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .s{font-size:13.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .r{text-align:right;flex:none;font-size:16.5px}
+.li .chev{width:18px;height:18px;color:var(--faint);flex:none}
+.in{color:var(--ink)} .out{color:var(--ink)}
+.li .r .in,.kv .in{background:var(--accent-soft);color:var(--lime-ink);border-radius:99px;padding:3px 11px;display:inline-block}
+.li .r .in{margin-right:-5px}
+.danger,.s .out,.note.out{color:var(--out)}
+.tag{font-size:12.5px;padding:4px 11px;border-radius:99px;background:var(--soft);color:var(--muted);font-weight:600;display:inline-block}
+.tag.pend{background:var(--sand);color:var(--sand-ink)} .tag.ok{background:var(--accent-soft);color:var(--lime-ink)} .tag.bad{background:var(--warn-soft);color:var(--warn)}
+.seg{display:flex;background:var(--well);border-radius:99px;padding:4px;gap:2px;margin-bottom:14px}
+.seg button{flex:1;padding:10px 0;border-radius:99px;font-size:14px;font-weight:500;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--ink);font-weight:600}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:.84rem}
-.chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.kv{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;font-size:.88rem}
-.kv+.kv{border-top:1px solid var(--line)}
-.kv span:first-child{color:var(--muted);flex:none}
-.kv span:last-child{text-align:right;word-break:break-all}
-.copy{color:var(--accent);font-size:.78rem;margin-left:8px}
-.btn{display:block;width:100%;padding:14px;border-radius:14px;background:var(--accent);color:#fff;font-weight:600;font-size:1rem;text-align:center}
+.chip{flex:none;padding:9px 15px;border-radius:99px;background:var(--surface);font-size:14px;font-weight:500}
+.li .chip{background:var(--soft);padding:7px 13px;font-size:13px}
+.chip.on{background:var(--hero);color:var(--lime);font-weight:600}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 20px;font-size:15px;min-height:48px}
+.card>.kv:first-child{padding-top:16px}.card>.kv:last-child{padding-bottom:16px}
+.kv>span:first-child{color:var(--muted);flex:none;max-width:58%}
+.kv>span:last-child{text-align:right;word-break:break-word;font-weight:500}
+.kv.tot>span:last-child{font-size:20px;font-weight:600}
+.sheet .card{background:var(--soft)}
+.copy{color:var(--lime-ink);background:var(--accent-soft);border-radius:99px;padding:4px 11px;font-size:12.5px;font-weight:600;margin-left:10px;white-space:nowrap}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:12px 18px;border-radius:28px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:16.5px;text-align:center}
 .btn:disabled{opacity:.4}
-.btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .btn.dark{background:var(--ink);color:var(--surface)}
+.btn.warnb{background:var(--peach);color:#4A1D05}
 .btn+.btn{margin-top:10px}
-.note{font-size:.78rem;color:var(--muted);line-height:1.6;margin:12px 4px}
-.ok-banner{background:var(--accent-soft)!important;color:var(--accent)!important}
-.banner{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:11px 13px;font-size:.8rem;line-height:1.55;margin-bottom:12px}
-.field{display:block;margin-bottom:12px}
-.field>span{display:block;font-size:.8rem;color:var(--muted);margin:0 2px 6px}
-.field input,.field select,.field textarea{width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--soft);outline:none}
-.field input:focus,.field select:focus{border-color:var(--accent)}
-.amt{display:flex;align-items:center;gap:10px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.amt select{border:0;background:none;font-weight:700;font-size:1rem;outline:none;padding:4px 0}
-.amt input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:1.6rem;font-weight:700;text-align:right;font-family:var(--num)}
-.field .amt select{width:auto;padding:4px 0;border:0;background:none;border-radius:0}
-.field .amt input{width:auto;flex:1;padding:0;border:0;background:none;border-radius:0}
-.amt .out-v{flex:1;text-align:right;font-size:1.6rem;font-weight:700;font-family:var(--num)}
-.sub-row{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin:6px 4px 0}
-.sub-row button{color:var(--accent)}
-.swap{display:grid;place-items:center;margin:-6px 0;position:relative;z-index:1}
-.swap button{width:40px;height:40px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
-.qrbox{display:grid;place-items:center;padding:18px 0 8px}
-.qrbox .q{background:#fff;padding:10px;border-radius:14px;border:1px solid var(--line)}
-.addr{font-family:ui-monospace,Menlo,monospace;font-size:.78rem;word-break:break-all;text-align:center;padding:0 16px;color:var(--muted)}
-.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:.88rem}
-.date{font-size:.76rem;color:var(--muted);margin:16px 6px 6px}
-.steps{list-style:none;margin:6px 0 0;padding:0 4px}
-.steps li{position:relative;padding:0 0 18px 28px;font-size:.88rem}
-.steps li:before{content:"";position:absolute;left:5px;top:4px;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:var(--surface)}
-.steps li:after{content:"";position:absolute;left:11px;top:20px;bottom:2px;width:2px;background:var(--line)}
+.note{font-size:13.5px;color:var(--muted);line-height:1.6;margin:14px 6px}
+.note:empty{display:none}
+.ok-banner{background:var(--accent-soft)!important;color:var(--lime-ink)!important}
+.banner{background:var(--sand);color:var(--sand-ink);border-radius:20px;padding:13px 17px;font-size:13.5px;line-height:1.6;margin-bottom:14px}
+.field{display:block;margin-bottom:15px}
+.field>span{display:block;font-size:13.5px;color:var(--muted);margin:0 6px 7px;font-weight:500}
+.field input,.field select,.field textarea{width:100%;height:54px;padding:0 17px;border-radius:18px;border:0;background:var(--soft);outline:none;font-weight:500;transition:box-shadow .16s}
+.field input::placeholder,.amt input::placeholder{color:var(--faint);font-weight:400}
+.field input:focus,.field select:focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.card .field{padding:16px!important;padding-bottom:0!important}
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237F8B84' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1.500 1.500 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important}
+.field select{padding-right:36px}
+.amt{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:26px;padding:16px 18px}
+main .amt{background:var(--surface);min-height:104px;border-radius:30px;padding:20px 22px}
+.amt select,.field .amt select{border:0;height:44px;border-radius:99px;background-color:var(--surface);font-weight:600;font-size:15.5px;outline:none;padding:0 32px 0 14px;width:auto;flex:none}
+main .amt select{background-color:var(--soft)}
+.amt input,.field .amt input{flex:1;min-width:0;width:auto;height:auto;border:0;background:none;outline:none;padding:0;border-radius:0;font-size:34px;font-weight:600;text-align:right;font-family:var(--num);letter-spacing:-.03em;box-shadow:none!important;font-variant-numeric:tabular-nums}
+.amt.pine{background:var(--hero)!important;color:var(--hero-ink)}
+.amt.pine select{background-color:var(--hero2);color:var(--hero-ink)}
+.amt .out-v{flex:1;min-width:0;text-align:right;font-size:34px;font-weight:600;font-family:var(--num);letter-spacing:-.03em;color:var(--lime);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.sub-row{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin:9px 8px 0}
+.sub-row button{color:var(--lime-ink);font-weight:600}
+main .sub-row{position:relative;margin:-34px 24px 14px;z-index:1}
+main .sub-row+.swap{margin-top:0}
+.swap{display:grid;place-items:center;margin:-17px 0;position:relative;z-index:2}
+.swap button{width:48px;height:48px;border-radius:50%;background:var(--lime);color:#10201A;display:grid;place-items:center;box-shadow:0 0 0 5px var(--bg)}
+.swap button:active{transform:rotate(180deg)}
+.qrbox{display:grid;place-items:center;padding:24px 0 12px}
+.qrbox .q{background:#fff;padding:14px;border-radius:24px;line-height:0}
+.addr{font-family:ui-monospace,"Roboto Mono",Menlo,monospace;font-size:13px;word-break:break-all;text-align:center;padding:0 26px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:34px 16px;font-size:15px}
+.date{font-size:14px;color:var(--muted);font-weight:500;margin:22px 8px 9px}
+.steps{list-style:none;margin:6px 0 20px;padding:4px 6px}
+.steps li{position:relative;padding:0 0 22px 36px;font-size:16px;font-weight:500;min-height:46px}
+.steps li:before{content:"";position:absolute;left:4px;top:4px;width:15px;height:15px;border-radius:50%;background:var(--well)}
+.steps li:after{content:"";position:absolute;left:10px;top:23px;bottom:0;width:3px;border-radius:2px;background:var(--well)}
 .steps li:last-child:after{display:none}
-.steps li.done:before{background:var(--accent);border-color:var(--accent)}
-.steps li.now:before{border-color:var(--warn);background:var(--warn-soft)}
-.steps li small{display:block;color:var(--muted);font-size:.75rem;margin-top:2px}
-.switch{width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:.2s}
-.switch:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
-.switch.on{background:var(--accent)} .switch.on:after{left:21px}
-.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0 4px}
-.bar i{display:block;height:100%;background:var(--accent);transition:width .4s}
+.steps li.done:before,.steps li.done:after{background:var(--sage,#6F9A86)}
+.steps li.now:before{background:var(--lime);box-shadow:0 0 0 5px var(--accent-soft)}
+.steps li:not(.done):not(.now){color:var(--faint)}
+.steps li small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:1px}
+.switch{width:52px;height:32px;border-radius:99px;background:var(--well);position:relative;flex:none;transition:.2s}
+.switch:after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.switch.on{background:var(--hero)} .switch.on:after{transform:translateX(20px);background:var(--lime)}
+.bar{height:16px;border-radius:9px;background:var(--well);overflow:hidden;margin:14px 0 9px}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--lime);transition:width .4s}
+/* daily bars on the ledger */
+.days{display:flex;align-items:flex-end;gap:3px;height:66px;margin-top:4px}
+.days i{flex:1;border-radius:3px;background:rgba(244,248,239,.18);min-height:4px}
+.days i.v{background:var(--lime)}
+/* profile */
+.hero.me{display:flex;align-items:center;gap:15px;width:100%;text-align:left}
+.hero.me .av{width:56px;height:56px;border-radius:50%;background:var(--lime);color:#10201A;display:grid;place-items:center;flex:none}
+.hero.me .av svg{width:27px;height:27px}
+.hero.me b{font-size:22px;font-weight:600;letter-spacing:-.02em;display:block}
+.hero.me small{font-size:13.5px;color:rgba(244,248,239,.75)}
 /* sheets */
-.scrim{position:fixed;inset:0;background:rgba(8,14,22,.45);z-index:20;opacity:0;transition:opacity .2s}
+.scrim{position:fixed;inset:0;background:rgba(8,20,15,.5);z-index:20;opacity:0;transition:opacity .22s}
 .scrim.show{opacity:1}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--surface);border-radius:22px 22px 0 0;
-  max-height:92vh;overflow-y:auto;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateY(100%);transition:transform .25s ease;max-width:560px;margin:0 auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--surface);border-radius:34px 34px 0 0;
+  max-height:92vh;overflow-y:auto;overscroll-behavior:contain;padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.85,.2,1);max-width:600px;margin:0 auto}
 .sheet.show{transform:none}
-.sheet .grab{width:38px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}
-.sheet h3{margin:4px 0 14px;font-size:1.1rem;display:flex;justify-content:space-between;align-items:center}
-.sheet h3 button{font-size:1.4rem;color:var(--muted);line-height:1;padding:0 4px}
-.result{text-align:center;padding:10px 0 4px}
-.result .ok-ic{width:62px;height:62px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin:4px auto 12px}
-.result .big{font-size:1.7rem;font-weight:700;margin:4px 0}
-.checkout{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--soft)}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%) translateY(20px);opacity:0;
-  background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:12px;font-size:.86rem;z-index:40;transition:.25s;pointer-events:none;max-width:86vw;text-align:center}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:var(--well);margin:0 auto 12px}
+.sheet h3{margin:4px 2px 18px;font-size:23px;font-weight:600;letter-spacing:-.025em;line-height:1.3;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sheet h3 button{font-size:22px;line-height:1;width:40px;height:40px;border-radius:50%;background:var(--soft);flex:none;font-weight:400}
+.sheet .btn.ghost{background:none}
+.sheet .card+.btn,.sheet .card+label{margin-top:16px!important}
+.result{text-align:center;padding:14px 0 6px}
+.result .ok-ic{width:76px;height:76px;border-radius:50%;background:var(--lime);color:#10201A;display:grid;place-items:center;margin:4px auto 18px;animation:pop .4s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.result .big{font-size:40px;line-height:1.2;font-weight:600;letter-spacing:-.03em;margin:6px 0}
+.checkout{border-radius:28px;padding:20px;background:var(--soft)}
+.checkout .field input{background:var(--surface)}
+.idbox{border-radius:28px;background:var(--soft);padding:36px 24px 22px;text-align:center}
+.idbox svg{width:52px;height:52px;color:var(--lime-ink)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%) translateY(20px);opacity:0;
+  background:var(--ink);color:var(--surface);padding:13px 20px;border-radius:24px;font-size:14.5px;font-weight:500;z-index:40;transition:.25s;pointer-events:none;width:max-content;max-width:86vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
-.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp 0.8s linear infinite;display:inline-block;vertical-align:middle}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--well);border-top-color:var(--accent);animation:sp .8s linear infinite;display:inline-block;vertical-align:middle}
+.btn .spin{border-color:rgba(198,242,106,.3);border-top-color:currentColor}
 @keyframes sp{to{transform:rotate(360deg)}}
+.sheet .card .flag{background:var(--surface)}.sheet .card .flag.g{background:var(--accent-soft)}.sheet .card .flag.m{background:var(--mist)}.sheet .card .flag.s{background:var(--sand)}.sheet .card .flag.p{background:var(--hero)}
+.sheet .card .chip,.sheet .card .tag:not(.pend):not(.ok):not(.bad){background:var(--surface)}
+.sheet .bar,.sheet .steps li:before,.sheet .steps li:after{background:var(--well)}.sheet .steps li.done:before,.sheet .steps li.done:after{background:#6F9A86}.sheet .steps li.now:before{background:var(--lime)}
 </style>
 </head>
 <body>
@@ -251,14 +314,46 @@ var IC = {
   me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   send: '<path d="M12 20V8M6 14l6-6 6 6M5 4h14"/>',
   bank: '<path d="M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 21h18"/>',
-  check: '<path d="M5 12l5 5 9-10"/>'
+  check: '<path d="M5 12l5 5 9-10"/>',
+  link: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',
+  bag: '<path d="M5 8.500h14l-1 11.500H6zM9 11V7a3 3 0 0 1 6 0v4"/>',
+  coin: '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 9h7M12 9v7.500"/>',
+  up: '<path d="M7 17 17 7M9 7h8v8"/>',
+  card: '<rect x="3.500" y="6" width="17" height="12.500" rx="3"/><path d="M3.500 10h17M7 15h3"/>',
+  face: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10v1M15 10v1M9 15c1.800 1.300 4.200 1.300 6 0"/>',
+  gear: '<path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  tag: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8zM8 8h.01"/>',
+  people: '<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c0-3 2.500-4.500 5.500-4.500s5.500 1.500 5.500 4.500M15.500 6.200a3 3 0 0 1 0 5.600M17 14.800c2 .5 3.500 1.800 3.500 4.200"/>',
+  server: '<rect x="4" y="5" width="16" height="6" rx="2"/><rect x="4" y="13" width="16" height="6" rx="2"/><path d="M8 8h.01M8 16h.01"/>',
+  info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8h.01"/>',
+  reset: '<path d="M5 12a7 7 0 1 0 2-5L5 9M5 4v5h5"/>',
+  next: '<path d="M9 5l7 7-7 7"/>'
 };
 function svg(name, extra) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' + (extra || '') + '>' + IC[name] + '</svg>'; }
 
 // ---------- tabs ----------
 var TABS = [['home', '首页'], ['recv', '收款'], ['fx', '换汇'], ['list', '流水'], ['me', '我的']];
+var CHEV = svg('next', 'class="chev"');
+/** a large amount with the symbol and the cents set half size */
+function bigNum(cur, m) {
+  var p = /^(\D*?)(-?[\d,]+)(\.\d+)?$/.exec(C.fmt(cur, m)) || [0, '', C.fmt(cur, m), ''];
+  return '<small>' + esc(p[1]) + '</small>' + p[2] + '<small>' + (p[3] || '') + '</small>';
+}
+function bigCls(m) { var n = C.fmtNum(m).length; return n > 12 ? ' s' : n > 9 ? ' m' : ''; }
+/** receipts per day for the last 30 days (today last), in the display currency */
+function dayIn() {
+  var a = [], t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  for (var i = 0; i < 30; i++) a.push(0);
+  S.txns.forEach(function (t) {
+    if (t.type !== 'collect') return;
+    var d = new Date(t.ts); d.setHours(0, 0, 0, 0);
+    var k = 29 - Math.round((t0 - d) / 86400000);
+    if (k >= 0 && k < 30) a[k] += C.convertMinor(t.net, t.cur, S.display);
+  });
+  return a;
+}
 function renderTabs() {
-  $('#tabs').innerHTML = TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (ui.tab === t[0] ? 'on' : '') + '">' + svg(t[0]) + t[1] + '</button>'; }).join('');
+  $('#tabs').innerHTML = TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (ui.tab === t[0] ? 'on' : '') + '" aria-label="' + t[1] + '">' + svg(t[0]) + t[1] + '</button>'; }).join('');
 }
 function render() {
   renderTabs();
@@ -266,7 +361,7 @@ function render() {
   $('#modePill').className = remote() ? 'pill ok' : 'pill';
   $('#kycPill').innerHTML = S.kyc === 'verified' ? '<span class="pill ok">已实名</span>' : S.kyc === 'pending' ? '<span class="pill">审核中</span>' : '';
   var f = { home: viewHome, recv: viewRecv, fx: viewFx, list: viewList, me: viewMe }[ui.tab];
-  $('#main').innerHTML = f();
+  $('#main').innerHTML = (ui.tab === 'home' ? '' : '<div class="pt">' + TABS.filter(function (t) { return t[0] === ui.tab; })[0][1] + '</div>') + f();
   if (ui.tab === 'fx') updateFx();
 }
 function go(tab) { ui.tab = tab; render(); window.scrollTo(0, 0); }
@@ -279,8 +374,8 @@ function txRow(t) {
   else { sign = '-'; cls = 'out'; amt = t.amount; cur = t.cur; }
   var st = t.status === 'pending' ? '<span class="tag pend">处理中</span>' : t.status === 'failed' ? '<span class="tag bad">已退回</span>' : '';
   var second = t.type === 'convert' ? '<div class="s num">-' + esc(C.fmt(t.cur, t.amount)) + '</div>' : (st ? '<div class="s">' + st + '</div>' : '');
-  var ico = t.type === 'collect' ? (t.method === 'crypto' ? '₮' : t.method === 'store' ? '🛍' : t.method === 'link' ? '🔗' : '🏦') : t.type === 'convert' ? '⇄' : '↗';
-  return '<button class="li" data-act="tx" data-id="' + t.id + '"><div class="flag">' + ico + '</div><div class="mid"><div class="t">' + esc(t.title) +
+  var ico = t.type === 'collect' ? (t.method === 'crypto' ? ['coin', 's'] : t.method === 'store' ? ['bag', 's'] : t.method === 'link' ? ['link', 'm'] : ['bank', 'g']) : t.type === 'convert' ? ['fx', 'p'] : ['up', ''];
+  return '<button class="li" data-act="tx" data-id="' + t.id + '"><div class="flag ' + ico[1] + '">' + svg(ico[0]) + '</div><div class="mid"><div class="t">' + esc(t.title) +
     '</div><div class="s">' + esc(when(t.ts)) + ' · ' + esc(t.sub) + '</div></div><div class="r"><div class="num ' + (t.status === 'failed' ? '' : cls) + '" style="font-weight:600">' + sign + esc(C.fmt(cur, amt)) + '</div>' + second + '</div></button>';
 }
 function viewHome() {
@@ -290,9 +385,13 @@ function viewHome() {
   S.txns.forEach(function (t) { if (t.type === 'collect' && t.ts >= since) monthIn += C.convertMinor(t.net, t.cur, d); });
   var nCur = C.ORDER.filter(function (c) { return b[c] > 0; }).length;
   var recent = S.txns.slice().sort(function (a, x) { return x.ts - a.ts; }).slice(0, 5);
+  var tot = C.total(S, d), avail = Math.max(0, tot - hold), di = dayIn(), top = Math.max.apply(null, di);
   var h = '<div class="hero"><div class="lbl">总资产（约合 ' + d + '）<button data-act="cycleDisplay">切换币种</button></div>' +
-    '<div class="big num">' + esc(C.fmt(d, C.total(S, d))) + '</div>' +
-    '<div class="row"><div>近 30 天收款<b class="num">' + esc(C.fmt(d, monthIn)) + '</b></div><div>处理中<b class="num">' + esc(C.fmt(d, hold)) + '</b></div><div>持有币种<b>' + nCur + ' 种</b></div></div></div>';
+    '<div class="big num' + bigCls(tot) + '">' + bigNum(d, tot) + '</div>' +
+    '<div class="band"><i style="flex:' + Math.max(avail, 1) + ' 1 0"></i>' + (hold > 0 ? '<i style="flex:' + hold + ' 1 0"></i>' : '') + '</div>' +
+    '<div class="cap"><span>持有币种<b>' + nCur + ' 种</b></span><span>处理中<b class="num">' + esc(C.fmt(d, hold)) + '</b></span></div>' +
+    '<div class="run"><div class="beads" aria-hidden="true">' + di.map(function (v, i) { return '<i class="' + (v > 0 ? 'in' + (v > top * .5 ? ' l' : '') : '') + (i === 29 ? ' now' : '') + '"></i>'; }).join('') + '</div>' +
+    '<div class="cap"><span>近 30 天收款</span><b class="num">' + esc(C.fmt(d, monthIn)) + '</b></div></div></div>';
   h += '<div class="quick">' +
     '<button data-tab="recv"><span class="ic">' + svg('recv') + '</span>收款</button>' +
     '<button data-tab="fx"><span class="ic">' + svg('fx') + '</span>换汇</button>' +
@@ -305,7 +404,7 @@ function viewHome() {
   }).join('') + '</div>';
   h += '<h2>最近交易<button data-tab="list">全部</button></h2><div class="card">' + (recent.length ? recent.map(txRow).join('') : '<div class="empty">还没有交易</div>') + '</div>';
   if (remote()) {
-    if (syncErr) h = '<div class="banner">⚠️ ' + esc(syncErr) + '（显示的是上次同步的数据）</div>' + h;
+    if (syncErr) h = '<div class="banner">' + esc(syncErr) + '（显示的是上次同步的数据）</div>' + h;
     else if (S.loading) h = '<div class="banner"><span class="spin"></span> 正在从服务器读取数据…</div>' + h;
     h += '<p class="note">沙盒模式：数据来自你的服务器，资金全部是 Airwallex / Stripe 沙盒和 BTCPay 测试网的测试资金，不是真钱。</p>';
   } else h += '<p class="note">演示版：所有余额、账户和交易都是模拟数据，不涉及真实资金。正式版会通过持牌机构（如 Airwallex）收付款。</p>';
@@ -321,44 +420,44 @@ function viewRecv() {
     h += '<div class="chips">' + list.map(function (c) { return '<button class="chip ' + (ui.recvCur === c ? 'on' : '') + '" data-act="recvCur" data-v="' + c + '">' + C.CURRENCIES[c].flag + ' ' + c + '</button>'; }).join('') + '</div>';
     var ad = acctDetails(ui.recvCur), rows = ad.rows || [];
     if (ad.loading) h += '<div class="card"><div class="empty"><span class="spin"></span></div></div>';
-    else if (ad.error) h += '<div class="banner">⚠️ ' + esc(ad.error) + '</div><button class="btn ghost" data-act="acctRetry">重试</button>';
+    else if (ad.error) h += '<div class="banner">' + esc(ad.error) + '</div><button class="btn ghost" data-act="acctRetry">重试</button>';
     else if (ad.missing) h += '<div class="banner">Airwallex 沙盒里还没有 ' + ui.recvCur + ' 全球账户。到 Airwallex 沙盒后台「账户 → 全球账户」开一个，再回来刷新。</div><button class="btn ghost" data-act="acctRetry">刷新</button>';
-    else h += ad.source === 'airwallex' ? '<div class="banner ok-banner">✅ Airwallex 沙盒全球账户。沙盒账户收不到真实转账，用下面的按钮模拟入账。</div>' : '<div class="banner">⚠️ 以下是演示账户信息，不能真的收款。正式版的账户由持牌机构开立。</div>';
+    else h += ad.source === 'airwallex' ? '<div class="banner ok-banner">Airwallex 沙盒全球账户。沙盒账户收不到真实转账，用下面的按钮模拟入账。</div>' : '<div class="banner">以下是演示账户信息，不能真的收款。正式版的账户由持牌机构开立。</div>';
     if (rows.length) h += '<div class="card">' + rows.map(function (r) { return '<div class="kv"><span>' + esc(r[0]) + '</span><span>' + esc(r[1]) + '<button class="copy" data-act="copy" data-v="' + esc(r[1]) + '">复制</button></span></div>'; }).join('') + '</div>';
     h += '<p class="note">把这些信息发给海外客户或平台，对方用本地转账付款，' + (prov('airwallex') === 'sandbox' ? '手续费按 Airwallex 实际扣费。' : '入账费率 ' + (C.COLLECT_FEES.account.rate * 100).toFixed(1) + '%。') + '</p>';
     if (!ad.loading && !ad.error && !ad.missing) h += '<button class="btn ghost" data-act="shareAcct">分享账户信息</button><button class="btn" data-act="simAccount">模拟一笔入账</button>';
   } else if (ui.recvTab === 'link') {
     h += '<button class="btn" data-act="newInvoice">＋ 新建收款链接 / 账单</button>';
     h += '<h2>我的收款链接</h2><div class="card">' + (S.invoices.length ? S.invoices.slice().reverse().map(function (v) {
-      return '<button class="li" data-act="invoice" data-id="' + v.id + '"><div class="flag">🔗</div><div class="mid"><div class="t">' + esc(v.client) + '</div><div class="s">' + esc(v.id) + ' · ' + esc(v.desc || '无备注') + '</div></div><div class="r"><div class="num" style="font-weight:600">' + esc(C.fmt(v.cur, v.amount)) + '</div><div class="s">' +
+      return '<button class="li" data-act="invoice" data-id="' + v.id + '"><div class="flag m">' + svg('link') + '</div><div class="mid"><div class="t">' + esc(v.client) + '</div><div class="s">' + esc(v.id) + ' · ' + esc(v.desc || '无备注') + '</div></div><div class="r"><div class="num" style="font-weight:600">' + esc(C.fmt(v.cur, v.amount)) + '</div><div class="s">' +
         (v.status === 'paid' ? '<span class="tag ok">已付款</span>' : '<span class="tag pend">待付款</span>') + '</div></div></button>';
     }).join('') : '<div class="empty">还没有收款链接</div>') + '</div>';
     h += '<p class="note">客户打开链接后用银行卡付款，' + (prov('stripe') === 'sandbox' || prov('airwallex') === 'sandbox' ? '手续费在 Stripe / Airwallex 后台结算，App 里按收到的全额入账。' : '费率 ' + (C.COLLECT_FEES.link.rate * 100).toFixed(1) + '%。') + '适合自由职业者给海外客户开账单。</p>';
   } else if (ui.recvTab === 'store') {
     h += '<div class="card">' + C.STORES.map(function (st) {
       var on = !!S.stores[st.id];
-      return '<div class="li"><div class="flag">🛍</div><div class="mid"><div class="t">' + esc(st.name) + '</div><div class="s">回款币种 ' + st.cur + (on ? ' · 已绑定' : '') + '</div></div>' +
+      return '<div class="li"><div class="flag s">' + svg('bag') + '</div><div class="mid"><div class="t">' + esc(st.name) + '</div><div class="s">回款币种 ' + st.cur + (on ? ' · 已绑定' : '') + '</div></div>' +
         (on ? '<button class="chip" data-act="payout" data-id="' + st.id + '">模拟回款</button>' : '') +
         '<button class="switch ' + (on ? 'on' : '') + '" data-act="toggleStore" data-id="' + st.id + '" aria-label="绑定"></button></div>';
     }).join('') + '</div>';
     h += '<p class="note">绑定店铺后，平台的结算款会直接打进对应币种账户，费率 ' + (C.COLLECT_FEES.store.rate * 100).toFixed(1) + '%。' +
       (prov('airwallex') === 'sandbox' ? '沙盒模式下"模拟回款"会通过 Airwallex 沙盒向对应币种的全球账户打一笔模拟入账（需要先开好该币种的全球账户）。' : '演示版的"绑定"不会连接真实店铺。') + '</p>';
   } else if (prov('btcpay') === 'testnet') {
-    h += '<div class="banner ok-banner">✅ 已连接 BTCPay Server 测试网。生成收款单后，用测试网钱包付款，到账会自动入账。</div>';
+    h += '<div class="banner ok-banner">已连接 BTCPay Server 测试网。生成收款单后，用测试网钱包付款，到账会自动入账。</div>';
     h += '<div class="card"><label class="field" style="padding:14px 14px 0;margin:0"><span>收款金额（USD 计价）</span><input id="cryptoAmt" inputmode="decimal" value="25.00"></label><div style="padding:14px"><button class="btn" data-act="simCrypto">生成测试网收款单</button></div></div>';
     var cl = (S.crypto || []).slice().reverse().slice(0, 6);
     if (cl.length) h += '<h2>测试网收款单</h2><div class="card">' + cl.map(function (c) {
       var tag = c.status === 'settled' ? '<span class="tag ok">已到账</span>' : c.status === 'expired' ? '<span class="tag bad">已过期</span>' : '<span class="tag pend">待付款</span>';
-      return '<button class="li" data-act="cryptoItem" data-id="' + esc(c.id) + '"><div class="flag">₿</div><div class="mid"><div class="t">' + esc(c.id) + '</div><div class="s">' + esc(when(c.ts)) + '</div></div><div class="r"><div class="num">' + esc(C.fmt(c.cur, c.amount)) + '</div><div class="s">' + tag + '</div></div></button>';
+      return '<button class="li" data-act="cryptoItem" data-id="' + esc(c.id) + '"><div class="flag s">' + svg('coin') + '</div><div class="mid"><div class="t">' + esc(c.id) + '</div><div class="s">' + esc(when(c.ts)) + '</div></div><div class="r"><div class="num">' + esc(C.fmt(c.cur, c.amount)) + '</div><div class="s">' + tag + '</div></div></button>';
     }).join('') + '</div>';
   } else {
     h += '<div class="chips">' + Object.keys(C.NETWORKS).map(function (n) { return '<button class="chip ' + (ui.usdtNet === n ? 'on' : '') + '" data-act="usdtNet" data-v="' + n + '">' + C.NETWORKS[n].label + '</button>'; }).join('') + '</div>';
     var addr = C.demoAddress(ui.usdtNet, ui.usdtNet.length * 13 + 5);
-    h += '<div class="card"><div class="qrbox"><div class="q">' + QR.svg(addr, 180, '#122033') + '</div></div><div class="addr">' + esc(addr) + '</div>' +
-      '<div style="padding:12px 14px 14px;display:flex;gap:8px"><button class="btn ghost" style="padding:10px" data-act="copy" data-v="' + esc(addr) + '">复制地址</button></div></div>';
-    h += '<div class="banner">⚠️ 这是演示地址，不是真实的链上地址，千万不要往里转真实的币。</div>';
+    h += '<div class="card"><div class="qrbox"><div class="q">' + QR.svg(addr, 180, '#10201A') + '</div></div><div class="addr">' + esc(addr) + '</div>' +
+      '<div style="padding:18px;display:flex;gap:8px"><button class="btn ghost" data-act="copy" data-v="' + esc(addr) + '">复制地址</button></div></div>';
+    h += '<div class="banner" style="margin-top:14px">这是演示地址，不是真实的链上地址，千万不要往里转真实的币。</div>';
     h += '<div class="card"><div class="li"><div class="mid"><div class="t">到账自动换成法币</div><div class="s">避免币价波动，到账后立即换成 ' + S.autoTo + '</div></div><button class="switch ' + (S.autoConvert ? 'on' : '') + '" data-act="autoConvert"></button></div>' +
-      (S.autoConvert ? '<div class="li"><div class="mid"><div class="t">换成</div></div><select data-act="autoTo" style="border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--soft)">' + curOpts(S.autoTo, ['USD', 'MYR', 'CNY', 'SGD', 'EUR']) + '</select></div>' : '') + '</div>';
+      (S.autoConvert ? '<div class="li"><div class="mid"><div class="t">换成</div></div><select data-act="autoTo" style="border:0;border-radius:99px;height:42px;padding:0 34px 0 15px;font-weight:600;background-color:var(--soft)">' + curOpts(S.autoTo, ['USD', 'MYR', 'CNY', 'SGD', 'EUR']) + '</select></div>' : '') + '</div>';
     h += '<div id="depArea" style="margin-top:12px"></div><button class="btn" style="margin-top:12px" data-act="simCrypto">模拟链上到账</button>';
     h += '<p class="note">只支持 USDT。收款费率 ' + (C.COLLECT_FEES.crypto.rate * 100).toFixed(1) + '%，' + C.NETWORKS[ui.usdtNet].label + ' 需要 ' + C.NETWORKS[ui.usdtNet].confirmations + ' 个区块确认。</p>';
   }
@@ -371,10 +470,10 @@ function viewFx() {
   return '<div class="amt"><select id="fxFrom" data-act="fxFrom">' + curOpts(ui.fxFrom) + '</select><input id="fxAmt" inputmode="decimal" placeholder="0.00" value="' + esc(ui.fxAmt) + '"></div>' +
     '<div class="sub-row"><span>可用 ' + esc(C.fmt(ui.fxFrom, b[ui.fxFrom])) + '</span><button data-act="fxAll">全部换出</button></div>' +
     '<div class="swap"><button data-act="fxSwap" aria-label="对调">' + svg('fx', 'width="18" height="18" style="transform:rotate(90deg)"') + '</button></div>' +
-    '<div class="amt"><select id="fxTo" data-act="fxTo">' + curOpts(ui.fxTo) + '</select><div class="out-v" id="fxOut">0.00</div></div>' +
+    '<div class="amt pine"><select id="fxTo" data-act="fxTo">' + curOpts(ui.fxTo) + '</select><div class="out-v" id="fxOut">0.00</div></div>' +
     '<div class="card" style="margin-top:14px"><div class="kv"><span>实时汇率</span><span class="num" id="fxRate">—</span></div><div class="kv"><span>' + (prov('airwallex') === 'sandbox' ? '手续费（预估，预览时以 Airwallex 报价为准）' : '换汇手续费 ' + (C.FX_FEE * 100).toFixed(1) + '%') + '</span><span class="num" id="fxFee">—</span></div><div class="kv"><span>到账</span><span>即时</span></div></div>' +
-    '<p class="note" id="fxErr" style="color:var(--out)"></p>' +
-    '<button class="btn" id="fxGo" data-act="fxReview">预览换汇</button>' +
+    '<p class="note" id="fxErr" style="color:var(--out);text-align:center"></p>' +
+    '<button class="btn" id="fxGo" style="margin-top:14px" data-act="fxReview">预览换汇</button>' +
     '<h2>参考汇率（1 USD）</h2><div class="card">' + ['MYR', 'CNY', 'SGD', 'THB', 'EUR', 'GBP'].map(function (c) {
       return '<div class="kv"><span>' + C.CURRENCIES[c].flag + ' ' + c + '</span><span class="num" data-rate="' + c + '">' + C.liveRate('USD', c).toFixed(4) + '</span></div>';
     }).join('') + '</div><p class="note">演示汇率，每秒小幅跳动，不是真实市场报价。</p>';
@@ -403,7 +502,7 @@ function fxReview() {
   var a = fxAmount(), from = ui.fxFrom, to = ui.fxTo, locked = C.liveRate(from, to), left = 30;
   var q = C.quoteConvert(from, to, a, locked);
   var sh = openSheet('确认换汇', '<div class="card"><div class="kv"><span>卖出</span><span>' + money(from, a) + '</span></div><div class="kv"><span>手续费</span><span>' + money(from, q.fee) + '</span></div>' +
-    '<div class="kv"><span>锁定汇率</span><span class="num">' + locked.toFixed(4) + '</span></div><div class="kv"><span>买入</span><span class="in" style="font-weight:700">' + money(to, q.receive) + '</span></div></div>' +
+    '<div class="kv"><span>锁定汇率</span><span class="num">' + locked.toFixed(4) + '</span></div><div class="kv"><span>买入</span><span class="in" style="font-weight:700;font-size:19px">' + money(to, q.receive) + '</span></div></div>' +
     '<p class="note" id="lockNote">汇率已锁定，<b id="lockLeft">30</b> 秒内有效</p><button class="btn" id="fxConfirm">确认换汇</button>');
   var timer = setInterval(function () {
     left--; var el = $('#lockLeft', sh);
@@ -427,7 +526,7 @@ function fxReviewRemote() {
     if (!q || !q.id) return;
     var src = q.provider === 'airwallex' ? 'Airwallex 沙盒报价' : '服务器模拟报价';
     var sh = openSheet('确认换汇', '<div class="card"><div class="kv"><span>卖出</span><span>' + money(from, q.amount) + '</span></div><div class="kv"><span>手续费</span><span>' + money(from, q.fee) + '</span></div>' +
-      '<div class="kv"><span>锁定汇率</span><span class="num">' + Number(q.rate).toFixed(4) + '</span></div><div class="kv"><span>买入</span><span class="in" style="font-weight:700">' + money(to, q.receive) + '</span></div><div class="kv"><span>来源</span><span>' + src + '</span></div></div>' +
+      '<div class="kv"><span>锁定汇率</span><span class="num">' + Number(q.rate).toFixed(4) + '</span></div><div class="kv"><span>买入</span><span class="in" style="font-weight:700;font-size:19px">' + money(to, q.receive) + '</span></div><div class="kv"><span>来源</span><span>' + src + '</span></div></div>' +
       '<p class="note" id="lockNote">汇率已锁定，<b id="lockLeft"></b> 秒内有效</p><button class="btn" id="fxConfirm">确认换汇</button>');
     var tick = function () {
       var left = Math.max(0, Math.round((q.expires - Date.now()) / 1000)), el = $('#lockLeft', sh);
@@ -452,7 +551,11 @@ function viewList() {
   var list = S.txns.filter(function (t) {
     return f === 'all' || (f === 'in' && t.type === 'collect') || (f === 'out' && t.type === 'send') || (f === 'fx' && t.type === 'convert');
   }).sort(function (a, b) { return b.ts - a.ts; });
-  var h = '<div class="chips">' + [['all', '全部'], ['in', '收款'], ['out', '汇款/提现'], ['fx', '换汇']].map(function (x) { return '<button class="chip ' + (f === x[0] ? 'on' : '') + '" data-act="txFilter" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  var d = S.display, di = dayIn(), top = Math.max.apply(null, di) || 1, sumIn = di.reduce(function (x, y) { return x + y; }, 0), since = Date.now() - 30 * 86400000;
+  var sumOut = S.txns.reduce(function (x, t) { return x + (t.type === 'send' && t.status !== 'failed' && t.ts >= since ? C.convertMinor(t.amount, t.cur, d) : 0); }, 0);
+  var h = '<div class="hero"><div class="lbl">近 30 天收款（' + d + '）</div><div class="big num' + bigCls(sumIn) + '">' + bigNum(d, sumIn) + '</div><div class="days" aria-hidden="true">' +
+    di.map(function (v) { return '<i class="' + (v > 0 ? 'v' : '') + '" style="height:' + Math.max(6, Math.round(v / top * 100)) + '%"></i>'; }).join('') + '</div><div class="cap"><span>近 30 天汇出</span><b class="num">' + esc(C.fmt(d, sumOut)) + '</b></div></div>' +
+    '<div class="chips">' + [['all', '全部'], ['in', '收款'], ['out', '汇款/提现'], ['fx', '换汇']].map(function (x) { return '<button class="chip ' + (f === x[0] ? 'on' : '') + '" data-act="txFilter" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
   if (!list.length) return h + '<div class="card"><div class="empty">没有符合条件的交易</div></div>';
   var last = '';
   list.forEach(function (t) {
@@ -491,11 +594,11 @@ function txDetail(id) {
 // ---------- me ----------
 function viewMe() {
   var k = { none: '<span class="tag pend">未认证</span>', pending: '<span class="tag pend">审核中</span>', verified: '<span class="tag ok">已认证</span>' }[S.kyc];
-  var h = '<div class="card"><div class="li"><div class="flag">👤</div><div class="mid"><div class="t">演示用户</div><div class="s">个人 + 商家账户 · 马来西亚</div></div></div>' +
-    '<button class="li" data-act="kyc"><div class="mid"><div class="t">实名认证（KYC）</div><div class="s">汇款和提现前需要完成</div></div>' + k + '</button></div>';
-  h += '<h2>设置</h2><div class="card"><button class="li" data-act="cycleDisplay"><div class="mid"><div class="t">总资产显示币种</div></div><span class="tag">' + S.display + '</span></button>' +
-    '<button class="li" data-act="recipients"><div class="mid"><div class="t">收款人管理</div><div class="s">' + S.recipients.length + ' 个收款人</div></div><span class="tag">管理</span></button>' +
-    '<button class="li" data-act="fees"><div class="mid"><div class="t">收费标准</div></div><span class="tag">查看</span></button></div>';
+  var h = '<div class="hero me"><span class="av">' + svg('me') + '</span><span><b>演示用户</b><small>个人 + 商家账户 · 马来西亚</small></span></div>' +
+    '<div class="card"><button class="li" data-act="kyc"><div class="flag g">' + svg('card') + '</div><div class="mid"><div class="t">实名认证（KYC）</div><div class="s">汇款和提现前需要完成</div></div>' + k + '</button></div>';
+  h += '<h2>设置</h2><div class="card"><button class="li" data-act="cycleDisplay"><div class="flag s">' + svg('coin') + '</div><div class="mid"><div class="t">总资产显示币种</div></div><span class="tag">' + S.display + '</span></button>' +
+    '<button class="li" data-act="recipients"><div class="flag m">' + svg('people') + '</div><div class="mid"><div class="t">收款人管理</div><div class="s">' + S.recipients.length + ' 个收款人</div></div>' + CHEV + '</button>' +
+    '<button class="li" data-act="fees"><div class="flag s">' + svg('tag') + '</div><div class="mid"><div class="t">收费标准</div></div>' + CHEV + '</button></div>';
   var tagFor = function (st) {
     if (!remote()) return '<span class="tag">未连接</span>';
     return st === 'sandbox' ? '<span class="tag ok">沙盒</span>' : st === 'testnet' ? '<span class="tag ok">测试网</span>' : '<span class="tag pend">服务器模拟</span>';
@@ -505,12 +608,12 @@ function viewMe() {
   h += [
     ['Airwallex', '全球收款账户 · 换汇 · 汇款（马来西亚持牌）', prov('airwallex')], ['Stripe', '收款链接 · 银行卡支付', prov('stripe')], ['BTCPay Server', '加密货币收款', prov('btcpay')]
   ].map(function (x) { return '<div class="li"><div class="mid"><div class="t">' + x[0] + '</div><div class="s">' + x[1] + '</div></div>' + tagFor(x[2]) + '</div>'; }).join('');
-  h += remote() ? '<button class="li" data-act="reconcile"><div class="mid"><div class="t">对账</div><div class="s">账本余额 vs Airwallex 沙盒余额</div></div><span class="tag">查看</span></button>' +
-      '<button class="li" data-act="disconnect"><div class="mid"><div class="t out">断开服务器，回到演示版</div></div></button>'
-    : '<button class="li" data-act="connect"><div class="mid"><div class="t">连接服务器</div><div class="s">填入第 2 期服务器地址和访问令牌，进入沙盒模式</div></div><span class="tag">连接</span></button>';
+  h += remote() ? '<button class="li" data-act="reconcile"><div class="flag m">' + svg('list') + '</div><div class="mid"><div class="t">对账</div><div class="s">账本余额 vs Airwallex 沙盒余额</div></div>' + CHEV + '</button>' +
+      '<button class="li" data-act="disconnect"><div class="flag">' + svg('reset') + '</div><div class="mid"><div class="t danger">断开服务器，回到演示版</div></div></button>'
+    : '<button class="li" data-act="connect"><div class="flag g">' + svg('server') + '</div><div class="mid"><div class="t">连接服务器</div><div class="s">填入第 2 期服务器地址和访问令牌，进入沙盒模式</div></div><span class="tag">连接</span></button>';
   h += '</div>';
-  h += '<h2>其他</h2><div class="card"><button class="li" data-act="about"><div class="mid"><div class="t">关于与风险提示</div></div></button>' + (remote() ? '' : '<button class="li" data-act="reset"><div class="mid"><div class="t out">重置演示数据</div></div></button>') + '</div>';
-  h += '<p class="note" style="text-align:center">环球收款 2.0 · ' + (remote() ? '沙盒模式' : '演示版') + '</p>';
+  h += '<h2>其他</h2><div class="card"><button class="li" data-act="about"><div class="flag m">' + svg('info') + '</div><div class="mid"><div class="t">关于与风险提示</div></div>' + CHEV + '</button>' + (remote() ? '' : '<button class="li" data-act="reset"><div class="flag">' + svg('reset') + '</div><div class="mid"><div class="t danger">重置演示数据</div></div></button>') + '</div>';
+  h += '<p class="note" style="text-align:center">环球收款 2.1 · ' + (remote() ? '沙盒模式' : '演示版') + '</p>';
   return h;
 }
 
@@ -602,7 +705,7 @@ function invoiceSheet(id) {
     (real ? '<div class="kv"><span>通道</span><span>' + (v.provider === 'stripe' ? 'Stripe 测试环境' : 'Airwallex 沙盒') + '</span></div>' : '') +
     '<div class="kv"><span>状态</span><span>' + (v.status === 'paid' ? '<span class="tag ok">已付款</span>' : '<span class="tag pend">待付款</span>') + '</span></div></div>';
   if (v.status !== 'paid') {
-    h += '<div class="qrbox"><div class="q">' + QR.svg(link, 170, '#122033') + '</div></div><div class="addr">' + esc(link) + '</div>';
+    h += '<div class="qrbox"><div class="q">' + QR.svg(link, 170, '#10201A') + '</div></div><div class="addr">' + esc(link) + '</div>';
     if (real) {
       h += '<p class="note" style="text-align:center">' + (v.provider === 'stripe' ? '测试付款页：卡号填 4242 4242 4242 4242，有效期任意未来日期，CVC 任意 3 位。' : 'Airwallex 沙盒付款页：用 Airwallex 文档里的测试卡付款。') + '</p>' +
         '<button class="btn ghost" data-act="copy" data-v="' + esc(link) + '">复制链接</button><button class="btn ghost" id="sh">分享给客户</button><button class="btn dark" id="open">打开付款页</button><button class="btn" id="ref">刷新付款状态</button>';
@@ -626,7 +729,7 @@ function invoiceSheet(id) {
   }
 }
 function checkout(v) {
-  var sh = openSheet('客户付款页（演示）', '<div class="checkout"><div class="note" style="margin:0 0 4px">付款给 演示用户</div><div style="font-size:1.6rem;font-weight:700" class="num">' + esc(C.fmt(v.cur, v.amount)) + '</div><div class="note" style="margin:2px 0 14px">' + esc(v.desc || v.id) + '</div>' +
+  var sh = openSheet('客户付款页（演示）', '<div class="checkout"><div class="note" style="margin:0 0 4px">付款给 演示用户</div><div style="font-size:36px;font-weight:600;letter-spacing:-.03em;padding:0 6px" class="num">' + esc(C.fmt(v.cur, v.amount)) + '</div><div class="note" style="margin:2px 0 14px">' + esc(v.desc || v.id) + '</div>' +
     '<label class="field"><span>卡号（演示卡）</span><input value="4242 4242 4242 4242" readonly></label><div style="display:flex;gap:10px"><label class="field" style="flex:1"><span>有效期</span><input value="12 / 30" readonly></label><label class="field" style="flex:1"><span>CVC</span><input value="123" readonly></label></div>' +
     '<label class="field"><span>持卡人</span><input value="' + esc(v.client) + '" readonly></label></div><p class="note">这是客户看到的付款页模拟，不会扣任何卡。</p><button class="btn dark" id="pay">支付 ' + esc(C.fmt(v.cur, v.amount)) + '</button>');
   var paid = function () {
@@ -660,7 +763,7 @@ function cryptoSheet(id) {
   var open = c.status !== 'settled' && c.status !== 'expired';
   var sh = openSheet('测试网收款单 ' + c.id, '<div class="card"><div class="kv"><span>金额</span><span>' + money(c.cur, c.amount) + '</span></div><div class="kv"><span>状态</span><span>' +
     ({ settled: '已到账', expired: '已过期', processing: '确认中', 'new': '待付款' }[c.status] || c.status) + '</span></div></div>' +
-    (open && c.url ? '<div class="qrbox"><div class="q">' + QR.svg(c.url, 170, '#122033') + '</div></div><div class="addr">' + esc(c.url) + '</div><p class="note" style="text-align:center">打开 BTCPay 付款页，用测试网钱包付款（测试币没有价值）。</p>' +
+    (open && c.url ? '<div class="qrbox"><div class="q">' + QR.svg(c.url, 170, '#10201A') + '</div></div><div class="addr">' + esc(c.url) + '</div><p class="note" style="text-align:center">打开 BTCPay 付款页，用测试网钱包付款（测试币没有价值）。</p>' +
       '<button class="btn dark" id="open">打开付款页</button><button class="btn" id="ref">刷新到账状态</button>' : '<button class="btn" data-close>好的</button>'));
   if (open && c.url) {
     $('#open', sh).onclick = function () { openUrl(c.url); };
@@ -690,7 +793,7 @@ function simCrypto(btn) {
   var area = $('#depArea');
   var draw = function () {
     var el = $('#depArea'); if (!el) return;
-    el.innerHTML = '<div class="card" style="padding:14px"><div style="display:flex;justify-content:space-between;font-weight:600"><span>检测到入账 ' + esc(C.fmt('USDT', a)) + '</span><span class="tag pend">确认中</span></div>' +
+    el.innerHTML = '<div class="card" style="padding:18px 20px"><div style="display:flex;justify-content:space-between;align-items:center;font-weight:600"><span>检测到入账 ' + esc(C.fmt('USDT', a)) + '</span><span class="tag pend">确认中</span></div>' +
       '<div class="bar"><i style="width:' + Math.round(n / need * 100) + '%"></i></div><div class="s note" style="margin:0">' + n + ' / ' + need + ' 区块确认 · ' + C.NETWORKS[net].label + '</div></div>';
   };
   if (area) draw();
@@ -809,7 +912,7 @@ function trackSheet(id) {
   var draw = function () {
     t = C.findTxn(S, id) || t;
     var ps = t.providerStatus ? '<div class="note" style="margin:0 0 8px">Airwallex 状态：' + esc(t.providerStatus) + '</div>' : '';
-    return '<div class="result" style="padding-bottom:0"><div class="note" style="margin:0">' + esc(t.title) + '</div><div class="big out">-' + money(t.cur, t.amount) + '</div><div class="note" style="margin:0 0 14px">对方收到 ' + esc(C.fmt(t.toCur, t.receive)) + '</div></div>' + ps + stepsHtml(t) + '<button class="btn" data-close>' + (t.status === 'pending' ? '后台继续处理' : '完成') + '</button>';
+    return '<div class="result" style="padding-bottom:0"><div class="note" style="margin:0">' + esc(t.title) + '</div><div class="big">-' + money(t.cur, t.amount) + '</div><div class="note" style="margin:0 0 14px">对方收到 ' + esc(C.fmt(t.toCur, t.receive)) + '</div></div>' + ps + stepsHtml(t) + '<button class="btn" data-close>' + (t.status === 'pending' ? '后台继续处理' : '完成') + '</button>';
   };
   var sh = openSheet(t.title, draw());
   var n = 0;
@@ -852,9 +955,9 @@ function kycFlow() {
   };
   $('#n1', sh).onclick = function () {
     if (!$('#nm', sh).value.trim()) return toast('请填写姓名');
-    replaceSheet(sh, '实名认证 2/3 · 拍摄证件', '<div class="card" style="padding:28px;text-align:center;border-style:dashed"><div style="font-size:2.2rem">🪪</div><p class="note">模拟流程，不会打开相机，点下面按钮模拟拍照</p></div><button class="btn" style="margin-top:14px" id="n2">模拟拍摄证件正反面</button>');
+    replaceSheet(sh, '实名认证 2/3 · 拍摄证件', '<div class="idbox">' + svg('card') + '<p class="note">模拟流程，不会打开相机，点下面按钮模拟拍照</p></div><button class="btn" style="margin-top:14px" id="n2">模拟拍摄证件正反面</button>');
     $('#n2', sh).onclick = function () {
-      replaceSheet(sh, '实名认证 3/3 · 人脸核验', '<div class="card" style="padding:28px;text-align:center;border-style:dashed"><div style="font-size:2.2rem">🙂</div><p class="note">模拟流程，不会采集人脸</p></div><button class="btn" style="margin-top:14px" id="n3">模拟人脸核验</button>');
+      replaceSheet(sh, '实名认证 3/3 · 人脸核验', '<div class="idbox">' + svg('face') + '<p class="note">模拟流程，不会采集人脸</p></div><button class="btn" style="margin-top:14px" id="n3">模拟人脸核验</button>');
       $('#n3', sh).onclick = function () {
         if (remote()) {
           return busy(this, api('POST', '/api/kyc')).then(function (r) {
@@ -894,7 +997,7 @@ function connectSheet() {
   };
 }
 function disconnect() {
-  var sh = openSheet('断开服务器', '<p class="note" style="font-size:.9rem;margin:0 0 16px">回到本机演示版。服务器上的沙盒数据不会删除，下次连接还在。</p><button class="btn" id="y" style="background:var(--out)">断开</button><button class="btn ghost" data-close>取消</button>');
+  var sh = openSheet('断开服务器', '<p class="note" style="font-size:.9rem;margin:0 0 16px">回到本机演示版。服务器上的沙盒数据不会删除，下次连接还在。</p><button class="btn warnb" id="y">断开</button><button class="btn ghost" data-close>取消</button>');
   $('#y', sh).onclick = function () {
     srv = null;
     try { localStorage.removeItem(SKEY); localStorage.removeItem(RKEY); } catch (e) {}
@@ -912,7 +1015,7 @@ function reconcileSheet() {
     }).join('') + '</div>';
     h += '<p class="note">' + (real ? '在途汇款已经从账本可用余额里扣掉，Airwallex 可能还没扣，所以汇款处理中时会暂时有差额。沙盒后台手动操作过的资金也会造成差额。' : '服务器没有配置 Airwallex，只能看账本余额。') + '</p><button class="btn" data-close>好的</button>';
     replaceSheet(sh, '对账', h);
-  }, function (e) { replaceSheet(sh, '对账', '<div class="banner">⚠️ ' + esc(e.message) + '</div><button class="btn" data-close>好的</button>'); });
+  }, function (e) { replaceSheet(sh, '对账', '<div class="banner">' + esc(e.message) + '</div><button class="btn" data-close>好的</button>'); });
 }
 function setSetting(patch, btn) {
   if (remote()) return busy(btn, api('PATCH', '/api/settings', patch));
@@ -954,7 +1057,7 @@ function aboutSheet() {
 }
 function curDetail(cur) {
   var b = C.balance(S, 'wallet', cur), list = S.txns.filter(function (t) { return t.cur === cur || t.toCur === cur; }).sort(function (a, x) { return x.ts - a.ts; }).slice(0, 8);
-  var sh = openSheet(C.CURRENCIES[cur].flag + ' ' + cur + ' 账户', '<div class="result" style="padding-top:0"><div class="note" style="margin:0">可用余额</div><div class="big">' + money(cur, b) + '</div></div>' +
+  var sh = openSheet(C.CURRENCIES[cur].flag + ' ' + cur + ' 账户', '<div class="hero"><div class="lbl">可用余额</div><div class="big num' + bigCls(b) + '" style="margin-bottom:2px">' + bigNum(cur, b) + '</div></div>' +
     '<div class="quick" style="grid-template-columns:repeat(3,1fr);margin-top:0"><button id="r"><span class="ic">' + svg('recv') + '</span>收款</button><button id="f"><span class="ic">' + svg('fx') + '</span>换汇</button><button id="s"><span class="ic">' + svg('send') + '</span>汇款</button></div>' +
     '<h2>相关交易</h2><div class="card">' + (list.length ? list.map(txRow).join('') : '<div class="empty">暂无交易</div>') + '</div>');
   $('#r', sh).onclick = function () { closeSheet(sh); ui.recvTab = cur === 'USDT' ? 'usdt' : 'account'; if (cur !== 'USDT') ui.recvCur = cur; go('recv'); };
@@ -1000,7 +1103,7 @@ document.addEventListener('click', function (e) {
     case 'recipients': recipientsSheet(); break;
     case 'about': aboutSheet(); break;
     case 'reset':
-      var sh = openSheet('重置演示数据', '<p class="note" style="font-size:.9rem;margin:0 0 16px">会清空现在的余额、交易和设置，恢复成初始演示数据。</p><button class="btn" id="y" style="background:var(--out)">确认重置</button><button class="btn ghost" data-close>取消</button>');
+      var sh = openSheet('重置演示数据', '<p class="note" style="font-size:.9rem;margin:0 0 16px">会清空现在的余额、交易和设置，恢复成初始演示数据。</p><button class="btn warnb" id="y">确认重置</button><button class="btn ghost" data-close>取消</button>');
       $('#y', sh).onclick = function () { try { localStorage.removeItem(KEY); } catch (x) {} load(); closeSheet(sh); go('home'); toast('已重置'); };
       break;
   }
