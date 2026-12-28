@@ -4,235 +4,273 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>耳机翻译</title>
+<script>
+// light / dark follows the phone; the app says which (and tells us again when it changes)
+window.onTheme=d=>{document.documentElement.dataset.theme=d?'dark':'light'};
+(()=>{const m=matchMedia('(prefers-color-scheme:dark)');let d=m.matches;try{if(window.Android&&Android.isDark)d=Android.isDark();else m.addEventListener('change',e=>onTheme(e.matches))}catch(e){}onTheme(d)})();
+</script>
 <style>
 :root{
-  --bg:#F2F2F7;--card:#fff;--text:#000;--sub:#6E6E73;--sep:rgba(60,60,67,.14);--fill:#E9E9EE;
-  --blue:#007AFF;--green:#34C759;--red:#FF3B30;--orange:#FF9500;--indigo:#5856D6;
-  --r:22px;
-  --font:-apple-system,"SF Pro Text","SF Pro Display","PingFang SC","Noto Sans SC","Noto Sans CJK SC",system-ui,Roboto,sans-serif;
+  --bg:#FBF6EF;--card:#fff;--warm:#F8F2EA;--hair:#EDE3D7;--line:#E6D8C8;
+  --ink:#2F2B28;--text:#3E3935;--sub:#7D756D;--ter:#ADA49A;
+  --peach:#FFD9B8;--wash:#FF9A5A;--floor:#FFC79C;--tang:#F26B1D;--tint:#FFEBDA;--tintink:#C24E0C;--amber:#F7A63B;
+  --you:#3D5BFF;--other:#FF6A4D;--red:#D2452A;
+  --glass:rgba(255,255,255,.72);--bar:rgba(255,255,255,.98);--press:#F8F2EA;--knob:#fff;--off:#E6D8C8;
+  --sh:0 6px 16px rgba(201,136,79,.14);--shbar:0 8px 24px rgba(201,136,79,.2);--shp:0 8px 18px rgba(242,107,29,.25);
+  --r:18px;
+  --font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC",Roboto,sans-serif;
+  --round:ui-rounded,"SF Pro Rounded",system-ui,"PingFang SC","Noto Sans SC","Noto Sans CJK SC",Roboto,sans-serif;
+}
+:root[data-theme=dark]{
+  --bg:#1D1916;--card:#2A2420;--warm:#241F1B;--hair:#3A322C;--line:#3A322C;
+  --ink:#F6EEE5;--text:#E2D8CD;--sub:#A99D90;--ter:#766B60;
+  --peach:#3A2618;--wash:#7A3A14;--floor:#55290F;--tint:#43291A;--tintink:#FFB07C;--amber:#D98E2F;
+  --you:#7C90FF;--other:#FF8064;--red:#FF8A6B;
+  --glass:rgba(58,50,44,.8);--bar:rgba(42,36,32,.985);--press:#352D27;--knob:#F6EEE5;--off:#4A4038;
+  --sh:0 6px 16px rgba(0,0,0,.18);--shbar:0 8px 24px rgba(0,0,0,.35);--shp:0 8px 18px rgba(0,0,0,.3);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow:hidden;user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.page{position:absolute;inset:0;overflow-y:auto;padding:12px 16px 120px;display:none;-webkit-overflow-scrolling:touch}
-.page.on{display:block;animation:fade .25s ease}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.large{font-size:34px;font-weight:700;letter-spacing:-.6px;margin:14px 4px 4px}
-.subtitle{color:var(--sub);font-size:15px;margin:0 4px 14px}
-.group-h{font-size:13px;color:var(--sub);text-transform:uppercase;margin:24px 18px 7px;letter-spacing:.2px}
-.group{background:var(--card);border-radius:var(--r);overflow:hidden}
-.foot{font-size:13px;color:var(--sub);margin:7px 18px 0;line-height:1.45}
-.row{display:flex;align-items:center;gap:12px;min-height:50px;padding:10px 16px;position:relative;width:100%;text-align:left;font-size:17px}
-.row+.row::before{content:"";position:absolute;top:0;left:58px;right:0;height:.5px;background:var(--sep)}
+button,.fx,.tile{transition:transform .18s ease,opacity .18s ease}
+
+/* horizon: layered cream-to-tangerine wash behind everything; a low glow on the earbuds page, taller on the translate page */
+.horizon{position:fixed;left:0;right:0;bottom:0;height:32%;pointer-events:none;z-index:0;transform:translateY(42%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.horizon.tall{transform:none}
+.horizon i{position:absolute;left:-12%;right:-12%;bottom:-45%;height:145%;border-radius:50% 50% 0 0/22% 22% 0 0}
+.horizon i:nth-child(1){background:linear-gradient(180deg,transparent,var(--peach) 46%);opacity:.75;transform:rotate(-5deg)}
+.horizon i:nth-child(2){background:linear-gradient(180deg,transparent 14%,var(--peach) 42%,var(--wash) 118%);opacity:.7;transform:rotate(3.5deg) translateY(14%)}
+.horizon::after{content:"";position:absolute;left:0;right:0;bottom:0;height:48%;background:linear-gradient(180deg,transparent,var(--floor))}
+.horizon:not(.tall)::after{bottom:42%}
+
+.orb{width:72px;height:72px;border-radius:50%;flex:none;display:block;margin:0 auto;background:radial-gradient(circle at 31% 28%,rgba(255,255,255,.62) 0,rgba(255,255,255,.16) 22%,rgba(255,255,255,0) 40%),linear-gradient(135deg,#FF6FB0 4%,#FF5A4E 48%,#FFC21A 96%);box-shadow:0 10px 34px rgba(255,90,78,.22)}
+.orb.dim{opacity:.6}
+.orb.s{width:30px;height:30px;margin:0;box-shadow:0 3px 10px rgba(255,90,78,.25)}
+@keyframes breathe{50%{transform:scale(1.07)}}
+
+.page{position:absolute;inset:0;overflow-y:auto;padding:12px 20px 128px;display:none;-webkit-overflow-scrolling:touch;z-index:1}
+.page::-webkit-scrollbar,.sb::-webkit-scrollbar{display:none}
+.page.on{display:block;animation:fade .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.large{font:700 32px/1.12 var(--round);letter-spacing:-.5px;color:var(--ink);margin:16px 4px 6px}
+.large em{font-style:normal;color:var(--tang)}
+.group-h{font:700 20px/1.2 var(--round);color:var(--ink);margin:32px 4px 14px}
+.group{background:var(--card);border:1px solid var(--hair);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+.foot{font-size:13px;color:var(--sub);margin:10px 6px 0;line-height:1.5}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;position:relative;width:100%;text-align:left;font-size:17px;color:var(--ink)}
+.row+.row::before{content:"";position:absolute;top:0;left:66px;right:16px;height:1px;background:var(--hair)}
 .row.noicon+.row.noicon::before,.row.noicon+.row::before{left:16px}
-.row .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none}
-.row .ic svg{width:19px;height:19px}
-.row .lbl{flex:1;min-width:0}
-.row .lbl small{display:block;font-size:13px;color:var(--sub);margin-top:2px;line-height:1.35}
-.row .val{color:var(--sub);font-size:16px;white-space:nowrap}
-.row .chev{color:#C4C4C7;font-size:20px;margin-left:2px}
-.row:active{background:#E5E5EA}
+.ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--tintink);background:var(--tint);flex:none}
+.ic svg{width:21px;height:21px}
+.row .lbl{flex:1;min-width:0;font-weight:500}
+.row .lbl small{display:block;font-size:13.5px;font-weight:400;color:var(--sub);margin-top:3px;line-height:1.4}
+.row .val{color:var(--sub);font-size:15.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chev{color:var(--ter);font-size:20px;margin-left:2px}
+.row:active{background:var(--press)}
 .row.static:active{background:none}
 .row.danger{color:var(--red)}
-.row.link{color:var(--blue)}
-.badge{display:inline-block;font-size:11px;font-weight:600;background:var(--blue);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;background:var(--tint);color:var(--tintink);border-radius:99px;padding:2px 8px;margin-left:7px;vertical-align:2px}
 
-/* iOS switch */
+/* switch */
 .sw{position:relative;width:51px;height:31px;flex:none}
 .sw input{display:none}
-.sw i{position:absolute;inset:0;background:#E9E9EA;border-radius:31px;transition:.25s}
-.sw i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:.25s cubic-bezier(.3,1.4,.5,1)}
-.sw input:checked+i{background:var(--green)}
-.sw input:checked+i::after{transform:translateX(20px)}
+.sw i{position:absolute;inset:0;background:var(--off);border-radius:31px;transition:background .25s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:var(--knob);box-shadow:0 2px 6px rgba(120,70,30,.22);transition:transform .28s cubic-bezier(.3,1.3,.5,1)}
+.sw input:checked+i{background:var(--tang)}
+.sw input:checked+i::after{transform:translateX(20px);background:#fff}
 
 /* hero */
-.hero{background:var(--card);border-radius:28px;padding:22px 18px 18px;text-align:center;position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:-40% -20% auto;height:300px;background:radial-gradient(closest-side,rgba(0,122,255,.10),transparent);pointer-events:none}
-.hero svg.buds{width:230px;height:170px;display:block;margin:0 auto;filter:drop-shadow(0 18px 22px rgba(0,0,0,.12))}
-.hero .name{font-size:24px;font-weight:700;margin-top:6px;letter-spacing:-.3px}
-.hero .state{font-size:14px;color:var(--sub);margin-top:4px;display:flex;align-items:center;justify-content:center;gap:6px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
-.dot.off{background:#C7C7CC}
-.batt{display:flex;justify-content:center;gap:26px;margin-top:16px}
-.batt .b{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--sub)}
-.ring{width:54px;height:54px;position:relative}
-.ring svg{width:54px;height:54px;transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--text)}
+.hero{background:var(--card);border:1px solid var(--hair);border-radius:24px;padding:20px 16px 16px;text-align:center;position:relative;overflow:hidden;box-shadow:var(--sh)}
+.hero::before{content:"";position:absolute;left:-15%;right:-15%;top:96px;height:120px;border-radius:50%;background:radial-gradient(closest-side,var(--peach),transparent);pointer-events:none}
+.hero>*{position:relative}
+.hero svg.buds{width:210px;height:155px;display:block;margin:0 auto}
+.hero .name{font:700 24px/1.2 var(--round);color:var(--ink);margin-top:8px;letter-spacing:-.3px}
+.hero .state{font-size:14px;color:var(--sub);margin-top:6px;display:flex;align-items:center;justify-content:center;gap:7px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--other);box-shadow:0 0 5px rgba(255,106,77,.5);display:inline-block}
+.dot.off{background:var(--ter);box-shadow:none}
 .hero .btn{margin-top:16px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 24px;border-radius:25px;background:var(--blue);color:#fff;font-size:17px;font-weight:600}
-.btn.gray{background:var(--fill);color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:54px;padding:0 26px;border-radius:99px;background:var(--tang);color:#fff;font-size:17px;font-weight:700;box-shadow:var(--shp)}
+.btn.gray{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .btn.wide{width:100%}
-.btn:active{opacity:.75;transform:scale(.98)}
+.btn:active{opacity:.8;transform:scale(.98)}
 
 /* noise control */
-.anc{display:flex;justify-content:space-around;padding:18px 8px 14px}
-.anc button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--text)}
-.anc .c{width:62px;height:62px;border-radius:50%;background:var(--fill);display:grid;place-items:center;transition:.2s}
+.anc{display:flex;justify-content:space-around;padding:20px 8px 16px}
+.anc button{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:14px;color:var(--sub);font-weight:500;min-width:84px}
+.anc .c{width:64px;height:64px;border-radius:50%;background:var(--warm);border:1.5px solid var(--hair);color:var(--sub);display:grid;place-items:center;transition:background .22s,color .22s,border-color .22s}
 .anc .c svg{width:30px;height:30px}
-.anc button:active .c{background:var(--blue);color:#fff}
+.anc button:active{transform:scale(.95)}
+.anc button.on .c{background:var(--tint);color:var(--tintink);border-color:var(--tang)}
+.anc button.on{color:var(--ink);font-weight:700}
+.anc button:disabled{opacity:.45}
+.levels{display:flex;gap:8px;padding:0 14px 16px}
+.levels button{flex:1;height:38px;border-radius:99px;background:var(--warm);border:1.5px solid transparent;font-size:14.5px;font-weight:500;color:var(--text)}
+.levels button.on{background:var(--card);border-color:var(--tang);color:var(--ink);font-weight:700}
 
 /* slider */
-.vol{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.vol{display:flex;align-items:center;gap:14px;padding:18px 16px}
 .vol svg{width:20px;height:20px;color:var(--sub);flex:none}
-input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:6px;border-radius:3px;background:linear-gradient(var(--blue),var(--blue)) 0/var(--p,50%) 100% no-repeat,#E3E3E8;outline:none}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.06)}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:8px;border-radius:4px;background:linear-gradient(var(--tang),var(--tang)) 0/var(--p,50%) 100% no-repeat,var(--hair);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--knob);box-shadow:0 2px 8px rgba(150,80,30,.28)}
 
-/* tab bar (floating glass) */
-.tabbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:32px;background:rgba(255,255,255,.72);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 8px 30px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(255,255,255,.7);z-index:20}
-.tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;width:96px;height:54px;justify-content:center;border-radius:27px;font-size:11px;font-weight:600;color:#8E8E93;transition:.2s}
+/* tab bar */
+.tabbar{position:fixed;left:20px;right:20px;bottom:calc(14px + env(safe-area-inset-bottom));height:64px;display:flex;border-radius:99px;background:var(--bar);box-shadow:var(--shbar);z-index:20}
+.tabbar button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:center;padding-bottom:7px;font-size:12px;font-weight:700;color:var(--sub);transition:color .2s}
 .tabbar button svg{width:24px;height:24px}
-.tabbar button.on{color:var(--blue);background:rgba(0,122,255,.11)}
+.tabbar button.on{color:var(--tintink)}
+.tabbar button.on svg{color:var(--tang)}
+.tabbar button::after{content:"";position:absolute;bottom:6px;width:4px;height:4px;border-radius:50%;background:var(--tang);transform:scale(0);transition:transform .25s}
+.tabbar button.on::after{transform:none}
 
 /* translate page */
-.tbar{display:flex;align-items:center;justify-content:space-between;margin:2px 0 0}
-.tbar .large{margin:14px 4px 10px}
-.round{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--blue);box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.round svg{width:21px;height:21px}
-.tbtns{display:flex;gap:8px}
-.langs{background:var(--card);border-radius:var(--r);position:relative}
-.lrow{display:flex;align-items:center;gap:12px;padding:14px 16px;width:100%;text-align:left}
-.lrow+.lrow{border-top:.5px solid var(--sep)}
-.lrow .who{font-size:13px;color:var(--sub);width:50px}
-.lrow .ln{flex:1;font-size:19px;font-weight:600}
-.lrow .ln small{font-size:13px;color:var(--sub);font-weight:400;margin-left:6px}
-.swap{position:absolute;right:56px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--blue);transition:transform .35s}
+.tbar{display:flex;align-items:center;justify-content:space-between}
+.tbar .large{margin:16px 4px 14px}
+.round{width:44px;height:44px;border-radius:50%;background:var(--glass);border:1px solid var(--hair);display:grid;place-items:center;color:var(--ink)}
+.round:active{transform:scale(.94)}
+.round svg{width:20px;height:20px}
+.tbtns{display:flex;gap:10px}
+.langs{background:var(--card);border:1px solid var(--hair);border-radius:24px;position:relative;box-shadow:var(--sh)}
+.lrow{display:flex;align-items:center;gap:10px;padding:16px;width:100%;text-align:left}
+.lrow+.lrow{border-top:1px solid var(--hair)}
+.lrow .who{font-size:14px;color:var(--sub);width:62px;display:flex;align-items:center;gap:8px}
+.lrow .who::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--other)}
+.lrow[data-pick=me] .who::before{background:var(--you)}
+.lrow .ln{flex:1;min-width:0;font-size:18px;font-weight:700;color:var(--ink);margin-right:46px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .ln small{font-size:13.5px;color:var(--sub);font-weight:400;margin-left:7px}
+.swap{position:absolute;right:42px;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--tang);transition:transform .35s cubic-bezier(.3,1.2,.4,1)}
 .swap svg{width:20px;height:20px}
 .swap.spin{transform:translateY(-50%) rotate(180deg)}
+.autocard{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--hair);border-radius:var(--r);padding:12px 14px;margin-top:12px;box-shadow:var(--sh);color:var(--ink)}
+button.autocard:active{opacity:.75;transform:scale(.985)}
+.autocard .lbl{flex:1;min-width:0;font-size:16.5px}
+.autocard .lbl b{font-weight:700}
+.autocard small{display:block;font-size:13.5px;color:var(--sub);margin-top:3px;line-height:1.35}
 
-.feed{margin-top:16px;display:flex;flex-direction:column;gap:10px;padding-bottom:210px}
-.empty{text-align:center;color:var(--sub);padding:34px 20px 0;font-size:15px;line-height:1.6}
-.empty svg{width:64px;height:64px;color:#C7C7CC;margin-bottom:10px}
-.msg{max-width:88%;border-radius:20px;padding:12px 15px;background:var(--card);align-self:flex-start;position:relative;animation:pop .28s cubic-bezier(.2,1.2,.4,1)}
-@keyframes pop{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
-.msg.me{align-self:flex-end;background:var(--blue);color:#fff}
-.msg .tr{font-size:19px;line-height:1.38;font-weight:500;word-break:break-word}
-.msg .src{font-size:14px;line-height:1.35;color:var(--sub);margin-top:6px;word-break:break-word}
-.msg.me .src{color:rgba(255,255,255,.75)}
-.msg .meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin-bottom:5px}
-.msg.me .meta{color:rgba(255,255,255,.8)}
-.msg .play{margin-left:auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(120,120,128,.14)}
-.msg.me .play{background:rgba(255,255,255,.22)}
-.msg .flip{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:11px;background:rgba(120,120,128,.14);color:var(--sub);white-space:nowrap}
-.msg.me .flip{background:rgba(255,255,255,.22);color:#fff}
+/* transcript: no bubbles, a dot and a name */
+.feed{margin-top:28px;display:flex;flex-direction:column;gap:26px;padding:0 4px 210px}
+.empty{text-align:center;color:var(--sub);padding:0 12px;font-size:15px;line-height:1.6}
+.empty .orb{margin-bottom:14px}
+.msg{position:relative}
+.msg.new{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.msg .meta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin-bottom:8px;min-height:32px}
+.msg .meta b{font-size:15px;font-weight:700;color:var(--ink)}
+.msg .meta::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--other);box-shadow:0 0 5px rgba(255,106,77,.45);flex:none}
+.msg.me .meta::before{background:var(--you);box-shadow:0 0 5px rgba(61,91,255,.45)}
+.msg .tr{font-size:19px;line-height:1.42;font-weight:500;color:var(--ink);word-break:break-word;padding-left:16px}
+.msg .src{font-size:14.5px;line-height:1.4;color:var(--sub);margin-top:5px;word-break:break-word;padding-left:16px}
+.msg .flip{margin-left:auto;font-size:12.5px;font-weight:500;height:32px;padding:0 12px;border-radius:99px;background:var(--glass);border:1px solid var(--hair);color:var(--sub);white-space:nowrap}
+.msg .play{margin-left:auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--tintink);flex:none}
 .msg .flip+.play{margin-left:0}
-.msg .play svg{width:15px;height:15px}
-.msg .fail{color:var(--red);font-size:15px}
-.msg.me .fail{color:#FFE1DE}
-.typing{display:inline-flex;gap:4px;padding:6px 0}
+.msg .play svg{width:16px;height:16px}
+.msg .fail{color:var(--red);font-size:15px;padding-left:16px}
+.typing{display:inline-flex;gap:5px;padding:8px 0;margin-left:16px;color:var(--tang)}
+.tr .typing{margin-left:0}
 .typing i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35;animation:bl 1s infinite}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes bl{50%{opacity:1}}
+.msg.draft .tr{opacity:.8}
+.msg .cursor{display:inline-block;width:2px;height:1em;background:var(--tang);margin-left:2px;vertical-align:-2px;animation:bl 1s infinite}
+
+/* fade that keeps the transcript from running under the fixed controls */
+.veil{position:fixed;left:0;right:0;bottom:0;height:270px;z-index:10;pointer-events:none;opacity:0;background:linear-gradient(180deg,transparent,var(--peach) 27%,var(--floor))}
+.veil.on{opacity:1}
+@media (max-height:780px){.veil.tr{opacity:1}} /* short screens: the empty text would meet the start button */
 
 /* dock */
-.dock{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:15;border-radius:30px;background:rgba(255,255,255,.78);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 10px 34px rgba(0,0,0,.13);padding:14px 16px 16px;display:none}
-.dock.on{display:block}
-.live{display:flex;align-items:center;gap:10px;min-height:28px}
+.dock{position:fixed;left:20px;right:20px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:15;border-radius:24px;background:var(--bar);box-shadow:var(--shbar);padding:14px 16px 16px;display:none}
+.dock.on{display:block;animation:pop .3s cubic-bezier(.2,.8,.2,1)}
+.live{display:flex;align-items:center;gap:10px;min-height:30px}
+.live .orb{animation:breathe 2.4s ease-in-out infinite}
 .wave{display:flex;align-items:center;gap:3px;height:26px;flex:none}
-.wave i{width:4px;border-radius:2px;background:var(--blue);height:5px;transition:height .09s}
-.wave.me i{background:var(--indigo)}
-.live .st{font-size:13px;color:var(--sub);font-weight:600;white-space:nowrap}
-.live .pt{font-size:16px;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wave i{width:4px;border-radius:2px;background:var(--other);height:5px;transition:height .09s}
+.wave.me i{background:var(--you)}
+.live .st{font-size:14px;color:var(--ink);font-weight:700;white-space:nowrap}
+.live .pt{font-size:15.5px;color:var(--sub);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ctrls{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
-.cbtn{width:54px;height:54px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--text)}
+.cbtn{width:54px;height:54px;border-radius:50%;background:var(--warm);border:1px solid var(--hair);display:grid;place-items:center;color:var(--ink);flex:none}
+.cbtn:active{transform:scale(.94)}
 .cbtn svg{width:24px;height:24px}
-.cbtn.stop{color:var(--red)}
-.talk{flex:1;margin:0 14px;height:58px;border-radius:29px;background:var(--indigo);color:#fff;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;transition:.2s}
-.talk svg{width:22px;height:22px}
-.talk.active{background:var(--red);box-shadow:0 0 0 6px rgba(255,59,48,.18)}
-.talk{cursor:default;font-size:15px;background:var(--fill);color:var(--sub);height:54px}
-.msg.draft{opacity:.78}
-.msg.draft .tr{font-weight:500}
-.msg .cursor{display:inline-block;width:2px;height:1em;background:currentColor;margin-left:2px;vertical-align:-2px;animation:bl 1s infinite}
-.startwrap{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:15}
-.startwrap .btn{width:100%;height:58px;border-radius:29px;font-size:18px;box-shadow:0 10px 26px rgba(0,122,255,.35)}
-.startwrap .hint{text-align:center;color:var(--sub);font-size:13px;margin-bottom:10px}
+.cbtn.stop{background:var(--tang);border-color:var(--tang);color:#fff;box-shadow:var(--shp)}
+.talk{flex:1;margin:0 10px;font-size:14px;color:var(--sub);text-align:center;line-height:1.35}
+.startwrap{position:fixed;left:20px;right:20px;bottom:calc(94px + env(safe-area-inset-bottom));z-index:15}
+.startwrap .btn{width:100%}
+.startwrap .hint{text-align:center;color:var(--text);font-size:13.5px;line-height:1.4;margin:0 8px 12px}
 
 /* sheets */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim{position:fixed;inset:0;background:rgba(47,30,18,.42);z-index:40;opacity:0;pointer-events:none;transition:opacity .28s}
 .scrim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-height:88%;background:var(--bg);border-radius:30px 30px 0 0;z-index:41;transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
-.sheet.on{transform:none}
-.sheet .grab{width:38px;height:5px;border-radius:3px;background:#C7C7CC;margin:8px auto 0;flex:none}
-.sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px;flex:none}
-.sheet .sh h3{font-size:17px;font-weight:600;flex:1;text-align:center}
-.sheet .sh .x{width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--sub);display:grid;place-items:center;font-size:17px}
-.sheet .sh .sp{width:32px}
-.sheet .sb{overflow-y:auto;padding:6px 16px 26px}
-.search{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:12px;padding:0 10px;height:38px;margin:4px 0 10px}
-.search input{border:0;background:none;outline:none;font:inherit;font-size:16px;flex:1}
-.check{color:var(--blue);font-weight:700}
-.tag{font-size:11px;border-radius:5px;padding:1px 5px;background:var(--fill);color:var(--sub);margin-left:6px;vertical-align:2px}
-.seg{display:flex;background:var(--fill);border-radius:10px;padding:2px;margin:4px 0}
-.seg button{flex:1;height:30px;border-radius:8px;font-size:14px;font-weight:500}
-.seg button.on{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.1)}
-.info{text-align:center;padding:10px 6px 4px}
-.info .big{width:72px;height:72px;border-radius:20px;margin:0 auto 12px;display:grid;place-items:center;color:#fff}
-.info .big svg{width:40px;height:40px}
-.info h2{font-size:22px;margin-bottom:8px}
-.info p{color:var(--sub);font-size:15px;line-height:1.55;margin-bottom:16px;text-align:left}
-.steps{counter-reset:s;text-align:left;margin:0 0 18px}
-.steps li{list-style:none;counter-increment:s;position:relative;padding:0 0 12px 36px;font-size:15px;line-height:1.5}
-.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:88%;background:linear-gradient(0deg,var(--floor),transparent 110px),var(--bg);border-radius:28px 28px 0 0;z-index:41;transform:translateY(105%);visibility:hidden;transition:transform .38s cubic-bezier(.2,.9,.25,1),visibility 0s .38s;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);will-change:transform}
+.sheet.on{transform:none;visibility:visible;transition:transform .38s cubic-bezier(.2,.9,.25,1)}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:10px auto 0;flex:none}
+.sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:10px 20px 8px;flex:none}
+.sheet .sh h3{font:700 20px/1.2 var(--round);color:var(--ink);flex:1;text-align:left}
+.sheet .sh .x{width:40px;height:40px;border-radius:50%;background:var(--glass);border:1px solid var(--hair);color:var(--ink);display:grid;place-items:center;font-size:15px}
+.sheet .sh .sp{display:none}
+.sheet .sb{overflow-y:auto;padding:6px 20px 30px}
+.sheet .group-h{font-size:17px;margin:24px 4px 10px}
+.search{display:flex;align-items:center;gap:9px;background:var(--card);border:1.5px solid var(--line);border-radius:99px;padding:0 18px;height:52px;margin:4px 0 14px;color:var(--ter)}
+.search:focus-within{border-color:var(--tang)}
+.search input{border:0;background:none;outline:none;font:inherit;font-size:17px;flex:1;min-width:0;color:var(--ink)}
+.search input::placeholder{color:var(--ter)}
+.check{color:var(--tang);font-weight:700;font-size:18px}
+.tag{font-size:11.5px;border-radius:99px;padding:2px 8px;background:var(--warm);color:var(--sub);margin-left:7px;vertical-align:1px}
+.seg{display:flex;gap:8px;margin:4px 0}
+.seg button{flex:1 1 auto;white-space:nowrap;min-height:44px;padding:4px 6px;border-radius:99px;font-size:15px;font-weight:500;color:var(--text);background:var(--card);border:1.5px solid var(--hair);transition:border-color .2s,color .2s}
+.seg button.on{border-color:var(--tang);color:var(--ink);font-weight:700;background:var(--tint)}
+.info{padding:6px 4px 4px}
+.info .big{width:64px;height:64px;border-radius:20px;margin:0 0 16px;display:grid;place-items:center;color:var(--tintink);background:var(--tint)}
+.info .big svg{width:34px;height:34px}
+.info h2{font:700 24px/1.2 var(--round);letter-spacing:-.3px;color:var(--ink);margin-bottom:10px}
+.info p{color:var(--text);font-size:16px;line-height:1.55;margin-bottom:16px}
+.steps{counter-reset:s;margin:0 0 18px}
+.steps li{list-style:none;counter-increment:s;position:relative;padding:1px 0 14px 38px;font-size:15.5px;line-height:1.5}
+.steps li b{color:var(--ink)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--tint);color:var(--tintink);font-size:13.5px;font-weight:700;display:grid;place-items:center}
 
 /* face to face */
-.f2f{position:fixed;inset:0;z-index:30;background:#000;display:none;flex-direction:column}
-.f2f.on{display:flex}
-.half{flex:1;display:flex;flex-direction:column;padding:22px 22px;position:relative;color:#fff}
-.half.top{transform:rotate(180deg);background:linear-gradient(160deg,#1C1C1E,#2C2C2E)}
-.half.bot{background:linear-gradient(160deg,#0A84FF,#5E5CE6)}
-.half .hl{font-size:13px;opacity:.7;font-weight:600;letter-spacing:.3px}
-.half .ht{font-size:30px;line-height:1.3;font-weight:700;margin-top:12px;flex:1;overflow:auto;word-break:break-word}
-.half .hs{font-size:15px;opacity:.6;margin-top:8px;max-height:3.2em;overflow:hidden}
-.half .hb{display:flex;align-items:center;gap:10px;margin-top:14px}
-.half .mic{height:48px;border-radius:24px;padding:0 20px;background:rgba(255,255,255,.18);color:#fff;font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px}
-.half .mic svg{width:20px;height:20px}
-.half .mic.active{background:#FF453A}
-.f2f .close{position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:44px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.f2f{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column}
+.f2f.on{display:flex;animation:fade .28s cubic-bezier(.2,.8,.2,1)}
+.half{flex:1;min-height:0;display:flex;flex-direction:column;padding:26px 24px;position:relative;color:var(--ink)}
+.half.top{transform:rotate(180deg);background:var(--bg)}
+.half.bot{background:linear-gradient(180deg,var(--peach),var(--floor));border-radius:28px 28px 0 0}
+.half .hl{font-size:15px;color:var(--ink);font-weight:700;display:flex;align-items:center;gap:8px}
+.half .hl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--other)}
+.half.bot .hl::before{background:var(--you)}
+.half .ht{font:700 31px/1.3 var(--round);letter-spacing:-.4px;margin-top:14px;flex:1;overflow:auto;word-break:break-word;padding-right:36px}
+.half .hs{font-size:15.5px;color:var(--text);opacity:.8;margin-top:8px;max-height:3.2em;overflow:hidden}
+.f2f .close{position:absolute;right:20px;top:50%;transform:translateY(-50%);z-index:2;width:48px;height:48px;border-radius:50%;background:var(--card);color:var(--ink);display:grid;place-items:center;border:1px solid var(--hair);box-shadow:var(--shbar)}
 .f2f .close svg{width:20px;height:20px}
 
-.toast{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translate(-50%,-140%);background:rgba(30,30,32,.92);color:#fff;padding:11px 18px;border-radius:22px;font-size:14px;z-index:60;transition:transform .35s cubic-bezier(.2,1.2,.4,1);max-width:88%;text-align:center;line-height:1.4}
-.toast.on{transform:translate(-50%,0)}
-.banner{background:#FFF4E5;color:#8A5300;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.45;margin-top:12px;display:flex;gap:10px;align-items:center}
-.banner button{color:var(--blue);font-weight:600;white-space:nowrap}
+.toast{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translate(-50%,-180%);background:#3A2E26;color:#FBF6EF;padding:13px 20px;border-radius:24px;font-size:14.5px;z-index:60;transition:transform .35s cubic-bezier(.2,1,.4,1),visibility 0s .35s;max-width:88%;width:max-content;text-align:center;line-height:1.4;box-shadow:0 8px 24px rgba(80,45,20,.25);visibility:hidden}
+.toast.on{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,1,.4,1)}
+.banner{background:var(--tint);color:var(--ink);border-radius:var(--r);padding:12px 12px 12px 16px;font-size:14.5px;line-height:1.45;margin-top:12px;display:flex;gap:12px;align-items:center}
+.banner button{height:40px;padding:0 16px;border-radius:99px;background:var(--card);color:var(--tintink);font-weight:700;white-space:nowrap}
 
-.batt3{display:flex;justify-content:center;gap:12px;margin-top:16px}
-.bi{flex:1;max-width:104px;background:var(--bg);border-radius:16px;padding:10px 6px 9px;display:flex;flex-direction:column;align-items:center;gap:6px}
-.bi .bl{font-size:12px;color:var(--sub)}
-.bi .bv{font-size:17px;font-weight:700;display:flex;align-items:center;gap:3px}
-.bi .bv svg{width:13px;height:13px;color:var(--green)}
-.bbar{width:46px;height:8px;border-radius:4px;background:#E3E3E8;overflow:hidden}
-.bbar i{display:block;height:100%;border-radius:4px}
-.anc button.on .c{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(0,122,255,.3)}
-.anc button.on{color:var(--blue);font-weight:600}
-.anc button:disabled{opacity:.45}
-.levels{display:flex;gap:6px;padding:0 14px 14px}
-.levels button{flex:1;height:34px;border-radius:17px;background:var(--fill);font-size:14px;font-weight:500}
-.levels button.on{background:rgba(0,122,255,.13);color:var(--blue);font-weight:600}
-.autocard{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:var(--r);padding:12px 16px;margin-top:12px}
-.autocard .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;flex:none}
-.autocard .ic svg{width:20px;height:20px}
-.autocard .lbl{flex:1;font-size:17px}
-.autocard small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
-.fxgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fx{background:var(--card);border-radius:var(--r);padding:14px 13px 13px;text-align:left;display:flex;flex-direction:column;gap:3px;position:relative;border:2px solid transparent;transition:.2s}
-.fx:active{transform:scale(.98)}
-.fx .fi{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;margin-bottom:6px}
-.fx .fi svg{width:22px;height:22px}
-.fx b{font-size:15px;line-height:1.25}
-.fx small{font-size:12px;color:var(--sub);line-height:1.35}
-.fx .ck{position:absolute;right:10px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-style:normal;font-size:13px;font-weight:700;display:none;place-items:center}
-.fx.on{border-color:var(--blue);background:linear-gradient(180deg,rgba(0,122,255,.07),var(--card) 60%)}
-.fx.on .ck{display:grid}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{background:var(--card);border-radius:var(--r);padding:16px 14px;text-align:left;display:flex;flex-direction:column;gap:4px}
-.tile:active{transform:scale(.98)}
-.tile .ti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;margin-bottom:6px}
-.tile .ti svg{width:22px;height:22px}
-.tile b{font-size:17px}
-.tile small{font-size:12.5px;color:var(--sub);line-height:1.35}
+.batt3{display:flex;justify-content:center;gap:10px;margin-top:18px}
+.bi{flex:1;max-width:112px;background:var(--warm);border:1px solid var(--hair);border-radius:16px;padding:11px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bi .bl{font-size:12.5px;font-weight:500;color:var(--sub)}
+.bi .bv{font-size:18px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:3px}
+.bi .bv svg{width:13px;height:13px;color:var(--tang)}
+.bbar{width:52px;height:6px;border-radius:3px;background:var(--hair);overflow:hidden}
+.bbar i{display:block;height:100%;border-radius:3px}
+.fxgrid,.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fx,.tile{background:var(--card);border:1.5px solid var(--hair);border-radius:var(--r);padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;position:relative;box-shadow:var(--sh)}
+.fx:active,.tile:active{transform:scale(.97);opacity:.85}
+.fi,.ti{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--tintink);background:var(--tint);margin-bottom:8px}
+.fi svg,.ti svg{width:24px;height:24px}
+.fx b{font-size:15.5px;font-weight:700;line-height:1.3;color:var(--ink)}
+.tile b{font-size:17px;font-weight:700;color:var(--ink)}
+.fx small,.tile small{font-size:13px;color:var(--sub);line-height:1.4}
+.fx .ck{position:absolute;right:12px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--tang);color:#fff;font-style:normal;font-size:13px;font-weight:700;display:grid;place-items:center;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.fx.on{border-color:var(--tang)}
+.fx.on .ck{transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="horizon" id="horizon"><i></i><i></i></div>
+<div class="veil" id="veil"></div>
 
 <!-- ========== 耳机 ========== -->
 <section class="page on" id="pg-buds">
@@ -254,22 +292,22 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 
   <div class="group-h">音效</div>
   <div class="fxgrid" id="fxgrid">
-    <button class="fx" data-fx="spatial"><span class="fi" style="background:linear-gradient(135deg,#5E5CE6,#BF5AF2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg></span><b>超清AUDIO 全景声</b><small>无损全面升级，沉浸式空间环绕音感</small><i class="ck">✓</i></button>
-    <button class="fx" data-fx="studio"><span class="fi" style="background:linear-gradient(135deg,#FF9F0A,#FF375F)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b>超清录音室音质</b><small>还原录音室音质，更通透纯净</small><i class="ck">✓</i></button>
-    <button class="fx" data-fx="lossless"><span class="fi" style="background:linear-gradient(135deg,#FFD60A,#FF9F0A)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 12h2.5M5.5 8v8M8.5 5v14M11.5 9v6M14.5 6.5v11M17.5 9.5v5M20.5 11v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b>超清AUDIO 无损音质</b><small>真无损，原汁原味</small><i class="ck">✓</i></button>
-    <button class="fx" data-fx="smart"><span class="fi" style="background:linear-gradient(135deg,#30D158,#0A84FF)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.1L19 9l-5.1 1.9L12 16l-1.9-5.1L5 9l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9zM5.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8L3 17.5l1.8-.7z"/></svg></span><b>超清智能音效</b><small id="smartSub">跟随曲风智能适配</small><i class="ck">✓</i></button>
+    <button class="fx" data-fx="spatial"><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg></span><b>超清AUDIO 全景声</b><small>无损全面升级，沉浸式空间环绕音感</small><i class="ck">✓</i></button>
+    <button class="fx" data-fx="studio"><span class="fi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b>超清录音室音质</b><small>还原录音室音质，更通透纯净</small><i class="ck">✓</i></button>
+    <button class="fx" data-fx="lossless"><span class="fi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 12h2.5M5.5 8v8M8.5 5v14M11.5 9v6M14.5 6.5v11M17.5 9.5v5M20.5 11v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b>超清AUDIO 无损音质</b><small>真无损，原汁原味</small><i class="ck">✓</i></button>
+    <button class="fx" data-fx="smart"><span class="fi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.1L19 9l-5.1 1.9L12 16l-1.9-5.1L5 9l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9zM5.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8L3 17.5l1.8-.7z"/></svg></span><b>超清智能音效</b><small id="smartSub">跟随曲风智能适配</small><i class="ck">✓</i></button>
   </div>
   <div class="foot" id="fxFoot">对手机播放的音乐、视频生效。再点一次已选的音效可关闭。</div>
 
   <div class="group-h">翻译</div>
   <div class="tiles">
-    <button class="tile" id="goLive"><span class="ti" style="background:linear-gradient(135deg,#0A84FF,#5E5CE6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M10 5c-.6 3.5-3 6-6 7.5M6 8.5c1.2 1.8 3 3.2 5 4"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg></span><b>同声传译</b><small>戴上耳机，双方随便说，自动翻译</small></button>
-    <button class="tile" id="goF2F"><span class="ti" style="background:linear-gradient(135deg,#FF9F0A,#FF375F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 6v12"/><path d="M7 10.5h2M15 13.5h2"/></svg></span><b>面对面翻译</b><small>手机分上下两半，各看各的语言</small></button>
+    <button class="tile" id="goLive"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M10 5c-.6 3.5-3 6-6 7.5M6 8.5c1.2 1.8 3 3.2 5 4"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg></span><b>同声传译</b><small>戴上耳机，双方随便说，自动翻译</small></button>
+    <button class="tile" id="goF2F"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 6v12"/><path d="M7 10.5h2M15 13.5h2"/></svg></span><b>面对面翻译</b><small>手机分上下两半，各看各的语言</small></button>
   </div>
 
   <div class="group" style="margin-top:10px">
     <label class="row static">
-      <span class="ic" style="background:linear-gradient(135deg,#34C759,#30B0C7)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3a4 4 0 0 1 4 4v1.5l-.8 10.3a1.7 1.7 0 0 1-1.7 1.6h-.1a1.7 1.7 0 0 1-1.7-1.6L6.2 11A4 4 0 0 1 7 3z"/><path d="M15 6.5a5 5 0 0 1 0 7M18 4a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3a4 4 0 0 1 4 4v1.5l-.8 10.3a1.7 1.7 0 0 1-1.7 1.6h-.1a1.7 1.7 0 0 1-1.7-1.6L6.2 11A4 4 0 0 1 7 3z"/><path d="M15 6.5a5 5 0 0 1 0 7M18 4a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
       <span class="lbl">自动翻译<small>戴上耳机就自动听，听到外语就翻译到耳机里</small></span>
       <span class="sw"><input type="checkbox" data-auto><i></i></span>
     </label>
@@ -277,7 +315,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 
   <div class="group" style="margin-top:10px">
     <button class="row" id="movieRow">
-      <span class="ic" style="background:linear-gradient(135deg,#FF375F,#FF9F0A)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm6 3.5v7l6-3.5z"/></svg></span>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm6 3.5v7l6-3.5z"/></svg></span>
       <span class="lbl">视频同传<small id="movieSub2">看美剧、电影时，耳机里同步听中文、屏幕上出中文字幕</small></span><span class="chev">›</span>
     </button>
   </div>
@@ -285,20 +323,20 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
   <div class="group-h">更多功能</div>
   <div class="group">
     <label class="row static" id="gameRow" style="display:none">
-      <span class="ic" style="background:#FF2D55"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 4a2.6 2.6 0 0 1-4.5 1.2L14.4 16H9.6l-2.2 2.2A2.6 2.6 0 0 1 2.9 17l-.8-4A5 5 0 0 1 7 7zm1 3v1.5H6.5v1.5H8v1.5h1.5V13H11v-1.5H9.5V10zm8 .5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></span>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 4a2.6 2.6 0 0 1-4.5 1.2L14.4 16H9.6l-2.2 2.2A2.6 2.6 0 0 1 2.9 17l-.8-4A5 5 0 0 1 7 7zm1 3v1.5H6.5v1.5H8v1.5h1.5V13H11v-1.5H9.5V10zm8 .5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></span>
       <span class="lbl">游戏模式<small>降低声音延迟，打游戏声画同步</small></span>
       <span class="sw"><input type="checkbox" id="gameSw"><i></i></span>
     </label>
     <button class="row" id="voiceRow">
-      <span class="ic" style="background:linear-gradient(135deg,#0A84FF,#BF5AF2)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
       <span class="lbl">语音控制<span class="badge">新</span><small>长按耳机说「下一首」「暂停」「降噪」…</small></span><span class="chev">›</span>
     </button>
     <button class="row" id="findBtn">
-      <span class="ic" style="background:var(--green)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span>
       <span class="lbl">查找耳机<small id="findSub">让耳机发出提示音</small></span><span class="chev">›</span>
     </button>
     <button class="row" id="dualRow">
-      <span class="ic" style="background:#5AC8FA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="9" height="14" rx="2"/><rect x="13" y="8" width="9" height="11" rx="2"/></svg></span>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="9" height="14" rx="2"/><rect x="13" y="8" width="9" height="11" rx="2"/></svg></span>
       <span class="lbl">双设备连接<small>耳机可同时连两台设备，在系统耳机页设置</small></span><span class="chev">›</span>
     </button>
   </div>
@@ -326,26 +364,26 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 <!-- ========== 翻译 ========== -->
 <section class="page" id="pg-tr">
   <div class="tbar">
-    <div class="large">实时翻译</div>
+    <div class="large">实时<em>翻译</em></div>
     <div class="tbtns">
       <button class="round" id="f2fBtn" title="面对面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 6v12"/><path d="M7 10.5h2M15 13.5h2"/></svg></button>
       <button class="round" id="setBtn" title="设置"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     </div>
   </div>
   <div class="langs">
-    <button class="lrow" data-pick="them"><span class="who">对方说</span><span class="ln" id="lnThem"></span><span class="chev" style="color:#C4C4C7">›</span></button>
-    <button class="lrow" data-pick="me"><span class="who">我说</span><span class="ln" id="lnMe"></span><span class="chev" style="color:#C4C4C7">›</span></button>
+    <button class="lrow" data-pick="them"><span class="who">对方说</span><span class="ln" id="lnThem"></span><span class="chev">›</span></button>
+    <button class="lrow" data-pick="me"><span class="who">我说</span><span class="ln" id="lnMe"></span><span class="chev">›</span></button>
     <button class="swap" id="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5"/></svg></button>
   </div>
   <label class="autocard">
-    <span class="ic" style="background:linear-gradient(135deg,#34C759,#30B0C7)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3a4 4 0 0 1 4 4v1.5l-.8 10.3a1.7 1.7 0 0 1-1.7 1.6h-.1a1.7 1.7 0 0 1-1.7-1.6L6.2 11A4 4 0 0 1 7 3z"/><path d="M15 6.5a5 5 0 0 1 0 7M18 4a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+    <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3a4 4 0 0 1 4 4v1.5l-.8 10.3a1.7 1.7 0 0 1-1.7 1.6h-.1a1.7 1.7 0 0 1-1.7-1.6L6.2 11A4 4 0 0 1 7 3z"/><path d="M15 6.5a5 5 0 0 1 0 7M18 4a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
     <span class="lbl"><b>自动翻译</b><small>不用打开，戴上耳机就自动开始 · <span id="autoSt">关闭</span></small></span>
     <span class="sw"><input type="checkbox" data-auto><i></i></span>
   </label>
   <button class="autocard" id="movieCard" style="width:100%;text-align:left;margin-top:10px">
-    <span class="ic" style="background:linear-gradient(135deg,#FF375F,#FF9F0A)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm6 3.5v7l6-3.5z"/></svg></span>
+    <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm6 3.5v7l6-3.5z"/></svg></span>
     <span class="lbl"><b>视频同传</b><small id="movieSub">手机看美剧、电影，耳机里同步听中文</small></span>
-    <span class="chev" style="color:#C4C4C7;font-size:20px">›</span>
+    <span class="chev">›</span>
   </button>
   <div class="feed" id="feed"></div>
 </section>
@@ -356,7 +394,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 </div>
 
 <div class="dock" id="dock">
-  <div class="live"><div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div><span class="st" id="liveSt"></span><span class="pt" id="livePt"></span></div>
+  <div class="live"><span class="orb s"></span><div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div><span class="st" id="liveSt"></span><span class="pt" id="livePt"></span></div>
   <div class="ctrls">
     <button class="cbtn stop" id="stopBtn" title="停止"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg></button>
     <div class="talk" id="talkBtn"><span id="talkTxt">自动识别双方</span></div>
@@ -467,22 +505,22 @@ const ICON_SPK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9h4l5-4
 /* ================= tabs ================= */
 let tab='buds';
 function setTab(t){tab=t;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='pg-'+t));
-  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));renderDock()}
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#horizon').classList.toggle('tall',t==='tr');$('#veil').classList.toggle('tr',t==='tr');renderDock()}
 document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 
 /* ================= earbuds page ================= */
 let dev={perm:true,mic:true,bt:true,devices:[]};
 const BUDS_SVG=`<svg class="buds" viewBox="0 0 230 170">
- <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#DADDE3"/></linearGradient>
- <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAFAFC"/><stop offset="1" stop-color="#E1E3E8"/></linearGradient></defs>
- <g transform="translate(46 18) rotate(6 22 26)"><ellipse cx="22" cy="26" rx="26" ry="24" fill="url(#g1)"/><ellipse cx="13" cy="24" rx="9" ry="8" fill="#C9CDD6"/><circle cx="12" cy="24" r="4" fill="#9AA0AC"/><rect x="28" y="30" width="17" height="98" rx="8.5" fill="url(#g2)"/><rect x="31" y="112" width="11" height="12" rx="5" fill="#D3D6DD"/></g>
- <g transform="translate(184 18) scale(-1 1) rotate(6 22 26)"><ellipse cx="22" cy="26" rx="26" ry="24" fill="url(#g1)"/><ellipse cx="13" cy="24" rx="9" ry="8" fill="#C9CDD6"/><circle cx="12" cy="24" r="4" fill="#9AA0AC"/><rect x="28" y="30" width="17" height="98" rx="8.5" fill="url(#g2)"/><rect x="31" y="112" width="11" height="12" rx="5" fill="#D3D6DD"/></g>
+ <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#EBDDCD"/></linearGradient>
+ <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDFA"/><stop offset="1" stop-color="#EDE0D1"/></linearGradient></defs>
+ <g transform="translate(46 18) rotate(6 22 26)"><ellipse cx="22" cy="26" rx="26" ry="24" fill="url(#g1)"/><ellipse cx="13" cy="24" rx="9" ry="8" fill="#D9C8B6"/><circle cx="12" cy="24" r="4" fill="#A08D7B"/><rect x="28" y="30" width="17" height="98" rx="8.5" fill="url(#g2)"/><rect x="31" y="112" width="11" height="12" rx="5" fill="#DCCCBB"/></g>
+ <g transform="translate(184 18) scale(-1 1) rotate(6 22 26)"><ellipse cx="22" cy="26" rx="26" ry="24" fill="url(#g1)"/><ellipse cx="13" cy="24" rx="9" ry="8" fill="#D9C8B6"/><circle cx="12" cy="24" r="4" fill="#A08D7B"/><rect x="28" y="30" width="17" height="98" rx="8.5" fill="url(#g2)"/><rect x="31" y="112" width="11" height="12" rx="5" fill="#DCCCBB"/></g>
 </svg>`;
 let buds={status:'idle'};
 const MOVIE_ICON='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm6 3.5v7l6-3.5z"/></svg>';
 const BOLT='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
 function battItem(label,v,ch){
-  const col=v<0?'#C7C7CC':v<=20?'var(--red)':v<=40?'var(--orange)':'var(--green)';
+  const col=v<0?'var(--ter)':v<=20?'var(--red)':v<=40?'var(--amber)':'var(--tang)';
   return `<div class="bi"><span class="bl">${label}</span><span class="bv">${ch?BOLT:''}${v<0?'—':v+'%'}</span><span class="bbar"><i style="width:${v<0?0:v}%;background:${col}"></i></span></div>`}
 function renderBuds(){
   const d=dev.devices[0];
@@ -528,7 +566,7 @@ try{buds=JSON.parse(A.buds());if(buds.game===null)delete buds.game}catch(e){}
 
 function setNoise(mode){
   if(buds.status!=='ok'){
-    openSheet('噪声控制',`<div class="info"><div class="big" style="background:linear-gradient(135deg,#0A84FF,#5E5CE6)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></div>
+    openSheet('噪声控制',`<div class="info"><div class="big"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></div>
      <h2>暂时连不上耳机控制</h2><p>可能是手机自带的耳机页正在使用耳机的控制通道。可以先在系统耳机页切换，或者点「重试」。</p></div>
      <button class="btn wide" id="ancGo">打开系统耳机页</button><div style="height:10px"></div><button class="btn gray wide" id="ancRe">重试连接</button>`);
     $('#ancGo').onclick=()=>{closeSheet();A.openBluetooth()};$('#ancRe').onclick=()=>{closeSheet();A.budsReconnect()};return false}
@@ -541,7 +579,7 @@ $('#gameSw').onchange=e=>{if(!A.budsGame(e.target.checked)){e.target.checked=!e.
 $('#dualRow').onclick=()=>A.openBluetooth();
 $('#voiceRow').onclick=()=>{
   const cmds=[['播放','下一首 · 上一首 · 暂停 · 继续播放'],['音量','大声点 · 小声点'],['耳机','打开降噪 · 通透模式 · 关闭降噪 · 还剩多少电'],['翻译','开始翻译 · 停止翻译'],['音效','全景声 · 录音室 · 智能音效 · 关闭音效'],['其他','现在几点了']];
-  openSheet('语音控制',`<div class="info" style="padding-top:0"><div class="big" style="background:linear-gradient(135deg,#0A84FF,#BF5AF2)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+  openSheet('语音控制',`<div class="info" style="padding-top:0"><div class="big"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
    <h2>长按耳机，说出指令</h2><p>像 AirPods 的 Siri：长按耳机，听到「叮」后对着耳机麦克风说话，说完音乐马上接着放。</p></div>
    <div class="group">${cmds.map(([k,v])=>`<div class="row static noicon"><span class="lbl" style="flex:none;width:44px;color:var(--sub);font-size:15px">${k}</span><span class="lbl" style="font-size:15px">${v}</span></div>`).join('')}</div>
    <div class="group-h">第一次设置</div>
@@ -587,7 +625,7 @@ let findCtx=null;
 $('#findBtn').onclick=()=>{
   if(buds.finding){A.budsFind(false);return}
   if(findCtx){stopFind();return}
-  openSheet('查找耳机',`<div class="info"><div class="big" style="background:var(--green)">${ICON_SPK.replace('<svg','<svg style="color:#fff"')}</div><h2>让耳机响起来</h2><p>耳机会发出较大的提示音。如果耳机还戴在耳朵上，请先取下。</p></div><button class="btn wide" id="findGo">播放声音</button>`);
+  openSheet('查找耳机',`<div class="info"><div class="big">${ICON_SPK}</div><h2>让耳机响起来</h2><p>耳机会发出较大的提示音。如果耳机还戴在耳朵上，请先取下。</p></div><button class="btn wide" id="findGo">播放声音</button>`);
   $('#findGo').onclick=()=>{closeSheet();if(buds.status==='ok'&&A.budsFind(true))return;startFind()};
 };
 function startFind(){
@@ -607,7 +645,7 @@ function checkAsr(){try{asrState=A.asrStatus()}catch(e){asrState='none'}
   $('#asrVal').textContent='在线 · 自动分辨双方';$('#asrVal').style.color=''}
 $('#asrRow').onclick=()=>toast('用在线语音识别，不需要安装 Google App；要联网',3500);
 function showAsrHelp(){
-  openSheet('需要语音识别',`<div class="info"><div class="big" style="background:var(--orange)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+  openSheet('需要语音识别',`<div class="info"><div class="big"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
    <h2>手机没有语音识别服务</h2><p>听懂说话要用手机的语音识别。一加手机装上 Google App 就有：</p>
    <ol class="steps"><li>在 Play 商店安装或更新 <b>Google</b> App</li><li>再安装 <b>Speech Recognition &amp; Synthesis from Google</b>（语音服务）</li><li>回到这里重新打开 App</li></ol></div>
    <button class="btn wide" id="getG">安装 Google App</button><div style="height:10px"></div><button class="btn gray wide" id="getS">安装 Google 语音服务</button>`);
@@ -634,11 +672,11 @@ function onCfg(k){
 }
 $('#setBtn').onclick=()=>{
   const ICON_MIC='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a3.5 3.5 0 0 1 3.5 3.5v6a3.5 3.5 0 0 1-7 0v-6A3.5 3.5 0 0 1 12 2z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  const sw=(k,t,s,c,ic)=>`<label class="row static"><span class="ic" style="background:${c}">${ic||ICON_SPK}</span><span class="lbl">${t}${s?`<small>${s}</small>`:''}</span><span class="sw"><input type="checkbox" data-cfg="${k}"><i></i></span></label>`;
+  const sw=(k,t,s,ic)=>`<label class="row static"><span class="ic">${ic||ICON_SPK}</span><span class="lbl">${t}${s?`<small>${s}</small>`:''}</span><span class="sw"><input type="checkbox" data-cfg="${k}"><i></i></span></label>`;
   openSheet('翻译设置',`
    <div class="group-h" style="margin-top:6px">朗读</div><div class="group">
-    ${sw('spkThem','翻译读到耳机里','对方说的话翻译后在耳机里读出来','var(--blue)')}
-    ${sw('spkMe','我的话用手机外放','你说的话翻译后用手机喇叭读给对方（读的时候暂停收音，免得听到自己）','var(--indigo)')}
+    ${sw('spkThem','翻译读到耳机里','对方说的话翻译后在耳机里读出来')}
+    ${sw('spkMe','我的话用手机外放','你说的话翻译后用手机喇叭读给对方（读的时候暂停收音，免得听到自己）')}
    </div>
    <div class="group-h">翻译时耳机模式</div><div class="seg" id="trnSeg">${[['anc','降噪'],['transparency','通透'],['keep','不变']].map(([v,t])=>`<button data-n="${v}" class="${cfg.trNoise===v?'on':''}">${t}</button>`).join('')}</div>
    <div class="foot" style="margin-bottom:4px">降噪：像 AirPods 一样压低对方原声，只听翻译。通透：原声和翻译都能听到。结束后自动恢复原来的模式。</div>
@@ -662,7 +700,7 @@ function pickLang(who){
   const draw=q=>LANGS.filter(x=>!q||(x.n+x.o+x.c).toLowerCase().includes(q.toLowerCase())).map(x=>{
     let has=true;try{has=A.ttsHas(x.tts)}catch(e){}
     return `<button class="row noicon" data-l="${x.c}"><span class="lbl">${esc(x.n)}<small>${esc(x.o)}${has?'':'<span class="tag">在线朗读</span>'}</small></span>${x.c===cur?'<span class="check">✓</span>':''}</button>`}).join('');
-  openSheet(who==='them'?'对方说的语言':'我说的语言',`<div class="search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#8E8E93" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="lq" placeholder="搜索语言"></div><div class="group" id="ll">${draw('')}</div>`);
+  openSheet(who==='them'?'对方说的语言':'我说的语言',`<div class="search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="lq" placeholder="搜索语言"></div><div class="group" id="ll">${draw('')}</div>`);
   const bind=()=>$('#ll').querySelectorAll('[data-l]').forEach(r=>r.onclick=()=>{
     const v=r.dataset.l,other=who==='them'?'me':'them';if(cfg[other]===v)cfg[other]=cfg[who];cfg[who]=v;saveCfg();renderLangs();renderStartHint();closeSheet();pushConfig()});
   bind();$('#lq').oninput=e=>{$('#ll').innerHTML=draw(e.target.value);bind()};
@@ -721,7 +759,7 @@ function renderStartHint(){
 function renderDock(){
   const onTr=tab==='tr';
   $('#startWrap').style.display=onTr&&!S.running?'block':'none';
-  $('#dock').classList.toggle('on',onTr&&S.running);
+  $('#dock').classList.toggle('on',onTr&&S.running);$('#veil').classList.toggle('on',onTr&&(S.running||hist.length>0));
   const who=S.draft&&S.draft.who;
   $('#wave').classList.toggle('me',who==='me');
   $('#liveSt').textContent=!S.running?'':S.muted?'正在朗读…':who==='me'?'你在说':who==='them'?'对方在说':'正在听';
@@ -776,7 +814,7 @@ function setAuto(on){
     pushConfig();
     if(!A.live('auto_on')){renderAuto();return}
     S.auto=true;renderAuto();
-    if(!A.batteryOk())openSheet('保持自动翻译',`<div class="info"><div class="big" style="background:var(--green)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4h10v3h2v14H5V7h2zm3 6v4H8l4 5v-4h2z"/></svg></div>
+    if(!A.batteryOk())openSheet('保持自动翻译',`<div class="info"><div class="big"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4h10v3h2v14H5V7h2zm3 6v4H8l4 5v-4h2z"/></svg></div>
       <h2>允许在后台运行</h2><p>自动翻译要在后台一直等你戴上耳机。一加手机会自动关掉后台 App，请点下面按钮，选「允许」。</p>
       <p>开着时通知栏会一直有一条「自动翻译」，点「关闭」就停。只有听到有人说话时才会联网识别。</p></div>
       <button class="btn wide" id="batGo">允许后台运行</button>`),$('#batGo').onclick=()=>{closeSheet();A.askBattery()};
@@ -785,7 +823,7 @@ function setAuto(on){
 }
 
 function draftHTML(){const d=S.draft;if(!d)return'';
-  return `<div class="msg draft ${d.who==='me'?'me':''}" id="draft"><div class="meta">${d.who==='me'?'我':'对方'} · 正在说…</div><div class="tr">${d.tr?esc(d.tr):'<div class="typing"><i></i><i></i><i></i></div>'}</div><div class="src">${esc(d.src)}<span class="cursor"></span></div></div>`}
+  return `<div class="msg draft ${d.who==='me'?'me':''}" id="draft"><div class="meta"><b>${d.who==='me'?'我':'对方'}</b>正在说…</div><div class="tr">${d.tr?esc(d.tr):'<div class="typing"><i></i><i></i><i></i></div>'}</div><div class="src">${esc(d.src)}<span class="cursor"></span></div></div>`}
 function renderDraft(){const el=$('#draft');if(el&&S.draft&&el.classList.contains('me')===(S.draft.who==='me')){el.outerHTML=draftHTML();const p=$('#pg-tr');p.scrollTop=p.scrollHeight}else renderFeed(true)}
 function sayEntry(e){A.speak(e.id+'#'+now(),e.tr,L(e.to).tts,e.who==='me'?'speaker':'ear',cfg.rate)}
 window.onSpeak=()=>{};
@@ -807,16 +845,20 @@ function replay(id){const e=hist.find(x=>x.id===id);if(!e||!e.tr)return;
 async function retry(id){const e=hist.find(x=>x.id===id);if(!e)return;e.st='busy';renderFeed();try{e.tr=await translate(e.src,e.from,e.to);e.st='ok'}catch(err){e.st='fail'}saveHist();renderFeed();updateF2F()}
 
 function draftHTML(){const d=S.draft;if(!d)return'';
-  return `<div class="msg draft ${d.who==='me'?'me':''}" id="draft"><div class="meta">${d.who==='me'?'我':'对方'} · 正在说…</div><div class="tr">${d.tr?esc(d.tr):'<div class="typing"><i></i><i></i><i></i></div>'}</div><div class="src">${esc(d.src)}<span class="cursor"></span></div></div>`}
+  return `<div class="msg draft ${d.who==='me'?'me':''}" id="draft"><div class="meta"><b>${d.who==='me'?'我':'对方'}</b>正在说…</div><div class="tr">${d.tr?esc(d.tr):'<div class="typing"><i></i><i></i><i></i></div>'}</div><div class="src">${esc(d.src)}<span class="cursor"></span></div></div>`}
 function renderDraft(){const el=$('#draft');if(el&&S.draft&&el.classList.contains('me')===(S.draft.who==='me')){el.outerHTML=draftHTML();const p=$('#pg-tr');p.scrollTop=p.scrollHeight}else renderFeed(true)}
+// a sentence slides in once, not every time the list is redrawn
+const seen=new Set(hist.map(e=>e.id));
+function fresh(id){if(seen.has(id))return'';seen.add(id);return' new'}
 function renderFeed(scroll){
+  $('#veil').classList.toggle('on',tab==='tr'&&(S.running||hist.length>0));
   const f=$('#feed');
-  if(!hist.length&&!S.draft){f.innerHTML=`<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M10 5c-.6 3.5-3 6-6 7.5M6 8.5c1.2 1.8 3 3.2 5 4"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg><br>点下面的按钮开始。<br>你和对方直接轮流说话，<br>App 会自动听出谁在说，边说边翻译。</div>`;return}
+  if(!hist.length&&!S.draft){f.innerHTML=`<div class="empty"><span class="orb dim"></span>点下面的按钮开始。<br>你和对方直接轮流说话，<br>App 会自动听出谁在说，边说边翻译。</div>`;return}
   const p=$('#pg-tr'),atBottom=p.scrollHeight-p.scrollTop-p.clientHeight<140;
   f.innerHTML=hist.slice(-80).map(e=>{
     const who=e.who==='me'?'我':'对方';
     const body=e.st==='busy'?(e.tr?`<div class="tr">${esc(e.tr)}</div>`:`<div class="typing"><i></i><i></i><i></i></div>`):e.st==='fail'?`<div class="fail" data-retry="${e.id}">翻译失败 · 点此重试</div>`:`<div class="tr">${esc(e.tr)}</div>`;
-    return `<div class="msg ${e.who==='me'?'me':''}"><div class="meta">${who} · ${esc(L(e.from).n)} → ${esc(L(e.to).n)}<button class="flip" data-flip="${e.id}">${e.who==='me'?'其实是对方':'其实是我'}</button>${e.st==='ok'?`<button class="play" data-play="${e.id}">${ICON_SPK}</button>`:''}</div>${body}<div class="src">${esc(e.src)}</div></div>`}).join('')+draftHTML();
+    return `<div class="msg ${e.who==='me'?'me':''}${fresh(e.id)}"><div class="meta"><b>${who}</b>${esc(L(e.from).n)} → ${esc(L(e.to).n)}<button class="flip" data-flip="${e.id}">${e.who==='me'?'其实是对方':'其实是我'}</button>${e.st==='ok'?`<button class="play" data-play="${e.id}">${ICON_SPK}</button>`:''}</div>${body}<div class="src">${esc(e.src)}</div></div>`}).join('')+draftHTML();
   f.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>replay(b.dataset.play));
   f.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>retry(b.dataset.retry));
   f.querySelectorAll('[data-flip]').forEach(b=>b.onclick=()=>flip(b.dataset.flip));
@@ -843,7 +885,7 @@ function openMovie(){
   if(movie.on){A.movieStop();movie.on=false;renderMovie();toast('视频同传已停止');return}
   const draw=()=>{
     const fl=L(mcfg.from);
-    openSheet('视频同传',`<div class="info" style="padding-top:0"><div class="big" style="background:linear-gradient(135deg,#FF375F,#FF9F0A)">${MOVIE_ICON}</div>
+    openSheet('视频同传',`<div class="info" style="padding-top:0"><div class="big">${MOVIE_ICON}</div>
      <h2>边看视频边翻译</h2><p>用这台手机看视频时，App 直接读取视频的声音（不经过麦克风），把对白翻译成${esc(L(cfg.me).n)}。</p></div>
      <div class="group"><button class="row noicon" id="mvFrom"><span class="lbl">视频里说的语言</span><span class="val">${esc(fl.n)}</span><span class="chev">›</span></button>
      <div class="row static noicon"><span class="lbl">翻译成</span><span class="val">${esc(L(cfg.me).n)}</span></div></div>
@@ -865,7 +907,7 @@ function openMovie(){
 function startMovie(){
   const subs=mcfg.out!=='dub',dub=mcfg.out!=='subs';
   if(subs&&!A.overlayOk()){
-    openSheet('允许显示字幕',`<div class="info"><div class="big" style="background:var(--blue)">${MOVIE_ICON}</div><h2>允许浮在其他应用上面</h2><p>中文字幕要浮在视频画面上，需要「显示在其他应用上层」权限。打开后返回这里再点开始。</p></div><button class="btn wide" id="ovGo">去开启</button>`);
+    openSheet('允许显示字幕',`<div class="info"><div class="big">${MOVIE_ICON}</div><h2>允许浮在其他应用上面</h2><p>中文字幕要浮在视频画面上，需要「显示在其他应用上层」权限。打开后返回这里再点开始。</p></div><button class="btn wide" id="ovGo">去开启</button>`);
     $('#ovGo').onclick=()=>{closeSheet();A.openOverlaySettings()};return;
   }
   const c={from:mcfg.from,to:cfg.me,fromAsr:L(mcfg.from).asr,toTts:L(cfg.me).tts,subs,dub,duck:mcfg.duck,rate:1.25};

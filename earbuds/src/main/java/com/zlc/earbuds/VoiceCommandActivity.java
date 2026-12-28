@@ -9,7 +9,11 @@ import android.bluetooth.BluetoothManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
@@ -384,37 +388,43 @@ public class VoiceCommandActivity extends Activity {
         Window w = getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);
         w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        w.setDimAmount(0.25f);
+        w.setDimAmount(0.35f);
+        // the dimming runs up behind the status bar instead of stopping at a black strip
+        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        w.setStatusBarColor(0);
+        w.setNavigationBarColor(0);
+        boolean night = MainActivity.isNight(this);
         FrameLayout root = new FrameLayout(this);
         root.setOnClickListener(v -> { done = true; stopEarMic(); finish(); });
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(dp(24), dp(22), dp(24), dp(24));
+        card.setPadding(dp(24), dp(28), dp(24), dp(28));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.argb(240, 255, 255, 255));
+        bg.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+        // cream that warms up towards the bottom edge
+        bg.setColors(night ? new int[]{0xFF2A2420, 0xFF2A2420, 0xFF3A2618} : new int[]{0xFFFBF6EF, 0xFFFBF6EF, 0xFFFFE3CB});
+        bg.setStroke(dp(1), night ? 0xFF3A322C : 0xFFEDE3D7);
         bg.setCornerRadius(dp(28));
         card.setBackground(bg);
         card.setElevation(dp(12));
-        dot = new View(this);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF0A84FF, 0xFFBF5AF2});
-        g.setShape(GradientDrawable.OVAL);
-        dot.setBackground(g);
-        card.addView(dot, new LinearLayout.LayoutParams(dp(56), dp(56)));
-        dot.animate().scaleX(1.15f).scaleY(1.15f).setDuration(600).withEndAction(this::pulse).start();
+        card.setClipToPadding(false);
+        dot = new Orb(this);
+        card.addView(dot, new LinearLayout.LayoutParams(dp(72), dp(72)));
+        dot.animate().scaleX(1.08f).scaleY(1.08f).setDuration(900).withEndAction(this::pulse).start();
         title = new TextView(this);
-        title.setTextColor(Color.BLACK);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        title.setTextColor(night ? 0xFFF6EEE5 : 0xFF2F2B28);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, dp(14), 0, 0);
+        title.setPadding(0, dp(18), 0, 0);
         title.setText("准备中…");
         card.addView(title);
         heard = new TextView(this);
-        heard.setTextColor(0xFF6E6E73);
-        heard.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        heard.setTextColor(night ? 0xFFA99D90 : 0xFF7D756D);
+        heard.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         heard.setGravity(Gravity.CENTER);
-        heard.setPadding(0, dp(6), 0, 0);
+        heard.setPadding(0, dp(8), 0, 0);
         card.addView(heard);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         lp.setMargins(dp(14), 0, dp(14), dp(28));
@@ -423,10 +433,31 @@ public class VoiceCommandActivity extends Activity {
         setContentView(root);
     }
 
+    /** The glossy pink → coral → amber ball that stands for the listening app. */
+    private static class Orb extends View {
+        private final Paint body = new Paint(Paint.ANTI_ALIAS_FLAG), shine = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Orb(Context c) { super(c); }
+
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+            if (w == 0 || h == 0) return;
+            body.setShader(new LinearGradient(w * .12f, h * .12f, w * .88f, h * .88f,
+                    new int[]{0xFFFF6FB0, 0xFFFF5A4E, 0xFFFFC21A}, new float[]{0f, .5f, 1f}, Shader.TileMode.CLAMP));
+            shine.setShader(new RadialGradient(w * .32f, h * .29f, w * .4f,
+                    new int[]{0x99FFFFFF, 0x26FFFFFF, 0x00FFFFFF}, new float[]{0f, .5f, 1f}, Shader.TileMode.CLAMP));
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float r = Math.min(getWidth(), getHeight()) / 2f;
+            c.drawCircle(getWidth() / 2f, getHeight() / 2f, r, body);
+            c.drawCircle(getWidth() / 2f, getHeight() / 2f, r, shine);
+        }
+    }
+
     private void pulse() {
         if (isFinishing() || dot == null) return;
-        float s = dot.getScaleX() > 1.05f ? 0.92f : 1.15f;
-        dot.animate().scaleX(s).scaleY(s).setDuration(600).withEndAction(this::pulse).start();
+        float s = dot.getScaleX() > 1.03f ? 0.97f : 1.08f;
+        dot.animate().scaleX(s).scaleY(s).setDuration(900).withEndAction(this::pulse).start();
     }
 
     @Override

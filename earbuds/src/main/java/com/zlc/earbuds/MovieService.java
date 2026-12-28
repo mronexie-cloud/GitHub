@@ -11,7 +11,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
-import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -237,19 +236,21 @@ public class MovieService extends Service {
         if (overlay != null || !overlayAllowed(this)) return;
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(10), dp(30), dp(12));
+        box.setPadding(dp(20), dp(13), dp(52), dp(15));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.argb(170, 0, 0, 0));
-        bg.setCornerRadius(dp(16));
+        bg.setColor(0xD11D1916); // warm dark, so subtitles stay readable on any film
+        bg.setCornerRadius(dp(24));
+        bg.setStroke(dp(1), 0x33FFD9B8);
         box.setBackground(bg);
         subTr = new TextView(this);
-        subTr.setTextColor(Color.WHITE);
+        subTr.setTextColor(0xFFFFF7EE);
         subTr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         subTr.setTypeface(Typeface.DEFAULT_BOLD);
-        subTr.setShadowLayer(4, 0, 1, Color.BLACK);
+        subTr.setShadowLayer(4, 0, 1, 0xFF1D1916);
         subTr.setText("视频同传已开启，播放视频就会出字幕");
         subSrc = new TextView(this);
-        subSrc.setTextColor(Color.argb(200, 255, 255, 255));
+        subSrc.setTextColor(0xFFD9C9B8);
+        subSrc.setPadding(0, dp(3), 0, 0);
         subSrc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         subSrc.setMaxLines(2);
         box.addView(subTr);
@@ -257,14 +258,21 @@ public class MovieService extends Service {
 
         TextView close = new TextView(this);
         close.setText("✕");
-        close.setTextColor(Color.argb(220, 255, 255, 255));
-        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        close.setPadding(dp(8), dp(4), dp(10), dp(8));
+        close.setTextColor(0xFFFFF7EE);
+        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        close.setGravity(Gravity.CENTER);
+        GradientDrawable cb = new GradientDrawable();
+        cb.setShape(GradientDrawable.OVAL);
+        cb.setColor(0x33FFD9B8);
+        close.setBackground(cb);
         close.setOnClickListener(v -> stopSelf());
 
         FrameLayout root = new FrameLayout(this);
+        root.setPadding(dp(14), 0, dp(14), 0); // keeps both ends of the box on the screen
         root.addView(box, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-        root.addView(close, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP | Gravity.END);
+        clp.setMargins(0, dp(9), dp(10), 0);
+        root.addView(close, clp);
 
         int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
         lp = new WindowManager.LayoutParams(
@@ -272,7 +280,6 @@ public class MovieService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        lp.horizontalMargin = 0.04f;
         lp.y = dp(90);
 
         // drag up / down to move the subtitles
@@ -330,6 +337,7 @@ public class MovieService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 5, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
         Notification n = b.setSmallIcon(android.R.drawable.ic_media_play)
+                .setColor(0xFFF26B1D)
                 .setContentTitle("视频同传进行中")
                 .setContentText("正在把视频里的对白翻译成中文")
                 .setOngoing(true).setShowWhen(false).setContentIntent(pi)
