@@ -389,6 +389,9 @@ elif MODES_ONLY:
         automatic(name, tag)
 else:
     versions_and_pages()
+    source("緬甸語")
+    for name in ("app_chinese_1.png", "app_chinese_2.png"):  # nothing here is Burmese, nothing may be covered
+        translate(name, f"no-burmese-{name[:-4]}")
     picked_area("area-my")
     automatic("my.html", "automatic-my")
 

@@ -77,6 +77,15 @@ class MyanmarTextPolicyTest {
             listOf(word("7၅", 60f), word("၂", 60f), word("poy", 50f)) to false,
             listOf(word("10:32", 95f)) to false,
             listOf(word("အာ,", 71f), word("ARABS", 0f), word("RS", 37f)) to false,
+            // a one-syllable last line, and a short button
+            listOf(word("လေ", 88f)) to true,
+            listOf(word("ပါဝင်မယ်", 70f)) to true,
+            // what icons and Chinese labels of real screens come back as
+            listOf(word("ငြ", 60f), word("တာ", 65f), word(",", 60f)) to false,
+            listOf(word("ဤ.", 55f), word("န္ကု", 55f)) to false,
+            listOf(word("ငြာ", 80f), word(":", 80f), word("Root", 82f)) to false,
+            listOf(word("ပ)", 61f), word("က", 61f), word("မျင်", 61f), word("ပြ်", 61f), word("v", 61f)) to false,
+            listOf(word("ဖြု", 36f), word("ဥိ", 36f), word("ဘင", 36f), word("ဤ", 36f), word("ဘင", 36f)) to false,
             emptyList<MyanmarWord>() to false,
         ).forEach { (words, expected) -> assertEquals(words.toString(), expected, MyanmarTextPolicy.isBurmeseLine(words)) }
     }

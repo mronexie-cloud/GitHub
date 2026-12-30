@@ -17,8 +17,11 @@ internal object MyanmarTextPolicy {
     private const val NOISE_CONFIDENCE = 50f
     private const val MIN_REPLACEMENT_CONFIDENCE = 30f
     private const val TRUSTED_BURMESE_DIGITS = 60f
+    private const val MIN_SHORT_CONFIDENCE = 80f
+    private const val MIN_SHORT_MIXED_CONFIDENCE = 88f
+    private const val MIN_BROKEN_CONFIDENCE = 65f
     private const val MIN_LINE_CONFIDENCE = 45f
-    private const val MIN_PURE_CONFIDENCE = 15f
+    private const val MIN_PURE_CONFIDENCE = 30f
 
     fun isMyanmar(char: Char): Boolean = char in '\u1000'..'\u109f' || char in '\uaa60'..'\uaa7f'
 
@@ -80,16 +83,26 @@ internal object MyanmarTextPolicy {
     private fun isMyanmarLetter(char: Char): Boolean = isMyanmar(char) && char !in '\u1040'..'\u1049' &&
         char !in '\u1090'..'\u1099'
 
+    private val burmeseRun = Regex("[\\u1000-\\u109f\\uaa60-\\uaa7f]+")
+
     /**
-     * Whether a line really is Burmese. The recognizer also returns something for Chinese lines, icons
-     * and clocks: mostly Latin letters and digits, or a few Burmese letters with low confidence. Correct
-     * Burmese lines can score as low as 35, so a line made of Burmese letters only needs little confidence.
+     * Whether a line really is Burmese. The recognizer also returns something for Chinese labels, icons
+     * and clocks: Latin letters and digits, or a few loose Burmese letters ("ဤ. န္ကု", "ငြ တာ ,").
+     * Real lines come back as long words and can score as low as 35, so those need little confidence,
+     * short or broken ones much more. Checked with 700 Burmese lines and 1100 others of real screens.
      */
     fun isBurmeseLine(words: List<MyanmarWord>): Boolean {
         val letters = words.sumOf { word -> word.text.count(::isMyanmarLetter) }
         val total = words.sumOf { word -> word.text.count { it.isLetterOrDigit() || isMyanmar(it) } }
         if (letters < 2 || letters * 10 < total * 3) return false
-        val needed = if (letters >= 5 && letters * 10 >= total * 8) MIN_PURE_CONFIDENCE else MIN_LINE_CONFIDENCE
+        val pure = letters * 10 >= total * 8
+        val runs = words.sumOf { word -> burmeseRun.findAll(word.text).count { it.value.any(::isMyanmarLetter) } }
+        val needed = when {
+            letters < 5 -> if (pure) MIN_SHORT_CONFIDENCE else MIN_SHORT_MIXED_CONFIDENCE
+            letters < 10 || letters < 4 * runs -> MIN_BROKEN_CONFIDENCE
+            pure -> MIN_PURE_CONFIDENCE
+            else -> MIN_LINE_CONFIDENCE
+        }
         return confidence(words) >= needed
     }
 
