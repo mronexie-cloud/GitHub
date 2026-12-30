@@ -134,8 +134,8 @@ android {
         applicationId = "com.zlc.fanyi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.0"
 
         // Controlled local-LLM A/B switch. PP remains device-policy selected (6 on the
         // target 8-core phone); TG can be rebuilt as 4 or 6 without source changes.
@@ -278,6 +278,9 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.1")
     implementation(libs.mlkit.translate)
     implementation("com.google.mlkit:language-id:17.0.6")
+
+    // zlc 全能翻譯: Burmese screen OCR (Tesseract 5.5.1, Apache-2.0); its data files are in assets/models/myanmar
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 
     // DataStore / Room
     implementation(libs.androidx.datastore.preferences)

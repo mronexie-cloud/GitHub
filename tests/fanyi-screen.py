@@ -1,0 +1,279 @@
+"""Emulator check of 全能翻譯's screen translation.
+
+usage: fanyi-screen.py <old.apk> <new.apk> <pages.apk> <out dir>
+Installs the published version, translates an English, Japanese and Korean page, updates to the new
+build (settings must survive), repeats the same pages, then reads Burmese pages.
+"""
+import html, os, re, subprocess, sys, time
+
+old, new, viewer, out = sys.argv[1:5]
+os.makedirs(out, exist_ok=True)
+PKG = "com.zlc.fanyi"
+ACT = f"{PKG}/com.gameocr.app.ui.MainActivity"
+W, H = 1264, 2780  # the user's phone
+report = open(f"{out}/report.txt", "w", encoding="utf-8")
+
+
+def say(*parts):
+    text = " ".join(str(p) for p in parts)
+    print(text, flush=True)
+    report.write(text + "\n")
+    report.flush()
+
+
+def sh(cmd, timeout=120):
+    try:
+        return subprocess.run(["adb", "shell", cmd], capture_output=True, text=True, timeout=timeout).stdout
+    except subprocess.TimeoutExpired:
+        return ""
+
+
+def shot(name):
+    with open(f"{out}/{name}.png", "wb") as f:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=60)
+
+
+def dump():
+    for _ in range(4):
+        sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml")
+        xml = sh("cat /sdcard/u.xml")
+        if "<node" in xml:
+            return xml
+        time.sleep(2)
+    return ""
+
+
+def nodes(xml):
+    for node in re.findall(r"<node[^>]*>", xml):
+        text = html.unescape(re.search(r'text="([^"]*)"', node)[1])
+        desc = html.unescape(re.search(r'content-desc="([^"]*)"', node)[1])
+        yield text, desc, tuple(map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', node).groups()))
+
+
+def tap(*texts, wait=3, scroll=0):
+    for attempt in range(scroll + 1):
+        found = list(nodes(dump()))
+        for wanted in texts:
+            for text, desc, (x1, y1, x2, y2) in found:
+                if text == wanted or desc == wanted:
+                    sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+                    time.sleep(wait)
+                    return True
+        if attempt < scroll:
+            xs = [b for t, _, b in found if t]
+            x = xs[0][0] + 60 if xs else W // 2
+            sh(f"input swipe {x} 1500 {x} 900 400")
+            time.sleep(1.5)
+    say("not found:", texts, "on screen:", [t for t, _, _ in found if t][:30])
+    return False
+
+
+def app(route="Main", fresh=False, wait=5):
+    if fresh:
+        sh(f"am force-stop {PKG}")
+    sh(f"am start -n {ACT} --es com.gameocr.app.extra.START_ROUTE {route}")
+    time.sleep(wait)
+
+
+def prefs(name, values):
+    body = "".join(f'<boolean name="{k}" value="{str(v).lower()}" />' for k, v in values.items())
+    path = f"/data/data/{PKG}/shared_prefs"
+    sh(f"mkdir -p {path}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map>{body}</map>' > {path}/{name}.xml; "
+       f"chown -R $(stat -c %u:%g /data/data/{PKG}) {path}; restorecon -R {path}")
+
+
+def start():
+    app("Main", wait=6)
+    tap_if("不分享")
+    if not tap("開始", wait=5):
+        shot("start-failed")
+    tap_if("立即開始", "Start now", wait=7)
+
+
+def tap_if(*texts, wait=2):
+    found = list(nodes(dump()))
+    if any(text in texts for text, _, _ in found):
+        return tap(*texts, wait=wait)
+    return False
+
+
+def windows():
+    found = []
+    win = sh("dumpsys window windows")
+    for m in re.finditer(r"Window #\d+ Window\{[^}]*" + re.escape(PKG) + r"\}.*?(?=Window #|\Z)", win, re.S):
+        f = re.search(r"(?i)\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", m[0])
+        if f:
+            found.append(tuple(map(int, f.groups())))
+    return found
+
+
+def ball():
+    for x1, y1, x2, y2 in windows():
+        if 40 < x2 - x1 < 420 and 40 < y2 - y1 < 420:
+            return max(20, (x1 + x2) // 2), (y1 + y2) // 2
+    return None
+
+
+def page(name):
+    sh(f"am start -n com.zlc.pages/.PageActivity --es page {name}")
+    time.sleep(5)
+
+
+def ocr_log():
+    app("Logs", wait=4)
+    texts = [t for t, _, _ in nodes(dump()) if t]
+    sh("input keyevent 4")
+    time.sleep(1)
+    return texts
+
+
+def translate(name, tag, wait=45):
+    page(name)
+    spot = ball()
+    if not spot:
+        say(tag, "NO FLOATING BALL", windows())
+        shot(f"{tag}-no-ball")
+        return []
+    before = len(windows())
+    sh(f"input tap {spot[0]} {spot[1]}")
+    for _ in range(wait // 3):
+        time.sleep(3)
+        if len(windows()) > before and any(x2 - x1 > 500 for x1, _, x2, _ in windows()):
+            break
+    time.sleep(12)
+    shot(tag)
+    texts = ocr_log()
+    found = [t for t in texts if "識別" in t or "OCR" in t or "失敗" in t or "錯誤" in t]
+    times = [t for t in texts if re.fullmatch(r"[\d.]+ ?m?s", t)]
+    say(f"== {tag}: windows {windows()} times {times[:6]}")
+    for t in texts:
+        if len(t) > 12:
+            say("   ", t.replace("\n", " / ")[:1500])
+    page(name)
+    sh(f"input tap {W // 2} {H - 160}")  # an empty spot closes the translation
+    time.sleep(2)
+    return found
+
+
+def source(current, wanted):
+    app("Main", wait=4)
+    ok = tap(current) and tap(wanted, scroll=3)
+    say("source", current, "->", wanted, ok)
+    return ok
+
+
+def install(apk):
+    r = subprocess.run(["adb", "install", "-r", "-g", apk], capture_output=True, text=True)
+    say("install", apk, r.stdout.strip(), r.stderr.strip())
+    say(re.findall(r"version(?:Code|Name)=\S+", sh(f"dumpsys package {PKG}")))
+
+
+subprocess.run(["adb", "root"]); time.sleep(5)
+subprocess.run(["adb", "wait-for-device"])
+sh(f"wm size {W}x{H}; wm density 480")
+sh("setprop persist.sys.locale zh-Hant-TW; stop; sleep 2; start")
+time.sleep(20)
+for _ in range(60):
+    if sh("getprop sys.boot_completed").strip() == "1" and "package:" in sh("pm path android"):
+        break
+    time.sleep(3)
+time.sleep(25)
+sh("settings put system screen_off_timeout 1800000; settings put secure immersive_mode_confirmations confirmed; settings put global hidden_api_policy 1; svc power stayon true")
+subprocess.run(["adb", "install", "-r", viewer])
+
+# the published version first
+install(old)
+sh(f"am start -n {ACT}"); time.sleep(15)
+sh(f"am force-stop {PKG}")
+prefs("onboarding", {"completed_v1": True, "capture_setup_pending_v1": False})
+prefs("floating_menu_tour", {"completed_v1": True})
+sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow; appops set {PKG} PROJECT_MEDIA allow")
+app(fresh=True, wait=10)
+tap_if("不分享")
+results = {}
+
+
+def others(tag):
+    now = "英語"
+    results[f"{tag}-en"] = translate("en.html", f"{tag}-en")
+    if source(now, "日語"):
+        now = "日語"
+        results[f"{tag}-ja"] = translate("ja.html", f"{tag}-ja")
+    if source(now, "韓語"):
+        now = "韓語"
+        results[f"{tag}-ko"] = translate("ko.html", f"{tag}-ko")
+    source(now, "英語")
+
+
+start()
+others("old")
+
+# update over it: the chosen languages must still be there
+install(new)
+app(fresh=True, wait=12)
+tap_if("不分享")
+shot("new-home")
+say("home after update:", [t for t, _, _ in nodes(dump()) if t][:20])
+start()
+others("new")
+for lang in ("en", "ja", "ko"):
+    a, b = (next((t for t in results.get(f"{v}-{lang}", []) if t.startswith("識別到")), None) for v in ("old", "new"))
+    say(f"SAME-READING {lang}:", a is not None and a == b)
+    if a != b:
+        say("   old", a)
+        say("   new", b)
+
+# Burmese
+app("Main", wait=4)
+tap("英語")
+shot("language-list")
+tap("緬甸語", scroll=3)
+shot("burmese-chosen")
+for name in ("my.html", "wa_light.png", "ms_dark.png", "wx_mixed.png", "news_dark.png", "small_padauk.png"):
+    translate(name, "burmese-" + name.split(".")[0], wait=90)
+
+# the free online translator instead of the large model
+app("Main", wait=4)
+if tap("翻譯：大模型") and tap("在線免費"):
+    translate("my.html", "burmese-google", wait=60)
+    app("Main", wait=4)
+    tap("翻譯：在線免費")
+    shot("engine-list")
+    tap("大模型")
+
+# picked area and continuous reading
+app("Main", wait=4)
+if tap("全屏翻譯") and tap("局部翻譯"):
+    page("my.html")
+    spot = ball()
+    if spot:
+        sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(3)
+        shot("area-1")
+        sh("input swipe 60 420 1200 1300 900"); time.sleep(20)
+        shot("area-2")
+        say("area log", [t[:600] for t in ocr_log() if len(t) > 12][:4])
+
+    app("Main", wait=4)
+    if tap("局部翻譯") and tap("自動翻譯"):
+        page("my.html")
+        spot = ball()
+        if spot:
+            sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(30)
+            shot("continuous")
+            say("continuous log", [t[:600] for t in ocr_log() if len(t) > 12][:4])
+        app("Main", wait=4)
+        tap("自動翻譯") and tap("全屏翻譯")
+
+# source left on automatic
+app("Main", fresh=True, wait=8)
+start()
+if source("緬甸語", "自動檢測"):
+    translate("my.html", "auto-source", wait=90)
+
+log = sh("logcat -d", timeout=200)
+crash = [l for l in log.splitlines() if re.search(r"FATAL EXCEPTION|F DEBUG|ANR in|has died|E AndroidRuntime|UnsatisfiedLink", l)]
+with open(f"{out}/crash.txt", "w") as f:
+    f.write("\n".join(crash)[:60000])
+with open(f"{out}/logcat.txt", "w") as f:
+    f.write("\n".join(l for l in log.splitlines() if PKG in l or "gameocr" in l.lower() or "tess" in l.lower() or "onnx" in l.lower())[-400000:])
+say("crash lines", len(crash), crash[:20])

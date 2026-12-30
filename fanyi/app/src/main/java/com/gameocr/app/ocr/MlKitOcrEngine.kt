@@ -71,6 +71,7 @@ class MlKitOcrEngine @Inject constructor(
             OcrEngineKind.UMI_OCR,
             OcrEngineKind.LUNA_OCR,
             OcrEngineKind.PADDLE_ONNX,
+            OcrEngineKind.MYANMAR,
             OcrEngineKind.MANGA_OCR_JA -> autoRecognize(bitmap)
         }
     }

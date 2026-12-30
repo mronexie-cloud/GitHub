@@ -5,8 +5,11 @@ name: Build 全能翻譯 APK
 # llama.cpp 源码复用 translator/third_party/llama.cpp 子模块。
 on:
   push:
+    branches: ["ui/fanyi-burmese"] # work branch: main keeps its own copy of this file, which makes the public release
     paths:
       - "fanyi/**"
+      - "tests/fanyi-*"
+      - "tests/screen-pages/**"
       - ".github/workflows/fanyi.yml"
   workflow_dispatch:
 
@@ -18,7 +21,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One prerelease collects the logs and pictures of the checks below.
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete ui-fanyi-burmese-checks --yes --cleanup-tag || true
+          gh release create ui-fanyi-burmese-checks --target "$GITHUB_SHA" --title "全能翻譯 1.2.0 checks" --notes "Logs and emulator pictures for $GITHUB_SHA" --prerelease --latest=false
+
   build:
+    needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     defaults:
@@ -51,8 +66,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tail -c 200000 build.log > fanyi-build-tail.log || true
-          gh release delete fanyi-build-log --yes --cleanup-tag || true
-          gh release create fanyi-build-log fanyi-build-tail.log --target "$GITHUB_SHA" --title "fanyi build log" --notes "last failed fanyi build" --latest=false --prerelease
+          gh release upload ui-fanyi-burmese-checks fanyi-build-tail.log --clobber || true
       - name: Locate APK
         run: |
           APK=$(find app/build/outputs/apk/release -name '*.apk' ! -name '*unsigned*' | head -n1)
@@ -67,5 +81,139 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete fanyi --yes --cleanup-tag || true
-          gh release create fanyi "fanyi.apk#全能翻譯（聊天翻譯＋螢幕翻譯，64 位安卓 8.0+）.apk" --target "$GITHUB_SHA" --title "全能翻譯 App 下載" --notes "點中文名稱即可下載安裝。聊天翻譯來自 譯聊，螢幕翻譯基於開源項目 屏譯（ciddwd/overlay-translator，Apache-2.0）修改，由 GitHub Actions 自動編譯。可以和 譯聊、全屏翻譯 同時安裝。" --latest=false
+          # Work branch: a prerelease of its own; the normal download (release fanyi) is only made from main.
+          gh release delete ui-fanyi-burmese --yes --cleanup-tag || true
+          gh release create ui-fanyi-burmese "fanyi.apk" --target "$GITHUB_SHA" --title "全能翻譯 1.2.0 test build" --notes "Burmese screen OCR, test build from branch $GITHUB_REF_NAME" --prerelease --latest=false
+
+  # Unit tests here and on the commit the branch started from, to compare.
+  unit-tests:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, head]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+          ref: ${{ matrix.side == 'base' && '143d80c567dafe49e2e4923366249574a08e4df0' || github.sha }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Unit tests
+        working-directory: fanyi
+        run: |
+          set +e # failures are listed below; "base" shows which ones were there before
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          for i in 1 2; do ./gradlew :app:testDebugUnitTest --continue --no-daemon > test.log 2>&1; grep -qE "Could not (resolve|GET|HEAD)|timed out" test.log || break; sleep 20; done
+          {
+          grep -E "^e: |error:|FAILED|tests completed|BUILD" test.log | head -150 || true
+          python3 - <<'PY'
+          import glob,xml.etree.ElementTree as E
+          n=0;bad=[]
+          for f in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              for c in E.parse(f).getroot().iter('testcase'):
+                  n+=1
+                  x=c.find('failure')
+                  if x is not None: bad.append((c.get('classname')+'.'+c.get('name'),(x.get('message') or '')[:200].replace('\n',' ')))
+          print('SUMMARY total',n,'failed',len(bad))
+          for b in sorted(bad): print('FAILED-TEST',*b)
+          PY
+          } | tee ../unit-${{ matrix.side }}.txt
+      - name: Keep the result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload ui-fanyi-burmese-checks unit-${{ matrix.side }}.txt --clobber
+
+  # The Burmese reader itself, on drawn phone screens with known text.
+  device-test:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build the test app
+        working-directory: fanyi
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          set -o pipefail
+          for i in 1 2 3; do ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon 2>&1 | tee ../device-build.log && break; echo "build try $i failed"; [ $i = 3 ] && exit 1; sleep 20; done
+          cp $(find app/build/outputs/apk/debug -name '*.apk' | head -n1) ../app-debug.apk
+          cp $(find app/build/outputs/apk/androidTest/debug -name '*.apk' | head -n1) ../app-test.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Read the Burmese screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash tests/fanyi-device-test.sh app-debug.apk app-test.apk
+      - name: Keep the result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tail -c 200000 device-build.log > device-build-tail.log || true
+          gh release upload ui-fanyi-burmese-checks $(ls device-build-tail.log burmese-ocr.txt device-test.txt device-logcat.txt 2>/dev/null) --clobber
+
+  # The signed APK on an emulator: update over the published version, other languages, then Burmese.
+  screen:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: fanyi-apk
+          path: new
+      - name: Published version and page viewer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download fanyi --pattern '*.apk' --dir old
+          ls -la old new
+          bash tests/screen-pages/build.sh debug.keystore pages.apk fanyi/app/src/androidTest/assets/myanmar/*.png
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Use the screen translation
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 tests/fanyi-screen.py old/*.apk new/fanyi.apk pages.apk screen
+      - name: Keep pictures and report
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p screen && (cd screen && zip -q ../screen.zip *)
+          gh release upload ui-fanyi-burmese-checks screen.zip --clobber

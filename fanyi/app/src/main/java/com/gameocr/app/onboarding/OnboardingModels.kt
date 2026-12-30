@@ -354,6 +354,7 @@ object OnboardingPolicy {
             "ja" -> OcrEngineKind.ML_KIT_JAPANESE
             "ko" -> OcrEngineKind.ML_KIT_KOREAN
             "zh" -> OcrEngineKind.ML_KIT_CHINESE
+            "my" -> OcrEngineKind.MYANMAR
             else -> OcrEngineKind.ML_KIT_LATIN
         }
         return candidate.takeIf {

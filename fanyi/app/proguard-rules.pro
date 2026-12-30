@@ -80,6 +80,10 @@
 # sherpa-onnx: native code reads config fields and calls constructors by name through JNI.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
 
+# Tesseract4Android: native code reads mNativeData and calls onProgressValues by name through JNI.
+-keep class com.googlecode.tesseract.android.** { *; }
+-keep class com.googlecode.leptonica.android.** { *; }
+
 # zlc 全能翻譯: chat page (WebView) calls these bridge methods by name
 -keepclassmembers class com.gameocr.app.chat.** {
     @android.webkit.JavascriptInterface <methods>;

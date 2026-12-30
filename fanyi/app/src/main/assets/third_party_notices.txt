@@ -53,6 +53,12 @@ Apache License 2.0
   https://github.com/JakeWharton/retrofit2-kotlinx-serialization-converter
 - Timber 5.0.1
   https://github.com/JakeWharton/timber
+- Tesseract4Android 4.9.0 with Tesseract OCR 5.5.1; it also contains Leptonica
+  1.85.0 (BSD 2-Clause), libjpeg v9f (this software is based in part on the work
+  of the Independent JPEG Group) and libpng 1.6.48 (libpng license)
+  https://github.com/adaptech-cz/Tesseract4Android
+  https://github.com/tesseract-ocr/tesseract
+  https://github.com/DanBloomberg/leptonica
 - Vulkan-Headers 1.3.275, used by the bundled llama.cpp Vulkan backend
   https://github.com/KhronosGroup/Vulkan-Headers
 - sherpa-onnx 1.13.8 (Java API and arm64-v8a JNI library), used for on-device
@@ -149,6 +155,20 @@ rendering.
   SHA-256 5FE9E4F576E49D4E7E8B0E029D6D3CDC252ABD4694113E1CAE120E62C931EA79
   https://huggingface.co/ogkalu/comic-text-and-bubble-detector
   https://github.com/ogkalu2/comic-translate
+
+Burmese (Myanmar) screen OCR added in 全能翻譯 runs on the device with these bundled
+files, all under the Apache License 2.0:
+
+- models/myanmar/det.onnx: PP-OCRv4 mobile text detection, Copyright (c)
+  PaddlePaddle Authors, ONNX export from rapidocr_onnxruntime 1.4.4
+  SHA-256 D2A7720D45A54257208B1E13E36A8479894CB74155A5EFE29462512D42F49DA9
+  https://github.com/PaddlePaddle/PaddleOCR
+  https://github.com/RapidAI/RapidOCR
+- models/myanmar/mya.traineddata and eng.traineddata: Tesseract language data
+  from tessdata_fast
+  SHA-256 02AA6C25CFE9E583FA7B5D4131EAC948F962308983F0F397DF077DEA58212B03
+  SHA-256 7D4322BD2A7749724879683FC3912CB542F19906C83BCC1A52132556427170B2
+  https://github.com/tesseract-ocr/tessdata_fast
 
 Optional model downloads
 ========================

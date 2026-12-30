@@ -5,6 +5,7 @@
     <string name="settings_engine_local_index_translate">Index-Translate-2B</string>
     <string name="settings_engine_local_qwen3">Qwen3-0.6B</string>
     <string name="settings_ocr_chip_devanagari">天城文</string>
+    <string name="settings_ocr_chip_myanmar">緬甸文</string>
     <string name="settings_about_user_guide">使用手冊</string>
     <string name="settings_share_entire_screen">共享整個屏幕</string>
     <string name="translation_library_disable_all">全部停用</string>
@@ -2564,6 +2565,7 @@
     <string name="quick_engine_online">在線免費</string>
     <string name="quick_engine_llm">大模型</string>
     <string name="quick_engine_offline_hint">離線翻譯需要先選好左邊的原文語言。</string>
+    <string name="quick_engine_offline_unsupported">不支援緬甸語，請選在線或大模型</string>
     <string name="quick_engine_online_hint">使用 Google 免費接口，需要聯網，可自動檢測語言，偶爾會被限流。</string>
     <string name="quick_engine_llm_hint">翻譯質量最好，已內置免費的 Groq 金鑰，需要聯網。</string>
     <string name="quick_open_settings">去設置填 API Key</string>

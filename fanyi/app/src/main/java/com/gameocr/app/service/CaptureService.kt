@@ -233,6 +233,7 @@ internal fun allowsFrequentTextStabilityProbe(
         OcrEngineKind.ML_KIT_AUTO,
         OcrEngineKind.ML_KIT_LATIN,
         OcrEngineKind.ML_KIT_DEVANAGARI,
+        OcrEngineKind.MYANMAR,
         OcrEngineKind.ML_KIT_JAPANESE,
         OcrEngineKind.ML_KIT_CHINESE,
         OcrEngineKind.ML_KIT_KOREAN,
@@ -3483,7 +3484,10 @@ class CaptureService : Service() {
                     "ocr=${ocrBitmap.width}x${ocrBitmap.height}",
             )
             // 第一次 OCR：用用户在 settings 选的引擎跑
-            var effectiveEngine = settings.ocrEngine
+            // zlc: a Burmese source needs the Burmese recognizer, wherever the language was changed.
+            var effectiveEngine = com.gameocr.app.ocr.MyanmarOcrRouting.effectiveKind(
+                settings.ocrEngine, settings.sourceLang,
+            )
             var orientationHint: OrientationResult? = null
             val hasMangaOcr = mangaOcrModelInstaller.checkInstalled() != null
             val baiduConfigured = settings.baiduOcrApiKey.isNotBlank() &&

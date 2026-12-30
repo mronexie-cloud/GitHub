@@ -52,6 +52,7 @@ import com.gameocr.app.data.LoopTriggerMode
 import com.gameocr.app.data.OcrEngineKind
 import com.gameocr.app.data.OpenAiProvider
 import com.gameocr.app.data.TranslatorEngine
+import com.gameocr.app.onboarding.OnboardingPolicy
 import com.gameocr.app.translate.BuiltInGroqPolicy
 import com.gameocr.app.data.Settings as AppSettings
 import androidx.compose.foundation.layout.fillMaxSize
@@ -143,6 +144,7 @@ internal fun quickOcrEngineFor(sourceLang: String): OcrEngineKind {
         code.startsWith("ja") -> OcrEngineKind.ML_KIT_JAPANESE
         code.startsWith("zh") -> OcrEngineKind.ML_KIT_CHINESE
         code.startsWith("ko") -> OcrEngineKind.ML_KIT_KOREAN
+        code == "my" || code.startsWith("my-") -> OcrEngineKind.MYANMAR
         code in QUICK_LATIN_CODES -> OcrEngineKind.ML_KIT_LATIN
         else -> OcrEngineKind.ML_KIT_AUTO
     }
@@ -173,6 +175,7 @@ private val QUICK_MLKIT_ENGINES = setOf(
     OcrEngineKind.ML_KIT_JAPANESE,
     OcrEngineKind.ML_KIT_CHINESE,
     OcrEngineKind.ML_KIT_KOREAN,
+    OcrEngineKind.MYANMAR,
 )
 
 private val QUICK_LATIN_CODES = setOf("en", "ms", "id", "vi", "fr", "de", "es", "it", "pt", "nl", "tl")
@@ -183,6 +186,18 @@ internal fun quickLlmKeyMissing(settings: AppSettings): Boolean =
     } else {
         settings.apiKey.isBlank() && !BuiltInGroqPolicy.applies(settings)
     }
+
+/** The offline translator has no Burmese, so a pair it cannot translate moves on to online translation. */
+internal fun applyQuickPair(settings: AppSettings): AppSettings {
+    if (settings.translatorEngine != TranslatorEngine.GOOGLE_ML_KIT) return settings
+    val supported = OnboardingPolicy.isMlKitPairSupported(settings.sourceLang, settings.targetLang)
+    return if (supported) settings else settings.copy(translatorEngine = TranslatorEngine.GOOGLE)
+}
+
+/** Whether "offline" can be offered for the chosen pair ("auto" is replaced by a language first). */
+internal fun quickOfflineAvailable(settings: AppSettings): Boolean = OnboardingPolicy.isMlKitPairSupported(
+    quickOfflineSource(settings.sourceLang, settings.targetLang), settings.targetLang,
+)
 
 internal fun quickOfflineSource(sourceLang: String, targetLang: String): String {
     if (!sourceLang.equals(Languages.AUTO.code, ignoreCase = true) && sourceLang.isNotBlank()) {
@@ -239,7 +254,9 @@ internal fun QuickStartCard(
                     codes = QUICK_LANGUAGE_CODES.filter { code ->
                         !code.equals(s.targetLang, ignoreCase = true) && !(offline && code == "auto")
                     },
-                    onPick = { picked -> onUpdate { applyQuickReading(it.copy(sourceLang = picked)) } },
+                    onPick = { picked ->
+                        onUpdate { applyQuickReading(applyQuickPair(it.copy(sourceLang = picked))) }
+                    },
                 )
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowForward,
@@ -253,7 +270,7 @@ internal fun QuickStartCard(
                     codes = QUICK_LANGUAGE_CODES.filter { code ->
                         code != "auto" && !code.equals(s.sourceLang, ignoreCase = true)
                     },
-                    onPick = { picked -> onUpdate { it.copy(targetLang = picked) } },
+                    onPick = { picked -> onUpdate { applyQuickPair(it.copy(targetLang = picked)) } },
                 )
             }
 
@@ -360,7 +377,9 @@ internal fun QuickStartCard(
                     }
                     DropdownMenu(expanded = engineMenuOpen, onDismissRequest = { engineMenuOpen = false }) {
                         QuickEngine.entries.forEach { option ->
+                            val available = option != QuickEngine.OFFLINE || quickOfflineAvailable(s)
                             DropdownMenuItem(
+                                enabled = available,
                                 text = {
                                     Column {
                                         Text(
@@ -369,7 +388,9 @@ internal fun QuickStartCard(
                                             fontWeight = if (option == engine) FontWeight.Bold else FontWeight.Normal,
                                         )
                                         Text(
-                                            stringResource(option.hintRes),
+                                            stringResource(
+                                                if (available) option.hintRes else R.string.quick_engine_offline_unsupported
+                                            ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )

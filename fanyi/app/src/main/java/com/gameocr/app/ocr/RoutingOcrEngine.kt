@@ -32,6 +32,7 @@ class RoutingOcrEngine @Inject constructor(
     private val umi: UmiOcrEngine,
     private val luna: LunaOcrEngine,
     private val manga: MangaOcrEngine,
+    private val myanmar: MyanmarOcrEngine,
     private val settingsRepository: SettingsRepository,
     private val performanceDiagnostics: RuntimePerformanceDiagnostics,
     private val automatic: AutomaticOcrRecognizer,
@@ -49,9 +50,10 @@ class RoutingOcrEngine @Inject constructor(
 
     suspend fun recognizeWithSettings(
         bitmap: Bitmap,
-        kind: OcrEngineKind,
+        requestedKind: OcrEngineKind,
         settings: Settings,
     ): List<TextBlock> {
+        val kind = MyanmarOcrRouting.effectiveKind(requestedKind, settings.sourceLang)
         val ocrStartedAt = SystemClock.elapsedRealtime()
         val autoResult = if (kind == OcrEngineKind.ML_KIT_AUTO) {
             automatic.recognize(bitmap, settings, ::recognizeRaw)
@@ -128,6 +130,7 @@ class RoutingOcrEngine @Inject constructor(
             OcrEngineKind.PADDLE_AI_STUDIO -> paddleAiStudio.recognize(bitmap, kind, settings)
             OcrEngineKind.PADDLE_ONNX -> paddle.recognize(bitmap, kind, settings)
             OcrEngineKind.MANGA_OCR_JA -> manga.recognize(bitmap, kind, settings)
+            OcrEngineKind.MYANMAR -> myanmar.recognize(bitmap, kind, settings)
             else -> mlKit.recognize(bitmap, kind, settings)
         }
 
@@ -155,6 +158,7 @@ class RoutingOcrEngine @Inject constructor(
         umi.close()
         luna.close()
         manga.close()
+        myanmar.close()
     }
 
     /**

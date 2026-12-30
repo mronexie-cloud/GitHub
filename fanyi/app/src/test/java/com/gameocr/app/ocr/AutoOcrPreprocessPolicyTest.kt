@@ -21,6 +21,7 @@ class AutoOcrPreprocessPolicyTest {
         listOf(
             OcrEngineKind.ML_KIT_JAPANESE to false,
             OcrEngineKind.MANGA_OCR_JA to false,
+            OcrEngineKind.MYANMAR to false,
             OcrEngineKind.ML_KIT_LATIN to true,
             OcrEngineKind.ML_KIT_CHINESE to true,
             OcrEngineKind.ML_KIT_KOREAN to true,
