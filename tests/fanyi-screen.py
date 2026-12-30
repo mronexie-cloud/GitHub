@@ -1,12 +1,13 @@
 """Emulator check of 全能翻譯's screen translation.
 
-usage: fanyi-screen.py <old.apk> <new.apk> <pages.apk> <out dir>
+usage: fanyi-screen.py <old.apk> <new.apk> <new x86_64.apk> <pages.apk> <out dir>
 Installs the published version, translates an English, Japanese and Korean page, updates to the new
-build (settings must survive), repeats the same pages, then reads Burmese pages.
+build (settings must survive), repeats the same pages, then reads Burmese pages. The Burmese part
+uses the x86_64 build of the same code, because the emulator is not a real arm64 phone.
 """
 import html, os, re, subprocess, sys, time
 
-old, new, viewer, out = sys.argv[1:5]
+old, new, native, viewer, out = sys.argv[1:6]
 os.makedirs(out, exist_ok=True)
 PKG = "com.zlc.fanyi"
 ACT = f"{PKG}/com.gameocr.app.ui.MainActivity"
@@ -224,6 +225,10 @@ for lang in ("en", "ja", "ko"):
         say("   new", b)
 
 # Burmese
+install(native)
+app(fresh=True, wait=12)
+tap_if("不分享")
+start()
 app("Main", wait=4)
 tap("英語")
 shot("language-list")

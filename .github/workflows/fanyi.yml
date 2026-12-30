@@ -130,11 +130,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload ui-fanyi-burmese-checks unit-${{ matrix.side }}.txt --clobber
 
-  # The Burmese reader itself, on drawn phone screens with known text.
+  # The Burmese reader itself, on drawn phone screens with known text. The emulator is x86_64: the
+  # arm64 build runs translated there, the x86_64 build runs the same code directly.
   device-test:
     needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -145,13 +150,25 @@ jobs:
           java-version: 17
       - name: Build the test app
         working-directory: fanyi
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ github.workspace }}/debug.keystore
+          RELEASE_KEYSTORE_PASSWORD: android
+          RELEASE_KEY_ALIAS: androiddebugkey
+          RELEASE_KEY_PASSWORD: android
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           set -o pipefail
-          for i in 1 2 3; do ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon 2>&1 | tee ../device-build.log && break; echo "build try $i failed"; [ $i = 3 ] && exit 1; sleep 20; done
+          for i in 1 2 3; do ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest ${{ matrix.abi == 'x86_64' && ':app:assembleRelease' || '' }} -PappAbi=${{ matrix.abi }} --no-daemon 2>&1 | tee ../device-build.log && break; echo "build try $i failed"; [ $i = 3 ] && exit 1; sleep 20; done
           cp $(find app/build/outputs/apk/debug -name '*.apk' | head -n1) ../app-debug.apk
           cp $(find app/build/outputs/apk/androidTest/debug -name '*.apk' | head -n1) ../app-test.apk
+          mkdir -p ../emulator && cp app/build/outputs/apk/release/*.apk ../emulator/fanyi-x86_64.apk 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: matrix.abi == 'x86_64'
+        with:
+          name: fanyi-emulator-apk
+          path: emulator
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -174,11 +191,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tail -c 200000 device-build.log > device-build-tail.log || true
-          gh release upload ui-fanyi-burmese-checks $(ls device-build-tail.log burmese-ocr.txt device-test.txt device-logcat.txt 2>/dev/null) --clobber
+          mkdir -p result && cp device-build-tail.log burmese-ocr.txt device-test.txt device-logcat.txt tombstone-* result/ || true
+          (cd result && zip -q ../device-${{ matrix.abi }}.zip *)
+          gh release upload ui-fanyi-burmese-checks device-${{ matrix.abi }}.zip --clobber
 
   # The signed APK on an emulator: update over the published version, other languages, then Burmese.
   screen:
-    needs: build
+    needs: [build, device-test]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -187,6 +207,10 @@ jobs:
         with:
           name: fanyi-apk
           path: new
+      - uses: actions/download-artifact@v4
+        with:
+          name: fanyi-emulator-apk
+          path: emulator
       - name: Published version and page viewer
         env:
           GH_TOKEN: ${{ github.token }}
@@ -209,7 +233,7 @@ jobs:
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: python3 tests/fanyi-screen.py old/*.apk new/fanyi.apk pages.apk screen
+          script: python3 tests/fanyi-screen.py old/*.apk new/fanyi.apk emulator/fanyi-x86_64.apk pages.apk screen
       - name: Keep pictures and report
         if: always()
         env:
