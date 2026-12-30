@@ -127,7 +127,13 @@ def page(name):
     time.sleep(5)
 
 
+def main():
+    app("Main", wait=4)
+    tap_if("不分享")
+
+
 def ocr_log():
+    main()  # the app only follows a route that differs from the last one
     app("Logs", wait=4)
     for t, _, (x1, y1, x2, y2) in nodes(dump()):
         if t.startswith("OCR"):  # the filter for reading results
@@ -189,12 +195,27 @@ def translate_page(name, tag, wait):
     return [t for t in texts if t.startswith("識別到")]
 
 
-def source(current, wanted):
+def source(wanted):
+    """Picks the on-screen language in the home card, whatever is chosen now."""
     close_translation()
-    app("Main", wait=4)
-    ok = tap(current) and tap(wanted, scroll=3)
-    say("source", current, "->", wanted, ok)
-    return ok
+    main()
+    found = [(t, box) for t, _, box in nodes(dump()) if t]
+    names = [t for t, _ in found]
+    if "螢幕翻譯" not in names:
+        say("no home card:", names[:20])
+        return False
+    current, (x1, y1, x2, y2) = found[names.index("螢幕翻譯") + 1]
+    if current != wanted:
+        sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+        time.sleep(2)
+        if wanted == "緬甸語":
+            shot("language-list")
+        tap(wanted, scroll=3)
+        found = [t for t, _, _ in nodes(dump()) if t]
+        chosen = found[found.index("螢幕翻譯") + 1] if "螢幕翻譯" in found else "?"
+        say("source", current, "->", wanted, chosen == wanted)
+        return chosen == wanted
+    return True
 
 
 def install(apk):
@@ -228,7 +249,7 @@ prefs("floating_menu_tour", {"completed_v1": True})
 sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow; appops set {PKG} PROJECT_MEDIA allow")
 app(fresh=True, wait=10)
 tap_if("不分享")
-source("自動檢測", "英語")
+source("英語")
 for apk in (old, new):
     install(apk)
     app(fresh=True, wait=12)
@@ -246,20 +267,14 @@ prefs("floating_menu_tour", {"completed_v1": True})
 sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow; appops set {PKG} PROJECT_MEDIA allow")
 app(fresh=True, wait=10)
 tap_if("不分享")
-source("自動檢測", "英語")
+source("英語")
 results = {}
 
 
 def others(tag):
-    now = "英語"
-    results[f"{tag}-en"] = translate("en.html", f"{tag}-en")
-    if source(now, "日語"):
-        now = "日語"
-        results[f"{tag}-ja"] = translate("ja.html", f"{tag}-ja")
-    if source(now, "韓語"):
-        now = "韓語"
-        results[f"{tag}-ko"] = translate("ko.html", f"{tag}-ko")
-    source(now, "英語")
+    for name, lang in (("en", "英語"), ("ja", "日語"), ("ko", "韓語")):
+        if source(lang):
+            results[f"{tag}-{name}"] = translate(f"{name}.html", f"{tag}-{name}")
 
 
 start()
@@ -278,53 +293,54 @@ for lang in ("en", "ja", "ko"):
         say("   new", b)
 
 # Burmese
-app("Main", wait=4)
-tap("英語")
-shot("language-list")
-tap("緬甸語", scroll=3)
+source("緬甸語")
 shot("burmese-chosen")
 for name in ("my.html", "wa_light.png", "ms_dark.png", "wx_mixed.png", "news_dark.png", "small_padauk.png"):
     translate(name, "burmese-" + name.split(".")[0], wait=90)
 
 # the free online translator instead of the large model
-app("Main", wait=4)
+main()
 if tap("翻譯：大模型") and tap("在線免費"):
     translate("my.html", "burmese-google", wait=60)
-    app("Main", wait=4)
+    main()
     tap("翻譯：在線免費")
     shot("engine-list")
     tap("大模型")
 
 # picked area and continuous reading
-app("Main", wait=4)
+main()
 if tap("全屏翻譯") and tap("局部翻譯"):
     page("my.html")
     spot = ball()
     if spot:
         sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(3)
         shot("area-1")
-        sh(f"input swipe {W // 20} {H * 15 // 100} {W * 95 // 100} {H * 50 // 100} 900"); time.sleep(20)
+        sh(f"input swipe {W // 20} {H * 15 // 100} {W * 95 // 100} {H * 50 // 100} 900"); time.sleep(2)
         shot("area-2")
+        tap("翻譯", wait=15)
+        shot("area-3")
+        say("area", [t for t, _, _ in nodes(dump()) if t])
         close_translation()
         say("area log", [t[:600] for t in ocr_log() if len(t) > 12][:4])
 
-    app("Main", wait=4)
+    main()
     if tap("局部翻譯") and tap("自動翻譯"):
         page("my.html")
         spot = ball()
         if spot:
             sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(30)
             shot("continuous")
+            say("continuous", [t for t, _, _ in nodes(dump()) if t])
             sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(3)  # stop
             close_translation()
             say("continuous log", [t[:600] for t in ocr_log() if len(t) > 12][:4])
-        app("Main", wait=4)
+        main()
         tap("自動翻譯") and tap("全屏翻譯")
 
 # source left on automatic
 app("Main", fresh=True, wait=8)
 start()
-if source("緬甸語", "自動檢測"):
+if source("自動檢測"):
     translate("my.html", "auto-source", wait=90)
 
 log = sh("logcat -d", timeout=200)
