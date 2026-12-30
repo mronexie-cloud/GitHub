@@ -1,13 +1,14 @@
 """Emulator check of 全能翻譯's screen translation.
 
-usage: fanyi-screen.py <first.apk> <old.apk> <new.apk> <new x86_64.apk> <pages.apk> <out dir>
-Installs the published version and the one after it, translates an English, Japanese and Korean page, updates to the new
-build (settings must survive), repeats the same pages, then reads Burmese pages. The Burmese part
-uses the x86_64 build of the same code, because the emulator is not a real arm64 phone.
+usage: fanyi-screen.py <first.apk> <old.apk> <new.apk> <old x86_64.apk> <new x86_64.apk> <pages.apk> <out dir>
+Installs the published version, updates to 1.1.0 and to the new build: the chosen languages must
+survive. The emulator cannot run the arm64 text recognizers, so reading is checked with x86_64 builds
+of the same code: an English, Japanese and Korean page with the old and the new version (they must read
+the same), then Burmese pages with the new one.
 """
 import html, os, re, subprocess, sys, time
 
-first, old, new, native, viewer, out = sys.argv[1:7]
+first, old, new, old_native, native, viewer, out = sys.argv[1:8]
 os.makedirs(out, exist_ok=True)
 PKG = "com.zlc.fanyi"
 ACT = f"{PKG}/com.gameocr.app.ui.MainActivity"
@@ -192,9 +193,24 @@ sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow; appops set {PKG} PROJECT_MEDIA 
 app(fresh=True, wait=10)
 tap_if("不分享")
 source("自動檢測", "英語")
-install(old)
+for apk in (old, new):
+    install(apk)
+    app(fresh=True, wait=12)
+    tap_if("不分享")
+    shot("home-" + ("1.1.0" if apk == old else "1.2.0"))
+    say("home after update:", [t for t, _, _ in nodes(dump()) if t][:20])
+# reading: x86_64 builds, from a fresh install of the old version
+sh(f"am force-stop {PKG}")
+subprocess.run(["adb", "uninstall", PKG])
+install(old_native)
+sh(f"am start -n {ACT}"); time.sleep(12)
+sh(f"am force-stop {PKG}")
+prefs("onboarding", {"completed_v1": True, "capture_setup_pending_v1": False})
+prefs("floating_menu_tour", {"completed_v1": True})
+sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow; appops set {PKG} PROJECT_MEDIA allow")
 app(fresh=True, wait=10)
 tap_if("不分享")
+source("自動檢測", "英語")
 results = {}
 
 
@@ -213,12 +229,9 @@ def others(tag):
 start()
 others("old")
 
-# update over it: the chosen languages must still be there
-install(new)
+install(native)
 app(fresh=True, wait=12)
 tap_if("不分享")
-shot("new-home")
-say("home after update:", [t for t, _, _ in nodes(dump()) if t][:20])
 start()
 others("new")
 for lang in ("en", "ja", "ko"):
@@ -229,10 +242,6 @@ for lang in ("en", "ja", "ko"):
         say("   new", b)
 
 # Burmese
-install(native)
-app(fresh=True, wait=12)
-tap_if("不分享")
-start()
 app("Main", wait=4)
 tap("英語")
 shot("language-list")
