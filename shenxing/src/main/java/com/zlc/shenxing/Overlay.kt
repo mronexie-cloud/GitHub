@@ -92,7 +92,7 @@ class Overlay(private val svc: Service) {
 
     private fun params(w: Int, h: Int, focus: Boolean) = WindowManager.LayoutParams(w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
         (if (focus) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT)
-        .apply { gravity = Gravity.TOP or Gravity.START; title = "神行定位摇杆" }
+        .apply { gravity = Gravity.TOP or Gravity.START; title = "虚拟定位摇杆" }
 
     private var joy: Win? = null
     private var map: Win? = null
@@ -174,7 +174,7 @@ class Overlay(private val svc: Service) {
                     val r = live.route
                     if (r != null && !r.finished) Mini(if (r.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (r.paused) "继续路线" else "暂停路线") { Engine.pause(!r.paused) }
                     Mini(Icons.Rounded.Map, "悬浮地图，传送") { toggleMap() }
-                    Mini(Icons.Rounded.OpenInFull, "打开神行定位") { svc.startActivity(Intent(svc, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    Mini(Icons.Rounded.OpenInFull, "打开虚拟定位") { svc.startActivity(Intent(svc, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }
             }
             Row(Modifier.padding(top = 6.dp).fillMaxWidth().height(38.dp).background(pal.sunk, RoundedCornerShape(14.dp)), verticalAlignment = Alignment.CenterVertically) {

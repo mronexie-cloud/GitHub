@@ -67,8 +67,8 @@ fun RealAppsScreen(a: AppState) {
             if (!ok) item {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp).fillMaxWidth().background(pal.card, RoundedCornerShape(22.dp)).padding(16.dp)) {
                     Txt("还差一个权限", T.head)
-                    Txt("在「使用情况访问权限」里打开神行定位，它才知道哪个应用正在使用。只在模拟时查看，不保存也不上传。", T.small, pal.ink2, Modifier.padding(top = 5.dp))
-                    Txt("如果开关是灰的：长按神行定位图标进应用信息，点右上角菜单，选「允许受限制的设置」，再回来打开。", T.small, pal.ink3, Modifier.padding(top = 5.dp, bottom = 13.dp))
+                    Txt("在「使用情况访问权限」里打开虚拟定位，它才知道哪个应用正在使用。只在模拟时查看，不保存也不上传。", T.small, pal.ink2, Modifier.padding(top = 5.dp))
+                    Txt("如果开关是灰的：长按虚拟定位图标进应用信息，点右上角菜单，选「允许受限制的设置」，再回来打开。", T.small, pal.ink3, Modifier.padding(top = 5.dp, bottom = 13.dp))
                     Big("去打开", Modifier.fillMaxWidth()) {
                         a.open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${c.packageName}")), Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                     }

@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// 神行定位: native mock-location tool (Compose + MapLibre)
+// 虚拟定位: native mock-location tool (Compose + MapLibre)
 android {
     namespace = "com.zlc.shenxing"
     compileSdk = 35
@@ -13,8 +13,8 @@ android {
         applicationId = "com.zlc.shenxing"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
         // -Pabi=x86_64 builds one for an emulator
         ndk { abiFilters += ((project.findProperty("abi") as String?)?.split(",") ?: listOf("arm64-v8a")) }
         resourceConfigurations += listOf("zh-rCN")

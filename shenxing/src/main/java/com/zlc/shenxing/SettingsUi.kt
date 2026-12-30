@@ -81,7 +81,7 @@ fun SettingsScreen(a: AppState) {
         if (u != null) scope.launch {
             val t = withContext(Dispatchers.IO) { runCatching { res.openInputStream(u)!!.bufferedReader().use { it.readText() } }.getOrNull() }
             val n = t?.let(Store::import)
-            a.say(if (n == null) "这不是神行定位的备份文件" else "已恢复 ${n.first} 个地点、${n.second} 条路线")
+            a.say(if (n == null) "这不是虚拟定位的备份文件" else "已恢复 ${n.first} 个地点、${n.second} 条路线")
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -127,11 +127,11 @@ fun SettingsScreen(a: AppState) {
                 Line("高德搜索 Key", if (p.amapKey.isBlank()) "未填" else "已填", onClick = { key = true })
             }
             Group("备份", "收藏、路线和设置都只存在这台手机里。") {
-                Line("导出备份", onClick = { backup.launch("神行定位备份.json") })
+                Line("导出备份", onClick = { backup.launch("虚拟定位备份.json") })
                 Hair()
                 Line("从备份恢复", onClick = { restore.launch(arrayOf("*/*")) })
             }
-            Txt("神行定位 ${BuildConfig.VERSION_NAME}\n请用于开发测试和保护隐私，不要用来打卡作弊或骗取利益。", T.small, pal.ink3, Modifier.padding(horizontal = 30.dp, vertical = 24.dp))
+            Txt("虚拟定位 ${BuildConfig.VERSION_NAME}\n请用于开发测试和保护隐私，不要用来打卡作弊或骗取利益。", T.small, pal.ink3, Modifier.padding(horizontal = 30.dp, vertical = 24.dp))
         }
     }
     if (key) NameDialog("高德搜索 Key", p.amapKey, null, { key = false }, "Web 服务类型的 Key，留空就是不用", true) { n, _ -> Store.set { it.copy(amapKey = n) }; key = false }
@@ -178,7 +178,7 @@ fun SetupScreen(a: AppState) {
             Txt(if (mock) "可以开始模拟了" else "先做完前两步", T.title.copy(fontSize = T.title.fontSize * 1.35f, lineHeight = T.title.lineHeight * 1.3f), modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp))
             Txt(if (mock) "下面没勾上的几项是可选的。" else "用的是安卓自带的模拟位置功能，不需要 Root。回到这里会自动打勾。", T.body, pal.ink2, Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 12.dp))
             Step(1, "打开开发者模式", "在「版本信息」里连点「版本号」7 次。一加、OPPO 的路径是：设置 > 关于本机 > 版本信息。", dev || mock, true, "打开关于本机") { a.open(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS), Intent(Settings.ACTION_SETTINGS)) }
-            Step(2, "设为模拟位置应用", "在开发者选项里找到「选择模拟位置信息应用」，选「神行定位」。", mock, true, "打开开发者选项") {
+            Step(2, "设为模拟位置应用", "在开发者选项里找到「选择模拟位置信息应用」，选「虚拟定位」。", mock, true, "打开开发者选项") {
                 if (!dev) a.say("请先完成第 1 步") else a.open(dev("mock_location_app"), Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
             }
             Step(3, "允许悬浮窗", "摇杆要浮在其他应用上面，才能边用边走。", over, false, "去打开") { a.open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}"))) }

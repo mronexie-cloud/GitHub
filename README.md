@@ -12,7 +12,7 @@
 | PDF编辑器（改原文、批注、签名、合并页面） | `pdfeditor/` | [pdfeditor.apk](https://github.com/mronexie-cloud/GitHub/releases/download/pdfeditor/pdfeditor.apk) |
 | 账号卡包（邮箱/手机号绑定了哪些 App） | `wallet/` | [wallet.apk](https://github.com/mronexie-cloud/GitHub/releases/download/wallet/wallet.apk) |
 | 卡包記賬（銀行卡卡包 + 記賬） | `kabaon/`（舊網頁版 `kabao/`） | [kabao.apk](https://github.com/mronexie-cloud/GitHub/releases/download/kabao/kabao.apk) |
-| 神行定位（虚拟定位：地图选点、摇杆、路线行走） | `shenxing/` | [shenxing.apk](https://github.com/mronexie-cloud/GitHub/releases/download/shenxing/shenxing.apk) |
+| 虚拟定位（地图选点、摇杆、路线行走） | `shenxing/` | [shenxing.apk](https://github.com/mronexie-cloud/GitHub/releases/download/shenxing/shenxing.apk) |
 | 二人麻将（联网） | `mahjong/` | [mahjong.apk](https://github.com/mronexie-cloud/GitHub/releases/latest/download/mahjong.apk) |
 | 死亡倒计时（每年发 Gmail 提醒） | `deathclock/` | [deathclock.apk](https://github.com/mronexie-cloud/GitHub/releases/download/deathclock/deathclock.apk) |
 | 环球收款（跨境收款演示版） | `crosspay/` | [crosspay.apk](https://github.com/mronexie-cloud/GitHub/releases/download/crosspay/crosspay.apk) |
@@ -92,11 +92,11 @@
 
 **第 2 期（沙盒）**：`crosspay-server/` 是后端服务，接 Airwallex 沙盒（全球账户、存款模拟、换汇、汇款、对账）、Stripe 测试环境（收款链接）和 BTCPay Server 测试网（加密收款），三家的 Webhook 都校验签名，同一笔钱只入账一次。App 在「我的 → 连接服务器」里填地址和令牌即可切换到沙盒模式。部署和申请密钥的步骤见 [crosspay-server/README.md](crosspay-server/README.md)。
 
-## 神行定位说明
+## 虚拟定位说明
 
 原生安卓 App（Kotlin + Compose，地图用 MapLibre），用系统自带的「模拟位置应用」功能，不需要 Root。
 
-- 首次使用按 App 里的开启向导做：打开开发者模式，把「神行定位」设为模拟位置应用，允许悬浮窗。
+- 首次使用按 App 里的开启向导做：打开开发者模式，把「虚拟定位」设为模拟位置应用，允许悬浮窗。
 - 定点、悬浮摇杆、沿道路自动行走（单次 / 往返 / 绕圈）、收藏分组、GPX / KML 导入导出、高德 / GPS / 百度坐标换算。
 - 用真实位置的应用（1.1）：在设置里勾选，打开它们时自动暂停模拟，离开约 8 秒后继续。需要「使用情况访问」权限。
 - 系统会给模拟位置打上标记，其他 App 能识别出来。请用于开发测试和保护隐私，不要用来打卡作弊。

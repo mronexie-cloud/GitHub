@@ -35,7 +35,7 @@ class SpoofService : Service() {
         private const val TICK = 200L
         private const val CH = "run"
         private const val ID = 7
-        const val NOT_MOCK = "还没有把「神行定位」设为模拟位置应用"
+        const val NOT_MOCK = "还没有把「虚拟定位」设为模拟位置应用"
 
         /** Hands every location source back to the system. Safe to call when nothing is mocked. */
         fun release(c: Context) {
@@ -232,7 +232,7 @@ class SpoofService : Service() {
         return NotificationCompat.Builder(this, CH)
             .setSmallIcon(R.drawable.ic_tile).setColor(0xFFD93A25.toInt())
             .setContentTitle(when { s.yielded != null -> "模拟已暂停，正在用真实位置"; r?.finished == true -> "路线已走完"; r?.paused == true -> "路线已暂停"; r != null -> "正在沿路线行走"; else -> "正在模拟定位" })
-            .setContentText(if (s.yielded != null) "「${s.yielded}」在使用，离开后自动继续" else s.name.ifBlank { "点按打开神行定位" })
+            .setContentText(if (s.yielded != null) "「${s.yielded}」在使用，离开后自动继续" else s.name.ifBlank { "点按打开虚拟定位" })
             .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(0, "停止", act(STOP, 1))

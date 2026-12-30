@@ -1,6 +1,6 @@
 name: Build shenxing APK
 
-# 神行定位（虚拟定位）：先跑逻辑测试，再编译发布到 "shenxing" 下载链接。
+# 虚拟定位：先跑逻辑测试，再编译发布到 "shenxing" 下载链接。
 on:
   push:
     paths:
@@ -38,4 +38,4 @@ jobs:
         run: |
           cp shenxing/build/outputs/apk/release/shenxing-release.apk shenxing.apk
           gh release delete shenxing --yes --cleanup-tag || true
-          gh release create shenxing "shenxing.apk#神行定位.apk" --target "$GITHUB_SHA" --title "神行定位" --notes "虚拟定位：地图选点、悬浮摇杆、沿道路行走，可指定应用用真实位置。" --latest=false --prerelease
+          gh release create shenxing "shenxing.apk#虚拟定位.apk" --target "$GITHUB_SHA" --title "虚拟定位" --notes "地图选点、悬浮摇杆、沿道路行走，可指定应用用真实位置。" --latest=false --prerelease

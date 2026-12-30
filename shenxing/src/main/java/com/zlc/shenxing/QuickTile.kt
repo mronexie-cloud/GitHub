@@ -34,7 +34,7 @@ class QuickTile : TileService() {
     private fun draw(on: Boolean, name: String) {
         val t = qsTile ?: return
         t.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        t.label = "神行定位"
+        t.label = "虚拟定位"
         if (Build.VERSION.SDK_INT >= 29) t.subtitle = if (on) name.ifBlank { "模拟中" } else Store.lastName.ifBlank { "已关闭" }
         t.updateTile()
     }
