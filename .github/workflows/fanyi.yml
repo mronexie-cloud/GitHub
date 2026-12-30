@@ -18,12 +18,13 @@ permissions:
   actions: read
 
 concurrency:
-  group: fanyi-${{ github.ref }}
+  group: fanyi-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[screen only]') }}
   cancel-in-progress: true
 
 jobs:
   # One prerelease collects the logs and pictures of the checks below.
   prepare:
+    if: ${{ !contains(github.event.head_commit.message, '[screen only]') }}
     runs-on: ubuntu-24.04
     steps:
       - env:
@@ -246,7 +247,7 @@ jobs:
       - name: APKs of this run, or of the earlier one
         env:
           GH_TOKEN: ${{ github.token }}
-          EARLIER: 52702958529 # also used by "[screen only]" pushes
+          EARLIER: 52710483663 # also used by "[screen only]" pushes
         run: |
           run=${{ github.run_id }}
           [ "${{ needs.build.result }}" = success ] || run=$EARLIER
@@ -284,5 +285,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p screen && (cd screen && zip -q ../screen.zip *)
-          gh release upload ui-fanyi-burmese-checks screen.zip --clobber
+          name=${{ contains(github.event.head_commit.message, '[modes]') && 'screen-modes' || 'screen' }}.zip
+          mkdir -p screen && (cd screen && zip -q ../$name *)
+          gh release upload ui-fanyi-burmese-checks $name --clobber

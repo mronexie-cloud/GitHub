@@ -124,8 +124,8 @@ def ball():
     return None
 
 
-def page(name):
-    sh(f"am start -n com.zlc.pages/.PageActivity --es page {name}")
+def page(name, extra=""):
+    sh(f"am start -n com.zlc.pages/.PageActivity --es page {name} {extra}")
     time.sleep(5)
 
 
@@ -342,7 +342,9 @@ def automatic(name, tag):
     """
     sh("for s in window_animation transition_animation animator_duration; do settings put global ${s}_scale 1; done")
     mode("自動翻譯")
-    page(name)
+    # With hidden bars the emulator brings them back as soon as the translation shows, and the app
+    # rightly takes that for a new page.
+    page(name, "--es bars yes")
     spot = ball()
     if not spot:
         return say(tag, "NO FLOATING BALL")
@@ -351,7 +353,9 @@ def automatic(name, tag):
     while time.time() - started < 40 and not covered():
         time.sleep(1)
     say(f"== {tag}:", f"translation shown after {time.time() - started:.0f} s" if covered() else "NO TRANSLATION", windows())
-    time.sleep(6)
+    time.sleep(1)
+    shot(f"{tag}-first")
+    time.sleep(5)
     shot(tag)
     say(tag, [t for t, _, _ in nodes(dump()) if t])
     spot = ball() or spot

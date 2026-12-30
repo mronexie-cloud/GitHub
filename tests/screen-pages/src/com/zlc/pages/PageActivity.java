@@ -8,7 +8,7 @@ import android.view.View;
 import android.webkit.WebView;
 import android.widget.ImageView;
 
-/** Emulator helper: shows one test page (a picture or a web page from assets) without system bars. */
+/** Emulator helper: shows one test page (a picture or a web page from assets) without system bars unless asked. */
 public class PageActivity extends Activity {
     @Override protected void onCreate(Bundle state) { super.onCreate(state); show(getIntent()); }
 
@@ -29,7 +29,10 @@ public class PageActivity extends Activity {
             view = web;
         }
         setContentView(view);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        // "bars": keep the clock and the buttons on screen, as an ordinary app does
+        boolean bars = intent.hasExtra("bars");
+        if (bars) getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().getDecorView().setSystemUiVisibility(bars ? View.SYSTEM_UI_FLAG_VISIBLE : View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
     }
