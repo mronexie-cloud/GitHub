@@ -1,0 +1,41 @@
+name: Build shenxing APK
+
+# 神行定位（虚拟定位）：先跑逻辑测试，再编译发布到 "shenxing" 下载链接。
+on:
+  push:
+    paths:
+      - "shenxing/**"
+      - ".github/workflows/shenxing.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shenxing-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Test and build
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          set -o pipefail
+          for i in 1 2 3; do ./gradlew :shenxing:testReleaseUnitTest :shenxing:assembleRelease --no-daemon 2>&1 | tee build.log && break; grep -qE "^e: |tests completed" build.log && exit 1; echo "build try $i failed"; [ $i = 3 ] && exit 1; sleep 20; done
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          $AAPT dump badging shenxing/build/outputs/apk/release/shenxing-release.apk | grep -E "^package|application-label:"
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp shenxing/build/outputs/apk/release/shenxing-release.apk shenxing.apk
+          gh release delete shenxing --yes --cleanup-tag || true
+          gh release create shenxing "shenxing.apk#神行定位.apk" --target "$GITHUB_SHA" --title "神行定位" --notes "虚拟定位：地图选点、悬浮摇杆、沿道路行走，可指定应用用真实位置。" --latest=false --prerelease

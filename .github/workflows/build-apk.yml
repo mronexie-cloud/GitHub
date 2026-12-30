@@ -35,6 +35,8 @@ on:
       - "kabaon/**"
       - ".github/workflows/kabaon.yml"
       - ".github/workflows/kabaon-shots.yml"
+      - "shenxing/**"
+      - ".github/workflows/shenxing.yml"
   workflow_dispatch:
 
 permissions:
