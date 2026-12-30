@@ -247,7 +247,7 @@ jobs:
       - name: APKs of this run, or of the earlier one
         env:
           GH_TOKEN: ${{ github.token }}
-          EARLIER: 52710483663 # also used by "[screen only]" pushes
+          EARLIER: 52720485533 # also used by "[screen only]" pushes
         run: |
           run=${{ github.run_id }}
           [ "${{ needs.build.result }}" = success ] || run=$EARLIER

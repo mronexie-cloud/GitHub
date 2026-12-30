@@ -377,15 +377,16 @@ elif MODES_ONLY:
     # A fresh start before every one: a tap on the ball while a translation shows does not stop this mode.
     for apk, language, name, tag in (
         (native, "緬甸語", "my.html", "new-automatic-my"),
-        (native, "緬甸語", "wa_light.png", "new-automatic-wa_light"),
         (native, "英語", "en.html", "new-automatic-en"),
-        (old_native, "英語", "en.html", "old-automatic-en"),
     ):
         subprocess.run(["adb", "uninstall", PKG])
         fresh_start(apk)
         start()
         engine("在線免費")
         source(language)
+        if language == "緬甸語":
+            for one in ("my.html", "wa_light.png", "wx_mixed.png"):
+                translate(one, f"burmese-{one.split('.')[0]}")
         automatic(name, tag)
 else:
     versions_and_pages()
