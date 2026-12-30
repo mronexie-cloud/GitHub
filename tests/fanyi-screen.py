@@ -374,16 +374,19 @@ if os.environ.get("ONE_APK"):  # a debug build: its log says what every step did
     automatic("my.html", "automatic-my")
     picked_area("area-my")
 elif MODES_ONLY:
-    for apk, tag in ((old_native, "old"), (native, "new")):
+    # A fresh start before every one: a tap on the ball while a translation shows does not stop this mode.
+    for apk, language, name, tag in (
+        (native, "緬甸語", "my.html", "new-automatic-my"),
+        (native, "緬甸語", "wa_light.png", "new-automatic-wa_light"),
+        (native, "英語", "en.html", "new-automatic-en"),
+        (old_native, "英語", "en.html", "old-automatic-en"),
+    ):
         subprocess.run(["adb", "uninstall", PKG])
         fresh_start(apk)
         start()
         engine("在線免費")
-        source("英語")
-        automatic("en.html", f"{tag}-automatic-en")
-    source("緬甸語")
-    automatic("my.html", "automatic-my")
-    picked_area("area-my")
+        source(language)
+        automatic(name, tag)
 else:
     versions_and_pages()
     picked_area("area-my")
