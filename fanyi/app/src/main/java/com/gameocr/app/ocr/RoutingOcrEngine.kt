@@ -50,10 +50,16 @@ class RoutingOcrEngine @Inject constructor(
 
     suspend fun recognizeWithSettings(
         bitmap: Bitmap,
-        requestedKind: OcrEngineKind,
+        kind: OcrEngineKind,
+        settings: Settings,
+    ): List<TextBlock> =
+        recognizeAndMerge(bitmap, MyanmarOcrRouting.effectiveKind(kind, settings.sourceLang), settings)
+
+    private suspend fun recognizeAndMerge(
+        bitmap: Bitmap,
+        kind: OcrEngineKind,
         settings: Settings,
     ): List<TextBlock> {
-        val kind = MyanmarOcrRouting.effectiveKind(requestedKind, settings.sourceLang)
         val ocrStartedAt = SystemClock.elapsedRealtime()
         val autoResult = if (kind == OcrEngineKind.ML_KIT_AUTO) {
             automatic.recognize(bitmap, settings, ::recognizeRaw)
