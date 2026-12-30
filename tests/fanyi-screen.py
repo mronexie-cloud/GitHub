@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 
 first, old, new, old_native, native, viewer, out = sys.argv[1:8]
 os.makedirs(out, exist_ok=True)
+MODES_ONLY = os.environ.get("MODES_ONLY") == "1"  # just picked area, automatic mode and automatic source
 PKG = "com.zlc.fanyi"
 ACT = f"{PKG}/com.gameocr.app.ui.MainActivity"
 W, H = 1264, 2780  # the user's phone
@@ -245,34 +246,6 @@ say("screen", W, H)
 sh("settings put system screen_off_timeout 1800000; settings put secure immersive_mode_confirmations confirmed; settings put global hidden_api_policy 1; svc power stayon true")
 subprocess.run(["adb", "install", "-r", viewer])
 
-# the published version first
-install(first)
-sh(f"am start -n {ACT}"); time.sleep(15)
-sh(f"am force-stop {PKG}")
-prefs("onboarding", {"completed_v1": True, "capture_setup_pending_v1": False})
-prefs("floating_menu_tour", {"completed_v1": True})
-sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow; appops set {PKG} PROJECT_MEDIA allow")
-app(fresh=True, wait=10)
-tap_if("不分享")
-source("英語")
-for apk in (old, new):
-    install(apk)
-    app(fresh=True, wait=12)
-    tap_if("不分享")
-    shot("home-" + ("1.1.0" if apk == old else "1.2.0"))
-    say("home after update:", [t for t, _, _ in nodes(dump()) if t][:20])
-# reading: x86_64 builds, from a fresh install of the old version
-sh(f"am force-stop {PKG}")
-subprocess.run(["adb", "uninstall", PKG])
-install(old_native)
-sh(f"am start -n {ACT}"); time.sleep(12)
-sh(f"am force-stop {PKG}")
-prefs("onboarding", {"completed_v1": True, "capture_setup_pending_v1": False})
-prefs("floating_menu_tour", {"completed_v1": True})
-sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow; appops set {PKG} PROJECT_MEDIA allow")
-app(fresh=True, wait=10)
-tap_if("不分享")
-source("英語")
 results = {}
 
 
@@ -282,34 +255,69 @@ def others(tag):
             results[f"{tag}-{name}"] = translate(f"{name}.html", f"{tag}-{name}")
 
 
-start()
-engine("在線免費")
-others("old")
+def fresh_start(apk):
+    install(apk)
+    sh(f"am start -n {ACT}"); time.sleep(12)
+    sh(f"am force-stop {PKG}")
+    prefs("onboarding", {"completed_v1": True, "capture_setup_pending_v1": False})
+    prefs("floating_menu_tour", {"completed_v1": True})
+    sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow; appops set {PKG} PROJECT_MEDIA allow")
+    app(fresh=True, wait=10)
+    tap_if("不分享")
 
-install(native)
-app(fresh=True, wait=12)
-tap_if("不分享")
-start()
-others("new")
-for lang in ("en", "ja", "ko"):
-    a, b = (next((t for t in results.get(f"{v}-{lang}", []) if t.startswith("識別到")), None) for v in ("old", "new"))
-    say(f"SAME-READING {lang}:", a is not None and a == b)
-    if a != b:
-        say("   old", a)
-        say("   new", b)
 
-# Burmese
-source("緬甸語")
-shot("burmese-chosen")
-for name in ("my.html", "wa_light.png", "ms_dark.png", "wx_mixed.png", "news_dark.png", "small_padauk.png"):
-    translate(name, "burmese-" + name.split(".")[0], wait=90)
+def versions_and_pages():
+    # the published version first
+    fresh_start(first)
+    source("英語")
+    for apk in (old, new):
+        install(apk)
+        app(fresh=True, wait=12)
+        tap_if("不分享")
+        shot("home-" + ("1.1.0" if apk == old else "1.2.0"))
+        say("home after update:", [t for t, _, _ in nodes(dump()) if t][:20])
+    # reading: x86_64 builds, from a fresh install of the old version
+    sh(f"am force-stop {PKG}")
+    subprocess.run(["adb", "uninstall", PKG])
+    fresh_start(old_native)
+    source("英語")
+    start()
+    engine("在線免費")
+    others("old")
 
-# the large model, the app's default
-engine("大模型")
-translate("my.html", "burmese-llm", wait=60)
-say("translation log", [t[:500] for t in log_page("翻譯") if len(t) > 6][:14])
-say("error log", [t[:500] for t in log_page("錯誤") if len(t) > 6][:6])
-engine("在線免費")
+    install(native)
+    app(fresh=True, wait=12)
+    tap_if("不分享")
+    start()
+    others("new")
+    for lang in ("en", "ja", "ko"):
+        a, b = (next((t for t in results.get(f"{v}-{lang}", []) if t.startswith("識別到")), None) for v in ("old", "new"))
+        say(f"SAME-READING {lang}:", a is not None and a == b)
+        if a != b:
+            say("   old", a)
+            say("   new", b)
+
+    # Burmese
+    source("緬甸語")
+    shot("burmese-chosen")
+    for name in ("my.html", "wa_light.png", "ms_dark.png", "wx_mixed.png", "news_dark.png", "small_padauk.png"):
+        translate(name, "burmese-" + name.split(".")[0], wait=90)
+
+    # the large model, the app's default
+    engine("大模型")
+    translate("my.html", "burmese-llm", wait=60)
+    say("translation log", [t[:500] for t in log_page("翻譯") if len(t) > 6][:14])
+    say("error log", [t[:500] for t in log_page("錯誤") if len(t) > 6][:6])
+    engine("在線免費")
+
+
+if MODES_ONLY:
+    fresh_start(native)
+    start()
+    source("緬甸語")
+    engine("在線免費")
+else:
+    versions_and_pages()
 
 # picked area and continuous reading
 main()
@@ -321,8 +329,8 @@ if tap("全屏翻譯") and tap("局部翻譯"):
         shot("area-1")
         sh(f"input swipe {W // 20} {H * 15 // 100} {W * 95 // 100} {H * 50 // 100} 900"); time.sleep(2)
         shot("area-2")
-        say("area buttons", [(t, box) for t, _, box in nodes(dump()) if t])
-        tap("翻譯", wait=15)
+        # this window reports no button positions, so press where the picture shows 翻譯
+        sh(f"input tap {W * 823 // 1000} {H * 930 // 1000}"); time.sleep(12)
         shot("area-3")
         say("area", [t for t, _, _ in nodes(dump()) if t])
         close_translation()

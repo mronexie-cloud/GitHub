@@ -244,7 +244,7 @@ jobs:
       - name: APKs of this run, or of the earlier one
         env:
           GH_TOKEN: ${{ github.token }}
-          EARLIER: 52690814322
+          EARLIER: 52702958529
         run: |
           run=${{ github.run_id }}
           [ "${{ needs.build.result }}" = success ] || run=$EARLIER
@@ -265,6 +265,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Use the screen translation
+        env:
+          MODES_ONLY: ${{ contains(github.event.head_commit.message, '[modes]') && '1' || '0' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
