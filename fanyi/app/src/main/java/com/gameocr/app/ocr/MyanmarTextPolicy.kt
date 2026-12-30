@@ -95,9 +95,10 @@ internal object MyanmarTextPolicy {
 
     private val stopForOther = Regex("(?<=[\\u1000-\\u103f]) ?[#1lI|\\]\\[t](?=\\s|$)")
     private val commaForMark = Regex("(?<=[\\u1000-\\u103f])[!;](?=\\s\\S)")
-    private val commaForLetter = Regex("(?<=[\\u1000-\\u103f])[\\u1094\\u109e](?=\\s|$)")
+    private val commaForLetter = Regex("(?<=[\\u1000-\\u103f])[\\u1088\\u1094\\u109e](?=\\s|$)")
     private val stopAtEnd = Regex("(?<=[\\u1000-\\u103f])[\\u1094\\u109e]?[!;#]+$")
     private val genitive = Regex("(?<=[\\u1000-\\u1038])\\u1007\\u1062?\\u103a(?=\\s|$)")
+    private val zeroForWa = Regex("(?<=[\\u1000-\\u103f])\\u1040(?=[\\u1000-\\u103f])")
     private val medialAfterAsat = Regex("\\u103a([\\u103b-\\u103e]+)")
     private val edgeNoise = Regex("^[|`\"'\\u201c\\u201d\\u2018\\u2019]+\\s*|\\s*[|`]+$")
     private val spaces = Regex("\\s+")
@@ -111,6 +112,8 @@ internal object MyanmarTextPolicy {
         out = commaForMark.replace(out, "\u104a")
         out = out.replace("\u101b\u103e\u103a", "\u104d")
         out = genitive.replace(out, "\u104f")
+        // The digit zero and the letter wa look the same; between letters it is the letter.
+        out = zeroForWa.replace(out, "\u101d")
         // ခ်ျ -> ချ်: the medial sign is typed before the asat
         out = medialAfterAsat.replace(out) { it.groupValues[1] + "\u103a" }
         // ဈ and စ + ျ look the same on screen; only the first one is a word translators know.

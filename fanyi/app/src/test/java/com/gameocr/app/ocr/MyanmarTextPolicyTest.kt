@@ -24,6 +24,9 @@ class MyanmarTextPolicyTest {
             "မက်ဆေ့ခ်ျ" to "မက်ဆေ့ချ်",
             "စျေးနှုန်း" to "ဈေးနှုန်း",
             "| ဆရာ  မ" to "ဆရာ မ",
+            "အစ်မ\u1088 RM 350" to "အစ်မ၊ RM 350",
+            "မိုးလေ\u1040သဌာန" to "မိုးလေ\u101dသဌာန",
+            "၁၅\u1040\u1040 ကျပ်" to "၁၅\u1040\u1040 ကျပ်",
             "KL Sentral နားက" to "KL Sentral နားက",
             "Wi-Fi 6!" to "Wi-Fi 6!",
         ).forEach { (input, expected) -> assertEquals(input, expected, MyanmarTextPolicy.clean(input)) }
