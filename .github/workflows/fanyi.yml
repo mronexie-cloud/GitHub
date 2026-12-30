@@ -206,6 +206,7 @@ jobs:
           for i in 1 2 3; do ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PappAbi=${{ matrix.abi }} --no-daemon 2>&1 | tee ../device-build.log && break; echo "build try $i failed"; [ $i = 3 ] && exit 1; sleep 20; done
           cp $(find app/build/outputs/apk/debug -name '*.apk' | head -n1) ../app-debug.apk
           cp $(find app/build/outputs/apk/androidTest/debug -name '*.apk' | head -n1) ../app-test.apk
+          cd .. && bash tests/screen-pages/build.sh debug.keystore pages.apk fanyi/app/src/androidTest/assets/myanmar/*.png
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -221,7 +222,7 @@ jobs:
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash tests/fanyi-device-test.sh app-debug.apk app-test.apk
+          script: bash tests/fanyi-device-test.sh app-debug.apk app-test.apk ${{ matrix.abi }}
       - name: Keep the result
         if: always()
         env:
@@ -229,7 +230,8 @@ jobs:
         run: |
           tail -c 200000 device-build.log > device-build-tail.log || true
           mkdir -p result && cp device-build-tail.log burmese-ocr.txt device-test.txt device-logcat.txt tombstone-* result/ || true
-          (cd result && zip -q ../device-${{ matrix.abi }}.zip *)
+          cp -r modes result/ || true
+          (cd result && zip -qr ../device-${{ matrix.abi }}.zip *)
           gh release upload ui-fanyi-burmese-checks device-${{ matrix.abi }}.zip --clobber
 
   # The signed APK on an emulator: update over the published version, other languages, then Burmese.
@@ -244,7 +246,7 @@ jobs:
       - name: APKs of this run, or of the earlier one
         env:
           GH_TOKEN: ${{ github.token }}
-          EARLIER: 52702958529
+          EARLIER: 52702958529 # also used by "[screen only]" pushes
         run: |
           run=${{ github.run_id }}
           [ "${{ needs.build.result }}" = success ] || run=$EARLIER

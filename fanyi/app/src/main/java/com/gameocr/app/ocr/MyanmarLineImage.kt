@@ -49,9 +49,14 @@ internal object MyanmarBoxMerger {
         val gap = max(a.left, b.left) - min(a.right, b.right)
         val vertical = min(a.bottom, b.bottom) - max(a.top, b.top)
         val small = min(a.height, b.height)
-        val sameLine = vertical > 0.6f * small && max(a.height, b.height) < 1.6f * small && gap < MAX_GAP * small
-        if (sameLine) return Relation.SAME_LINE
-        val inside = gap < 0 && vertical > 0.7f * a.height && a.height < 0.75f * b.height && -gap > 0.7f * a.width
+        val large = max(a.height, b.height)
+        val centers = abs((a.top + a.bottom) - (b.top + b.bottom)) / 2f
+        val alike = vertical > 0.6f * small && large < 1.6f * small
+        // One piece can be much taller, with marks above and below, and still sit on the same middle.
+        // A box over two lines cannot: its middle lies between them.
+        val aligned = centers < 0.3f * small && large < 2.2f * small && a.width > a.height && b.width > b.height
+        if ((alike || aligned) && gap < MAX_GAP * small) return Relation.SAME_LINE
+        val inside = gap < 0 && vertical > 0.5f * a.height && a.height < 0.75f * b.height && -gap > 0.7f * a.width
         return if (inside) Relation.INSIDE else Relation.NONE
     }
 }

@@ -105,4 +105,19 @@ class MyanmarLineImageTest {
         assertEquals(listOf(line, far), MyanmarLineHeights.even(listOf(line, far)))
         assertEquals(listOf(line, beside), MyanmarLineHeights.even(listOf(line, beside)))
     }
+
+    @Test
+    fun piecesOfOneLineJoinEvenWhenOneIsMuchTaller() {
+        // Two pieces of one printed line, a stray mark under it, and a box over two lines next to one of them.
+        assertEquals(
+            listOf(MyanmarBox(70, 510, 931, 627)),
+            MyanmarBoxMerger.merge(listOf(MyanmarBox(445, 510, 931, 627), MyanmarBox(70, 545, 453, 606))),
+        )
+        assertEquals(
+            listOf(MyanmarBox(64, 154, 687, 226)),
+            MyanmarBoxMerger.merge(listOf(MyanmarBox(64, 154, 687, 226), MyanmarBox(296, 204, 383, 238))),
+        )
+        val twoLines = listOf(MyanmarBox(40, 100, 500, 240), MyanmarBox(510, 100, 900, 165))
+        assertEquals(twoLines.toSet(), MyanmarBoxMerger.merge(twoLines).toSet())
+    }
 }

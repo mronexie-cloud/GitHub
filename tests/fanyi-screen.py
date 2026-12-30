@@ -9,10 +9,10 @@ the same), then Burmese pages with the new one.
 import os, re, subprocess, sys, time, traceback
 import xml.etree.ElementTree as ET
 
-first, old, new, old_native, native, viewer, out = sys.argv[1:8]
+first, old, new, old_native, native, viewer, out = (["" ] * 5 + sys.argv[1:])[-7:]
 os.makedirs(out, exist_ok=True)
 MODES_ONLY = os.environ.get("MODES_ONLY") == "1"  # just picked area, automatic mode and automatic source
-PKG = "com.zlc.fanyi"
+PKG = os.environ.get("PKG", "com.zlc.fanyi")
 ACT = f"{PKG}/com.gameocr.app.ui.MainActivity"
 W, H = 1264, 2780  # the user's phone
 report = open(f"{out}/report.txt", "w", encoding="utf-8")
@@ -245,6 +245,7 @@ W, H = int(size[0]), int(size[1])
 say("screen", W, H)
 sh("settings put system screen_off_timeout 1800000; settings put secure immersive_mode_confirmations confirmed; settings put global hidden_api_policy 1; svc power stayon true")
 subprocess.run(["adb", "install", "-r", viewer])
+subprocess.run(["adb", "logcat", "-G", "16M"])
 
 results = {}
 
@@ -311,55 +312,78 @@ def versions_and_pages():
     engine("在線免費")
 
 
-if MODES_ONLY:
-    fresh_start(native)
-    start()
-    source("緬甸語")
-    engine("在線免費")
-else:
-    versions_and_pages()
+def mode(wanted):
+    main()
+    current = next((t for t, _, _ in nodes(dump()) if t in ("全屏翻譯", "局部翻譯", "自動翻譯", "即時翻譯")), "?")
+    if current != wanted:
+        say("mode", current, "->", wanted, tap(current) and tap(wanted))
 
-# picked area and continuous reading
-main()
-if tap("全屏翻譯") and tap("局部翻譯"):
+
+def picked_area(tag):
+    mode("局部翻譯")
     page("my.html")
     spot = ball()
-    if spot:
-        sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(3)
-        shot("area-1")
-        sh(f"input swipe {W // 20} {H * 15 // 100} {W * 95 // 100} {H * 50 // 100} 900"); time.sleep(2)
-        shot("area-2")
-        # this window reports no button positions, so press where the picture shows 翻譯
-        sh(f"input tap {W * 823 // 1000} {H * 930 // 1000}"); time.sleep(12)
-        shot("area-3")
-        say("area", [t for t, _, _ in nodes(dump()) if t])
-        close_translation()
-        say("area log", [t[:600] for t in log_page() if len(t) > 12][:4])
+    if not spot:
+        return say(tag, "NO FLOATING BALL")
+    sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(3)
+    sh(f"input swipe {W // 20} {H * 15 // 100} {W * 95 // 100} {H * 50 // 100} 900"); time.sleep(2)
+    # this window reports no button positions, so press where the picture shows 翻譯
+    sh(f"input tap {W * 823 // 1000} {H * 930 // 1000}"); time.sleep(12)
+    shot(tag)
+    say(tag, [t for t, _, _ in nodes(dump()) if t])
+    close_translation()
 
-    main()
-    if tap("局部翻譯") and tap("自動翻譯"):
-        page("my.html")
-        spot = ball()
-        if spot:
-            sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(30)
-            shot("continuous")
-            say("continuous", [t for t, _, _ in nodes(dump()) if t])
-            sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(3)  # stop
-            close_translation()
-            say("continuous log", [t[:600] for t in log_page() if len(t) > 12][:4])
-        main()
-        tap("自動翻譯") and tap("全屏翻譯")
 
-# source left on automatic
-app("Main", fresh=True, wait=8)
-start()
-if source("自動檢測"):
-    translate("my.html", "auto-source", wait=90)
+def automatic(name, tag):
+    """The mode that translates by itself once the page stands still."""
+    mode("自動翻譯")
+    page(name)
+    spot = ball()
+    if not spot:
+        return say(tag, "NO FLOATING BALL")
+    sh(f"input tap {spot[0]} {spot[1]}")
+    started = time.time()
+    while time.time() - started < 40 and not covered():
+        time.sleep(1)
+    say(f"== {tag}:", f"translation shown after {time.time() - started:.0f} s" if covered() else "NO TRANSLATION", windows())
+    time.sleep(6)
+    shot(tag)
+    say(tag, [t for t, _, _ in nodes(dump()) if t])
+    spot = ball() or spot
+    sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(3)  # stop
+    close_translation()
+    say(tag, "log", [t[:400] for t in log_page() if len(t) > 12][:3])
+
+
+if os.environ.get("ONE_APK"):  # a debug build: its log says what every step did
+    fresh_start(os.environ["ONE_APK"])
+    start()
+    engine("在線免費")
+    source("英語")
+    automatic("en.html", "automatic-en")
+    source("緬甸語")
+    automatic("my.html", "automatic-my")
+    picked_area("area-my")
+elif MODES_ONLY:
+    for apk, tag in ((old_native, "old"), (native, "new")):
+        subprocess.run(["adb", "uninstall", PKG])
+        fresh_start(apk)
+        start()
+        engine("在線免費")
+        source("英語")
+        automatic("en.html", f"{tag}-automatic-en")
+    source("緬甸語")
+    automatic("my.html", "automatic-my")
+    picked_area("area-my")
+else:
+    versions_and_pages()
+    picked_area("area-my")
+    automatic("my.html", "automatic-my")
 
 log = sh("logcat -d", timeout=200)
 crash = [l for l in log.splitlines() if re.search(r"FATAL EXCEPTION|F DEBUG|ANR in|has died|E AndroidRuntime|UnsatisfiedLink", l)]
 with open(f"{out}/crash.txt", "w") as f:
     f.write("\n".join(crash)[:60000])
 with open(f"{out}/logcat.txt", "w") as f:
-    f.write("\n".join(l for l in log.splitlines() if PKG in l or "gameocr" in l.lower() or "tess" in l.lower() or "onnx" in l.lower())[-400000:])
+    f.write("\n".join(l for l in log.splitlines() if PKG in l or "VerticalDiag" in l or "OcrMerge" in l or "MyanmarOCR" in l or "gameocr" in l.lower() or "tess" in l.lower() or "onnx" in l.lower())[-400000:])
 say("crash lines", len(crash), crash[:20])
