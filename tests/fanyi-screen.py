@@ -6,7 +6,8 @@ survive. The emulator cannot run the arm64 text recognizers, so reading is check
 of the same code: an English, Japanese and Korean page with the old and the new version (they must read
 the same), then Burmese pages with the new one.
 """
-import html, os, re, subprocess, sys, time
+import os, re, subprocess, sys, time, traceback
+import xml.etree.ElementTree as ET
 
 first, old, new, old_native, native, viewer, out = sys.argv[1:8]
 os.makedirs(out, exist_ok=True)
@@ -25,7 +26,7 @@ def say(*parts):
 
 def sh(cmd, timeout=120):
     try:
-        return subprocess.run(["adb", "shell", cmd], capture_output=True, text=True, timeout=timeout).stdout
+        return subprocess.run(["adb", "shell", cmd], capture_output=True, text=True, errors="replace", timeout=timeout).stdout
     except subprocess.TimeoutExpired:
         return ""
 
@@ -46,10 +47,15 @@ def dump():
 
 
 def nodes(xml):
-    for node in re.findall(r"<node[^>]*>", xml):
-        text = html.unescape(re.search(r'text="([^"]*)"', node)[1])
-        desc = html.unescape(re.search(r'content-desc="([^"]*)"', node)[1])
-        yield text, desc, tuple(map(int, re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', node).groups()))
+    try:
+        root = ET.fromstring(xml[xml.index("<?xml"):] if "<?xml" in xml else xml)
+    except (ET.ParseError, ValueError) as e:
+        say("unreadable screen dump:", e)
+        return
+    for node in root.iter("node"):
+        box = re.match(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", node.get("bounds", ""))
+        if box:
+            yield node.get("text", ""), node.get("content-desc", ""), tuple(map(int, box.groups()))
 
 
 def tap(*texts, wait=3, scroll=0):
@@ -130,6 +136,14 @@ def ocr_log():
 
 
 def translate(name, tag, wait=45):
+    try:
+        return translate_page(name, tag, wait)
+    except Exception:
+        say(tag, "FAILED", traceback.format_exc())
+        return []
+
+
+def translate_page(name, tag, wait):
     page(name)
     spot = ball()
     if not spot:
