@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: fanyi-${{ github.ref }}
@@ -34,6 +35,7 @@ jobs:
 
   build:
     needs: prepare
+    if: ${{ !contains(github.event.head_commit.message, '[screen only]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     defaults:
@@ -88,6 +90,7 @@ jobs:
   # Unit tests here and on the commit the branch started from, to compare.
   unit-tests:
     needs: prepare
+    if: ${{ !contains(github.event.head_commit.message, '[screen only]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -133,6 +136,7 @@ jobs:
   # The signed app built for the emulator: this version, and the one before it to compare with.
   emulator-build:
     needs: prepare
+    if: ${{ !contains(github.event.head_commit.message, '[screen only]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -176,6 +180,7 @@ jobs:
   # the same code is the one that has to pass.
   device-test:
     needs: prepare
+    if: ${{ !contains(github.event.head_commit.message, '[screen only]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -230,19 +235,22 @@ jobs:
   # The signed APK on an emulator: update over the published version, other languages, then Burmese.
   screen:
     needs: [build, emulator-build]
+    # "[screen only]" in the commit message repeats just this check with the APKs of an earlier run.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with:
-          name: fanyi-apk
-          path: new
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: emulator-apk-*
-          merge-multiple: true
-          path: emulator
+      - name: APKs of this run, or of the earlier one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EARLIER: 52690814322
+        run: |
+          run=${{ github.run_id }}
+          [ "${{ needs.build.result }}" = success ] || run=$EARLIER
+          gh run download $run --name fanyi-apk --dir new
+          gh run download $run --name emulator-apk-base --dir emulator
+          gh run download $run --name emulator-apk-head --dir emulator
       - name: Published version and page viewer
         env:
           GH_TOKEN: ${{ github.token }}
