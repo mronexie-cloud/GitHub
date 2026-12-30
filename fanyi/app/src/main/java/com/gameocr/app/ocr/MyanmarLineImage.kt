@@ -57,6 +57,29 @@ internal object MyanmarBoxMerger {
 }
 
 /**
+ * Boxes hug the ink, so the last line of a wrapped sentence can be much lower than the line above it
+ * ("လေ" has no marks above or below). It then looked like a separate text and was translated on its own.
+ * Such a line gets most of the height of the line it follows.
+ */
+internal object MyanmarLineHeights {
+    private const val WANTED = 0.9f
+
+    fun even(boxes: List<MyanmarBox>): List<MyanmarBox> = boxes.map { box ->
+        val above = boxes.filter { it.bottom <= box.top && overlaps(it, box) }.maxByOrNull { it.bottom }
+        val gap = above?.let { box.top - it.bottom } ?: return@map box
+        val missing = (above.height * WANTED).toInt() - box.height
+        if (gap > above.height || missing <= 0) return@map box
+        val below = boxes.filter { it.top >= box.bottom && overlaps(it, box) }.minOfOrNull { it.top }
+        val up = minOf(missing / 2, gap / 2)
+        val down = minOf(missing - up, if (below == null) missing else (below - box.bottom) / 2)
+        MyanmarBox(box.left, box.top - up, box.right, box.bottom + down)
+    }
+
+    private fun overlaps(a: MyanmarBox, b: MyanmarBox): Boolean =
+        (minOf(a.right, b.right) - maxOf(a.left, b.left)) * 2 > minOf(a.width, b.width)
+}
+
+/**
  * zlc 全能翻譯: cuts one text line out of a screenshot for the Burmese recognizer.
  *
  * Burmese stacks marks above and below the letters, so a detector box usually clips them or catches

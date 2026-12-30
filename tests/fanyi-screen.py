@@ -79,7 +79,8 @@ def tap(*texts, wait=3, scroll=0):
 def app(route="Main", fresh=False, wait=5):
     if fresh:
         sh(f"am force-stop {PKG}")
-    sh(f"am start -n {ACT} --es com.gameocr.app.extra.START_ROUTE {route}")
+    # clear top: otherwise Android only brings the open screen forward and drops the route
+    sh(f"am start -f 0x14000000 -n {ACT} --es com.gameocr.app.extra.START_ROUTE {route}")
     time.sleep(wait)
 
 
@@ -132,18 +133,22 @@ def main():
     tap_if("不分享")
 
 
-def ocr_log():
-    main()  # the app only follows a route that differs from the last one
+def engine(wanted):
+    """大模型 or 在線免費 (Google); most pages use the second one to spare the shared model allowance."""
+    main()
+    line = next((t for t, _, _ in nodes(dump()) if t.startswith("翻譯：")), "")
+    if line != f"翻譯：{wanted}":
+        say("engine", line, "->", wanted, tap(line) and tap(wanted))
+
+
+def log_page(kind="OCR"):
     app("Logs", wait=4)
     for t, _, (x1, y1, x2, y2) in nodes(dump()):
-        if t.startswith("OCR"):  # the filter for reading results
+        if t.startswith(kind):  # the filter chips on top
             sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
             time.sleep(2)
             break
-    texts = [t for t, _, _ in nodes(dump()) if t]
-    sh("input keyevent 4")
-    time.sleep(1)
-    return texts
+    return [t for t, _, _ in nodes(dump()) if t]
 
 
 def translate(name, tag, wait=45):
@@ -187,7 +192,7 @@ def translate_page(name, tag, wait):
         if t:
             say("  screen:", t.replace("\n", " / "))
     close_translation()
-    texts = ocr_log()
+    texts = log_page()
     say("  log times", [t for t in texts if re.fullmatch(r"[\d.]+ ?m?s", t)][:12])
     for t in texts:
         if len(t) > 12:
@@ -278,6 +283,7 @@ def others(tag):
 
 
 start()
+engine("在線免費")
 others("old")
 
 install(native)
@@ -298,14 +304,12 @@ shot("burmese-chosen")
 for name in ("my.html", "wa_light.png", "ms_dark.png", "wx_mixed.png", "news_dark.png", "small_padauk.png"):
     translate(name, "burmese-" + name.split(".")[0], wait=90)
 
-# the free online translator instead of the large model
-main()
-if tap("翻譯：大模型") and tap("在線免費"):
-    translate("my.html", "burmese-google", wait=60)
-    main()
-    tap("翻譯：在線免費")
-    shot("engine-list")
-    tap("大模型")
+# the large model, the app's default
+engine("大模型")
+translate("my.html", "burmese-llm", wait=60)
+say("translation log", [t[:500] for t in log_page("翻譯") if len(t) > 6][:14])
+say("error log", [t[:500] for t in log_page("錯誤") if len(t) > 6][:6])
+engine("在線免費")
 
 # picked area and continuous reading
 main()
@@ -317,11 +321,12 @@ if tap("全屏翻譯") and tap("局部翻譯"):
         shot("area-1")
         sh(f"input swipe {W // 20} {H * 15 // 100} {W * 95 // 100} {H * 50 // 100} 900"); time.sleep(2)
         shot("area-2")
+        say("area buttons", [(t, box) for t, _, box in nodes(dump()) if t])
         tap("翻譯", wait=15)
         shot("area-3")
         say("area", [t for t, _, _ in nodes(dump()) if t])
         close_translation()
-        say("area log", [t[:600] for t in ocr_log() if len(t) > 12][:4])
+        say("area log", [t[:600] for t in log_page() if len(t) > 12][:4])
 
     main()
     if tap("局部翻譯") and tap("自動翻譯"):
@@ -333,7 +338,7 @@ if tap("全屏翻譯") and tap("局部翻譯"):
             say("continuous", [t for t, _, _ in nodes(dump()) if t])
             sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(3)  # stop
             close_translation()
-            say("continuous log", [t[:600] for t in ocr_log() if len(t) > 12][:4])
+            say("continuous log", [t[:600] for t in log_page() if len(t) > 12][:4])
         main()
         tap("自動翻譯") and tap("全屏翻譯")
 

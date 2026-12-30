@@ -82,8 +82,10 @@ class MyanmarOcrEngine @Inject constructor(
                 readLines(bitmap)
             }
         }
-        val burmese = lines.filter { it.burmese }.map { line ->
-            block(line.box, line.text, "my", (line.confidence / 100f).coerceIn(MIN_BLOCK_CONFIDENCE, 1f))
+        val read = lines.filter { it.burmese }
+        val burmese = read.zip(MyanmarLineHeights.even(read.map { it.box })) { line, box ->
+            val bounds = MyanmarBox(box.left, maxOf(box.top, 0), box.right, minOf(box.bottom, bitmap.height))
+            block(bounds, line.text, "my", (line.confidence / 100f).coerceIn(MIN_BLOCK_CONFIDENCE, 1f))
         }
         combine(burmese, others)
     }

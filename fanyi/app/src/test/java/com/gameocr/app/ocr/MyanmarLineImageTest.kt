@@ -88,4 +88,21 @@ class MyanmarLineImageTest {
         val large = MyanmarLineImage.resize(source, 12, 0, 0, 12, 8, 24, 16)
         assertEquals(0.5f, large.average().toFloat(), 0.02f)
     }
+
+    @Test
+    fun lowLastLineOfAWrappedSentenceGetsTheHeightOfTheLineAbove() {
+        val line = MyanmarBox(40, 100, 900, 175)
+        val last = MyanmarBox(40, 215, 110, 250)
+        val next = MyanmarBox(40, 400, 900, 475)
+        val even = MyanmarLineHeights.even(listOf(line, last, next))
+        assertEquals(line, even[0])
+        assertEquals(next, even[2])
+        assertTrue("$even", even[1].height >= 60 && even[1].top > line.bottom && even[1].bottom < next.top)
+        assertEquals(last.left to last.right, even[1].left to even[1].right)
+        // Far below, or beside it: another text.
+        val far = MyanmarBox(40, 260, 110, 295)
+        val beside = MyanmarBox(1000, 215, 1100, 250)
+        assertEquals(listOf(line, far), MyanmarLineHeights.even(listOf(line, far)))
+        assertEquals(listOf(line, beside), MyanmarLineHeights.even(listOf(line, beside)))
+    }
 }
