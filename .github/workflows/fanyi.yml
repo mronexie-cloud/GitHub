@@ -215,8 +215,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download fanyi --pattern '*.apk' --dir old
-          ls -la old new
+          gh release download fanyi --pattern '*.apk' --dir public
+          gh release download ui-fanyi --pattern '*.apk' --dir old # 1.1.0, not published yet
+          ls -la public old new
           bash tests/screen-pages/build.sh debug.keystore pages.apk fanyi/app/src/androidTest/assets/myanmar/*.png
       - name: Enable KVM
         run: |
@@ -233,7 +234,7 @@ jobs:
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: python3 tests/fanyi-screen.py old/*.apk new/fanyi.apk emulator/fanyi-x86_64.apk pages.apk screen
+          script: python3 tests/fanyi-screen.py public/*.apk old/*.apk new/fanyi.apk emulator/fanyi-x86_64.apk pages.apk screen
       - name: Keep pictures and report
         if: always()
         env:

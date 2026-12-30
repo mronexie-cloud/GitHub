@@ -1,13 +1,13 @@
 """Emulator check of 全能翻譯's screen translation.
 
-usage: fanyi-screen.py <old.apk> <new.apk> <new x86_64.apk> <pages.apk> <out dir>
-Installs the published version, translates an English, Japanese and Korean page, updates to the new
+usage: fanyi-screen.py <first.apk> <old.apk> <new.apk> <new x86_64.apk> <pages.apk> <out dir>
+Installs the published version and the one after it, translates an English, Japanese and Korean page, updates to the new
 build (settings must survive), repeats the same pages, then reads Burmese pages. The Burmese part
 uses the x86_64 build of the same code, because the emulator is not a real arm64 phone.
 """
 import html, os, re, subprocess, sys, time
 
-old, new, native, viewer, out = sys.argv[1:6]
+first, old, new, native, viewer, out = sys.argv[1:7]
 os.makedirs(out, exist_ok=True)
 PKG = "com.zlc.fanyi"
 ACT = f"{PKG}/com.gameocr.app.ui.MainActivity"
@@ -102,7 +102,7 @@ def windows():
     found = []
     win = sh("dumpsys window windows")
     for m in re.finditer(r"Window #\d+ Window\{[^}]*" + re.escape(PKG) + r"\}.*?(?=Window #|\Z)", win, re.S):
-        f = re.search(r"(?i)\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", m[0])
+        f = re.search(r"(?i)\bm?frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", m[0])
         if f:
             found.append(tuple(map(int, f.groups())))
     return found
@@ -183,12 +183,16 @@ sh("settings put system screen_off_timeout 1800000; settings put secure immersiv
 subprocess.run(["adb", "install", "-r", viewer])
 
 # the published version first
-install(old)
+install(first)
 sh(f"am start -n {ACT}"); time.sleep(15)
 sh(f"am force-stop {PKG}")
 prefs("onboarding", {"completed_v1": True, "capture_setup_pending_v1": False})
 prefs("floating_menu_tour", {"completed_v1": True})
 sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow; appops set {PKG} PROJECT_MEDIA allow")
+app(fresh=True, wait=10)
+tap_if("不分享")
+source("自動檢測", "英語")
+install(old)
 app(fresh=True, wait=10)
 tap_if("不分享")
 results = {}
