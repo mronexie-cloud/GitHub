@@ -22,9 +22,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # "[publish]" in the commit message does only this: the tested APK takes the place of the one people download.
+  publish:
+    if: ${{ contains(github.event.head_commit.message, '[publish]') }}
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TESTED: c55d73406d2ac3eefeb68a0600b3dee6bec424fd3e27ade436d57d7e1ccb8420
+    steps:
+      - name: The tested build
+        run: |
+          gh release download ui-fanyi-burmese --pattern fanyi.apk --output fanyi-new.apk
+          echo "$TESTED  fanyi-new.apk" | sha256sum --check
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)/aapt2" dump badging fanyi-new.apk | head -n 1 | tee badging.txt
+          grep -q "name='com.zlc.fanyi' versionCode='4' versionName='1.2.0'" badging.txt
+      - name: Put it in place of the old one
+        run: |
+          set -euo pipefail
+          assets() { gh api "repos/$GH_REPO/releases/tags/fanyi" --jq ".assets[] | select(.name == \"$1\") | .id"; }
+          label=$(gh api "repos/$GH_REPO/releases/tags/fanyi" --jq '.assets[] | select(.name == "fanyi.apk") | .label')
+          old=$(assets fanyi.apk)
+          gh release upload fanyi fanyi-new.apk --clobber
+          new=$(assets fanyi-new.apk)
+          [ "$(gh api "repos/$GH_REPO/releases/assets/$new" --jq .digest)" = "sha256:$TESTED" ]
+          gh api -X DELETE "repos/$GH_REPO/releases/assets/$old"
+          gh api -X PATCH "repos/$GH_REPO/releases/assets/$new" -f name=fanyi.apk -f label="$label" --jq '[.name, .label, .size]'
+      - name: Download it as anyone would
+        run: |
+          sleep 10
+          curl -fsSL --retry 5 --retry-all-errors -o public.apk "https://github.com/$GH_REPO/releases/download/fanyi/fanyi.apk"
+          echo "$TESTED  public.apk" | sha256sum --check
+
   # One prerelease collects the logs and pictures of the checks below.
   prepare:
-    if: ${{ !contains(github.event.head_commit.message, '[screen only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[screen only]') && !contains(github.event.head_commit.message, '[publish]') }}
     runs-on: ubuntu-24.04
     steps:
       - env:
@@ -36,7 +68,7 @@ jobs:
 
   build:
     needs: prepare
-    if: ${{ !contains(github.event.head_commit.message, '[screen only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[screen only]') && !contains(github.event.head_commit.message, '[publish]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     defaults:
@@ -91,7 +123,7 @@ jobs:
   # Unit tests here and on the commit the branch started from, to compare.
   unit-tests:
     needs: prepare
-    if: ${{ !contains(github.event.head_commit.message, '[screen only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[screen only]') && !contains(github.event.head_commit.message, '[publish]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -137,7 +169,7 @@ jobs:
   # The signed app built for the emulator: this version, and the one before it to compare with.
   emulator-build:
     needs: prepare
-    if: ${{ !contains(github.event.head_commit.message, '[screen only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[screen only]') && !contains(github.event.head_commit.message, '[publish]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -181,7 +213,7 @@ jobs:
   # the same code is the one that has to pass.
   device-test:
     needs: prepare
-    if: ${{ !contains(github.event.head_commit.message, '[screen only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[screen only]') && !contains(github.event.head_commit.message, '[publish]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -239,7 +271,7 @@ jobs:
   screen:
     needs: [build, emulator-build]
     # "[screen only]" in the commit message repeats just this check with the APKs of an earlier run.
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ !cancelled() && !failure() && !contains(github.event.head_commit.message, '[publish]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
