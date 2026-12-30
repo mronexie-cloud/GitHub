@@ -129,6 +129,11 @@ def page(name):
 
 def ocr_log():
     app("Logs", wait=4)
+    for t, _, (x1, y1, x2, y2) in nodes(dump()):
+        if t.startswith("OCR"):  # the filter for reading results
+            sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+            time.sleep(2)
+            break
     texts = [t for t, _, _ in nodes(dump()) if t]
     sh("input keyevent 4")
     time.sleep(1)
@@ -143,6 +148,21 @@ def translate(name, tag, wait=45):
         return []
 
 
+def covered():
+    """Whether a translation is lying over the screen."""
+    return any(x2 - x1 > W * 0.6 and y2 - y1 > H * 0.5 for x1, y1, x2, y2 in windows())
+
+
+def close_translation():
+    for x, y in ((W - 8, H // 2), (W // 2, H - 40), (W // 2, 20)):  # empty spots of the test pages
+        if not covered():
+            return
+        sh(f"input tap {x} {y}")
+        time.sleep(1.5)
+    if covered():
+        say("translation still open", windows())
+
+
 def translate_page(name, tag, wait):
     page(name)
     spot = ball()
@@ -150,28 +170,27 @@ def translate_page(name, tag, wait):
         say(tag, "NO FLOATING BALL", windows())
         shot(f"{tag}-no-ball")
         return []
-    before = len(windows())
+    started = time.time()
     sh(f"input tap {spot[0]} {spot[1]}")
-    for _ in range(wait // 3):
-        time.sleep(3)
-        if len(windows()) > before and any(x2 - x1 > 500 for x1, _, x2, _ in windows()):
-            break
-    time.sleep(12)
+    while time.time() - started < wait and not covered():
+        time.sleep(1)
+    say(f"== {tag}: translation shown after {time.time() - started:.0f} s" if covered() else f"== {tag}: NO TRANSLATION")
+    time.sleep(9)
     shot(tag)
+    for t, _, _ in nodes(dump()):
+        if t:
+            say("  screen:", t.replace("\n", " / "))
+    close_translation()
     texts = ocr_log()
-    found = [t for t in texts if "識別" in t or "OCR" in t or "失敗" in t or "錯誤" in t]
-    times = [t for t in texts if re.fullmatch(r"[\d.]+ ?m?s", t)]
-    say(f"== {tag}: windows {windows()} times {times[:6]}")
+    say("  log times", [t for t in texts if re.fullmatch(r"[\d.]+ ?m?s", t)][:12])
     for t in texts:
         if len(t) > 12:
-            say("   ", t.replace("\n", " / ")[:1500])
-    page(name)
-    sh(f"input tap {W // 2} {H - 160}")  # an empty spot closes the translation
-    time.sleep(2)
-    return found
+            say("  log:", t.replace("\n", " / ")[:1800])
+    return [t for t in texts if t.startswith("識別到")]
 
 
 def source(current, wanted):
+    close_translation()
     app("Main", wait=4)
     ok = tap(current) and tap(wanted, scroll=3)
     say("source", current, "->", wanted, ok)
@@ -186,7 +205,6 @@ def install(apk):
 
 subprocess.run(["adb", "root"]); time.sleep(5)
 subprocess.run(["adb", "wait-for-device"])
-sh(f"wm size {W}x{H}; wm density 480")
 sh("setprop persist.sys.locale zh-Hant-TW; stop; sleep 2; start")
 time.sleep(20)
 for _ in range(60):
@@ -194,6 +212,10 @@ for _ in range(60):
         break
     time.sleep(3)
 time.sleep(25)
+sh(f"wm size {W}x{H}; wm density 480"); time.sleep(8)
+size = re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]
+W, H = int(size[0]), int(size[1])
+say("screen", W, H)
 sh("settings put system screen_off_timeout 1800000; settings put secure immersive_mode_confirmations confirmed; settings put global hidden_api_policy 1; svc power stayon true")
 subprocess.run(["adb", "install", "-r", viewer])
 
@@ -281,8 +303,9 @@ if tap("全屏翻譯") and tap("局部翻譯"):
     if spot:
         sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(3)
         shot("area-1")
-        sh("input swipe 60 420 1200 1300 900"); time.sleep(20)
+        sh(f"input swipe {W // 20} {H * 15 // 100} {W * 95 // 100} {H * 50 // 100} 900"); time.sleep(20)
         shot("area-2")
+        close_translation()
         say("area log", [t[:600] for t in ocr_log() if len(t) > 12][:4])
 
     app("Main", wait=4)
@@ -292,6 +315,8 @@ if tap("全屏翻譯") and tap("局部翻譯"):
         if spot:
             sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(30)
             shot("continuous")
+            sh(f"input tap {spot[0]} {spot[1]}"); time.sleep(3)  # stop
+            close_translation()
             say("continuous log", [t[:600] for t in ocr_log() if len(t) > 12][:4])
         app("Main", wait=4)
         tap("自動翻譯") and tap("全屏翻譯")
