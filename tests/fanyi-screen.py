@@ -335,7 +335,12 @@ def picked_area(tag):
 
 
 def automatic(name, tag):
-    """The mode that translates by itself once the page stands still."""
+    """The mode that translates by itself once the page stands still.
+
+    It needs new frames to see that nothing moves. On a phone the turning ring on the ball makes them,
+    so animations, off in this emulator by default, are switched on here.
+    """
+    sh("for s in window_animation transition_animation animator_duration; do settings put global ${s}_scale 1; done")
     mode("自動翻譯")
     page(name)
     spot = ball()
