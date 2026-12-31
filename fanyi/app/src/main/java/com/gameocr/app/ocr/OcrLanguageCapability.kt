@@ -113,6 +113,7 @@ object OcrLanguageCapability {
             OcrEngineKind.ML_KIT_JAPANESE -> code == "ja"
             OcrEngineKind.ML_KIT_KOREAN -> code == "ko"
             OcrEngineKind.ML_KIT_DEVANAGARI -> code in setOf("hi", "mr", "ne", "sa")
+            OcrEngineKind.MYANMAR -> code == "my"
             OcrEngineKind.ML_KIT_CHINESE -> code.startsWith("zh")
             OcrEngineKind.PADDLE_ONNX -> when (paddleModelVersion) {
                 PaddleModelVersion.V5_MOBILE -> code in PADDLE_V5_LANGS
@@ -157,6 +158,7 @@ object OcrLanguageCapability {
         OcrEngineKind.LUNA_OCR -> true
         OcrEngineKind.ML_KIT_LATIN,
         OcrEngineKind.ML_KIT_DEVANAGARI,
+        OcrEngineKind.MYANMAR,
         OcrEngineKind.ML_KIT_JAPANESE,
         OcrEngineKind.ML_KIT_KOREAN,
         OcrEngineKind.ML_KIT_CHINESE,
@@ -282,6 +284,9 @@ object OcrLanguageCapability {
         preferredPaddleModelVersion(code)?.let {
             return Recommendation(OcrEngineKind.PADDLE_ONNX, paddleModelVersion = it)
         }
+
+        // zlc: only the packed recognizer reads Burmese; no cloud engine here has it.
+        if (code == "my") return Recommendation(OcrEngineKind.MYANMAR)
 
         // 1.a) 当前已在 manga-ocr 且源语言 = ja → 保留（专家模式，避免被推回 ML Kit）
         //      与百度 / 腾讯保留已配引擎逻辑对称
@@ -494,6 +499,7 @@ object OcrLanguageCapability {
         OcrEngineKind.ML_KIT_JAPANESE -> "ja"
         OcrEngineKind.ML_KIT_KOREAN -> "ko"
         OcrEngineKind.ML_KIT_CHINESE -> "zh-CN"
+        OcrEngineKind.MYANMAR -> "my"
         OcrEngineKind.ML_KIT_AUTO,
         OcrEngineKind.ML_KIT_LATIN,
         OcrEngineKind.ML_KIT_DEVANAGARI,

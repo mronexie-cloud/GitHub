@@ -26,6 +26,7 @@ abstract class PrepareOnnxRuntimeTask : DefaultTask() {
     @get:Input abstract val sherpaSha256: Property<String>
     @get:Input abstract val runtimeUrl: Property<String>
     @get:Input abstract val runtimeSha256: Property<String>
+    @get:Input abstract val abi: Property<String>
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
     @TaskAction
@@ -33,12 +34,14 @@ abstract class PrepareOnnxRuntimeTask : DefaultTask() {
         val out = outputDir.get().asFile.apply { mkdirs() }
         val sherpa = download(sherpaUrl.get(), sherpaSha256.get(), File(out, "sherpa-onnx.aar"))
         val runtime = download(runtimeUrl.get(), runtimeSha256.get(), File(out, "onnxruntime.zip"))
-        val jni = File(out, "jni/arm64-v8a").apply { deleteRecursively(); mkdirs() }
+        val abi = this.abi.get()
+        File(out, "jni").deleteRecursively()
+        val jni = File(out, "jni/$abi").apply { mkdirs() }
         ZipFile(sherpa).use { sherpaZip ->
             ZipFile(runtime).use { runtimeZip ->
                 fun extract(zip: ZipFile, entry: String): ByteArray =
                     zip.getInputStream(checkNotNull(zip.getEntry(entry)) { "missing $entry" }).use { it.readBytes() }
-                val runtimeEntry = "jni/arm64-v8a/libonnxruntime.so"
+                val runtimeEntry = "jni/$abi/libonnxruntime.so"
                 val runtimeBytes = extract(runtimeZip, runtimeEntry)
                 check(runtimeBytes.contentEquals(extract(sherpaZip, runtimeEntry))) {
                     "OCR and sherpa-onnx must use the same ONNX Runtime build"
@@ -47,9 +50,9 @@ abstract class PrepareOnnxRuntimeTask : DefaultTask() {
                 File(out, "onnxruntime.jar").writeBytes(extract(runtimeZip, "classes.jar"))
                 File(jni, "libonnxruntime.so").writeBytes(runtimeBytes)
                 File(jni, "libonnxruntime4j_jni.so")
-                    .writeBytes(extract(runtimeZip, "jni/arm64-v8a/libonnxruntime4j_jni.so"))
+                    .writeBytes(extract(runtimeZip, "jni/$abi/libonnxruntime4j_jni.so"))
                 File(jni, "libsherpa-onnx-jni.so")
-                    .writeBytes(extract(sherpaZip, "jni/arm64-v8a/libsherpa-onnx-jni.so"))
+                    .writeBytes(extract(sherpaZip, "jni/$abi/libsherpa-onnx-jni.so"))
             }
         }
     }
@@ -79,12 +82,17 @@ abstract class PrepareOnnxRuntimeTask : DefaultTask() {
     }
 }
 
+// zlc: the app is arm64 only. -PappAbi=x86_64 makes a build for the test emulator, which cannot run the
+// arm64 ONNX Runtime (the llama.cpp module stays arm64, so on-device LLM translation is absent there).
+val appAbi = providers.gradleProperty("appAbi").orElse("arm64-v8a").get()
+
 val prepareOnnxRuntime = tasks.register<PrepareOnnxRuntimeTask>("prepareOnnxRuntime") {
     sherpaUrl.set("https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar")
     sherpaSha256.set("633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96")
     val runtimeVersion = libs.versions.onnxruntime.get()
     runtimeUrl.set("https://github.com/csukuangfj/onnxruntime-libs/releases/download/v$runtimeVersion/onnxruntime-android-$runtimeVersion.zip")
     runtimeSha256.set("01518867f78241138b6aa25925802e843a4fa9085af8d303d49e35bbb52aff4d")
+    abi.set(appAbi)
     outputDir.set(layout.buildDirectory.dir("generated/onnxruntime"))
 }
 
@@ -134,8 +142,8 @@ android {
         applicationId = "com.zlc.fanyi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.0"
 
         // Controlled local-LLM A/B switch. PP remains device-policy selected (6 on the
         // target 8-core phone); TG can be rebuilt as 4 or 6 without source changes.
@@ -154,7 +162,7 @@ android {
 
         // 主流 64 位 ARM 设备：arm64-v8a。不支持 32 位 / x86 来瘦 APK 体积。
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            abiFilters += listOf(appAbi)
         }
     }
 
@@ -278,6 +286,9 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.1")
     implementation(libs.mlkit.translate)
     implementation("com.google.mlkit:language-id:17.0.6")
+
+    // zlc 全能翻譯: Burmese screen OCR (Tesseract 5.5.1, Apache-2.0); its data files are in assets/models/myanmar
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 
     // DataStore / Room
     implementation(libs.androidx.datastore.preferences)

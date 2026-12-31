@@ -22,7 +22,7 @@ class AutoOcrRoutingPolicyTest {
         val expected = listOf(
             OcrEngineKind.ML_KIT_JAPANESE, OcrEngineKind.ML_KIT_KOREAN,
             OcrEngineKind.ML_KIT_CHINESE, OcrEngineKind.ML_KIT_LATIN,
-            OcrEngineKind.ML_KIT_DEVANAGARI,
+            OcrEngineKind.ML_KIT_DEVANAGARI, OcrEngineKind.MYANMAR,
             OcrEngineKind.PADDLE_ONNX, OcrEngineKind.MANGA_OCR_JA,
             OcrEngineKind.UMI_OCR, OcrEngineKind.LUNA_OCR,
             OcrEngineKind.BAIDU, OcrEngineKind.TENCENT, OcrEngineKind.YOUDAO,
@@ -47,6 +47,7 @@ class AutoOcrRoutingPolicyTest {
             "ko-KR" to OcrEngineKind.ML_KIT_KOREAN,
             "en-US" to OcrEngineKind.ML_KIT_LATIN,
             "fr" to OcrEngineKind.ML_KIT_LATIN,
+            "my" to OcrEngineKind.MYANMAR,
             "sq" to OcrEngineKind.PADDLE_ONNX,
             "ru-RU" to OcrEngineKind.PADDLE_ONNX,
             "be" to OcrEngineKind.PADDLE_ONNX,

@@ -10,6 +10,7 @@ package com.gameocr.app.translate
  *   multi-word ALL-CAPS lines run on; a hyphenated word split across lines is glued back together.
  * - Chinese / Japanese / Korean: the line does not end with sentence-final punctuation
  *   (Korean lines are joined with a space, Chinese and Japanese without one).
+ * - Burmese: the line does not end with the full stop ။.
  *
  * Breaks after a full stop, question mark, colon and the like are kept, so separate sentences,
  * list items and labels stay separate.
@@ -38,6 +39,8 @@ internal object WrappedLineJoinPolicy {
                 // Korean puts spaces between words; Chinese and Japanese do not.
                 isCjk(prevLast) && isCjk(nextFirst) && !isSentenceEnd(prevLast) ->
                     if (isHangul(prevLast) || isHangul(nextFirst)) out.append(' ').append(next) else out.append(next)
+                isMyanmar(prevLast) && isMyanmar(nextFirst) && prevLast != MYANMAR_FULL_STOP ->
+                    out.append(' ').append(next)
                 continuesLatin(prevLast, nextFirst, lines[i - 1]) -> out.append(' ').append(next)
                 else -> out.append('\n').append(next)
             }
@@ -65,6 +68,11 @@ internal object WrappedLineJoinPolicy {
         '｡'.code, '．'.code -> true
         else -> false
     }
+
+    private const val MYANMAR_FULL_STOP = 0x104B
+
+    private fun isMyanmar(codePoint: Int): Boolean =
+        Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.MYANMAR
 
     private fun isHangul(codePoint: Int): Boolean =
         Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.HANGUL

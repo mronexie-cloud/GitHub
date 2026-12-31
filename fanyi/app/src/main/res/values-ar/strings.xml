@@ -1173,6 +1173,7 @@
     <string name="settings_ocr_chip_latin">اللاتينية</string>
     <string name="settings_ocr_chip_luna">LunaTranslator</string>
     <string name="settings_ocr_chip_manga_ocr_ja">Manga OCR (ياباني)</string>
+    <string name="settings_ocr_chip_myanmar">البورمية</string>
     <string name="settings_ocr_chip_paddle">PaddleOCR</string>
     <string name="settings_ocr_chip_paddle_ai_studio">PP-OCRv6 عبر الإنترنت</string>
     <string name="settings_ocr_chip_tencent">Tencent</string>

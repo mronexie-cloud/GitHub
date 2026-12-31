@@ -22,6 +22,7 @@ class LoopTextStabilityProbePolicyTest {
             OcrEngineKind.ML_KIT_CHINESE,
             OcrEngineKind.ML_KIT_KOREAN,
             OcrEngineKind.ML_KIT_DEVANAGARI,
+            OcrEngineKind.MYANMAR,
             OcrEngineKind.PADDLE_ONNX,
             OcrEngineKind.MANGA_OCR_JA,
         )

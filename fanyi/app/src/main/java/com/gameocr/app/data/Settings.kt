@@ -1747,6 +1747,7 @@ enum class OcrEngineKind {
     PADDLE_ONNX,      // PaddleOCR PP-OCRv5 mobile (ONNX Runtime 端侧，按需下载模型)
     MANGA_OCR_JA,     // l0wgear/manga-ocr-2025-onnx 日漫专用（端侧；复用 PaddleOCR DBNet 检测；~140MB 按需下载，需开代理）
     ML_KIT_DEVANAGARI, // Optional Google Play services OCR module.
+    MYANMAR,          // zlc: Burmese, on device (PP-OCR detection + Tesseract), files packed in the APK.
 }
 
 @Serializable
@@ -1775,7 +1776,7 @@ enum class LoopTextRegionMode {
  */
 val OcrEngineKind.needsRawBitmap: Boolean
     get() = this == OcrEngineKind.MANGA_OCR_JA || this == OcrEngineKind.ML_KIT_JAPANESE ||
-        this == OcrEngineKind.ML_KIT_AUTO
+        this == OcrEngineKind.ML_KIT_AUTO || this == OcrEngineKind.MYANMAR
 
 fun Settings.dbnetUnclipRatioFor(engine: OcrEngineKind): Float =
     if (engine == OcrEngineKind.MANGA_OCR_JA) {
